@@ -135,8 +135,13 @@ export function HeroVideoExpand({ video: asset }: { video: VideoAsset }) {
   // seam down its right edge that the Bleed can't hide, since Chrome crops the video to its
   // box before overlaying it; it comes and goes as Chrome promotes and demotes the overlay.
   // The clip is flattened onto the page's white, and white × white is white, so it looks the same.
-  const video = (progress?: MotionValue<number>, source: VideoAsset = asset) => (
-    <ScrubVideo video={source} progress={progress} className="size-full object-cover mix-blend-multiply" />
+  const video = (progress?: MotionValue<number>, source: VideoAsset = asset, whole = false) => (
+    <ScrubVideo
+      video={source}
+      progress={progress}
+      whole={whole}
+      className="size-full object-cover mix-blend-multiply"
+    />
   )
 
   // No motion, or not measured yet on the server: the plain contained card.
@@ -148,15 +153,22 @@ export function HeroVideoExpand({ video: asset }: { video: VideoAsset }) {
     )
   }
 
-  // Large screens (lg and up) scrub the full-colour encode where the browser can decode it:
-  // the mp4's half-resolution colour visibly softens the phone screen's coloured text at this
-  // size. Smaller screens keep the mp4, which phones decode in hardware.
-  const sharp =
-    asset.fullColor && size.w >= 1024 ? { ...asset, sources: [asset.fullColor, ...asset.sources] } : asset
+  // Phones and tablets (touch screens) download the lighter mobile cut whole before scrubbing
+  // it (see ScrubVideo's `whole`): streamed, it never shows on iPhones. Large screens (lg and
+  // up) scrub the full-colour encode where the browser can decode it: the mp4's half-resolution
+  // colour visibly softens the phone screen's coloured text at this size. Other screens stream
+  // the mp4.
+  const touch = window.matchMedia("(pointer: coarse)").matches
+  const whole = touch && !!asset.mobile
+  const source = whole
+    ? { ...asset, sources: [asset.mobile!, ...asset.sources] }
+    : asset.fullColor && size.w >= 1024
+      ? { ...asset, sources: [asset.fullColor, ...asset.sources] }
+      : asset
   return (
     <PinnedExpand
       size={size}
-      video={(progress) => video(progress, sharp)}
+      video={(progress) => video(progress, source, whole)}
       pixels={{ width: asset.width, height: asset.height }}
     />
   )

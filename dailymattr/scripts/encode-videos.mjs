@@ -45,10 +45,15 @@ const VIDEOS = [
   // decoders take), which smears the phone screen's coloured text: its screen area only matches
   // the master to ~34 dB, however low the CRF. The 4:4:4 AV1 keeps full-resolution colour and
   // reaches ~42 dB there, the most Chrome's own pipeline gives, at about the same file size.
-  // Desktop scrubs that one where the browser can decode it; phones and Safari use the mp4.
+  // Desktop scrubs that one where the browser can decode it; Safari uses the mp4.
+  // mobileCrf adds <name>.mobile.mp4 for phones and tablets (localVideo's mobile option): the
+  // near-lossless mp4 is ~27 MB, far too much to fetch over mobile data before the hero can
+  // show, and phones download the whole file up front (see ScrubVideo's `whole`). Same size and
+  // frame rate, ordinary web quality and a keyframe every 8 frames (hardware decoders still seek
+  // that instantly): a fraction of the size, and no visible difference on a phone screen.
   {
     name: "home-hero", input: "dailymattr hand with mobile white bg.mov", h264Crf: 12, webm: false, scrub: true,
-    rgb: true, start: 1, posterQuality: 95, av1Crf: 10,
+    rgb: true, start: 1, posterQuality: 95, av1Crf: 10, mobileCrf: 22,
   },
   // Low-detail footage: H.264 already lands at ~0.7 MB and VP9 could not beat it.
   { name: "day-by-day", input: "Day_by_day_video.mp4", h264Crf: 26, webm: false },
@@ -102,13 +107,14 @@ const kb = (file) => `${Math.round(statSync(file).size / 1024)} KB`
 const outputs = (outDir, name) => ({
   mp4: path.join(outDir, `${name}.mp4`),
   av1: path.join(outDir, `${name}.av1.mp4`),
+  mobile: path.join(outDir, `${name}.mobile.mp4`),
   webm: path.join(outDir, `${name}.webm`),
   poster: path.join(outDir, `${name}-poster.webp`),
 })
 
 const ffmpeg = (args) => execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: "inherit" })
 
-for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp9Crf = 36, webm = true, audio = false, posterAt = 0, scrub = false, length, fps, background, choke = 0, skipFrames = [], start = 0, rgb = false, posterQuality = 70, av1Crf } of VIDEOS) {
+for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp9Crf = 36, webm = true, audio = false, posterAt = 0, scrub = false, length, fps, background, choke = 0, skipFrames = [], start = 0, rgb = false, posterQuality = 70, av1Crf, mobileCrf } of VIDEOS) {
   if (only && !only.includes(name)) continue
   const source = path.join(srcDir, input)
   if (!existsSync(source)) {
@@ -173,6 +179,19 @@ for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp
       ])
     }
     console.log(`  av1     ${kb(out.av1)}`)
+  }
+
+  if (mobileCrf !== undefined) {
+    if (stale(out.mobile)) {
+      ffmpeg([
+        ...trimmed, "-dn", "-an", "-vf", videoFilters,
+        "-c:v", "libx264", "-preset", "slow", "-crf", String(mobileCrf), "-profile:v", "high",
+        "-pix_fmt", "yuv420p",
+        ...(scrub ? ["-g", "8", "-keyint_min", "8", "-sc_threshold", "0"] : []),
+        "-write_tmcd", "0", "-movflags", "+faststart", out.mobile,
+      ])
+    }
+    console.log(`  mobile  ${kb(out.mobile)}`)
   }
 
   if (webm) {

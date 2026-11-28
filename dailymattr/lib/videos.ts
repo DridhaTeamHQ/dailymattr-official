@@ -26,6 +26,11 @@ export type VideoAsset = {
    * decode it (Safari) skips straight to `sources`.
    */
   fullColor?: VideoSource
+  /**
+   * A lighter H.264 encode for phones and tablets, where the whole file is fetched before the
+   * video can show (the scroll-scrubbed home hero). Not in `sources`: a component opts in.
+   */
+  mobile?: VideoSource
   /** Local still for the first frame. Remote posters are never used: they hold up page load. */
   poster?: string
   width: number
@@ -39,7 +44,12 @@ export const localVideo = (
   name: string,
   width: number,
   height: number,
-  { webm = true, dir = "videos", fullColor = false }: { webm?: boolean; dir?: string; fullColor?: boolean } = {}
+  {
+    webm = true,
+    dir = "videos",
+    fullColor = false,
+    mobile = false,
+  }: { webm?: boolean; dir?: string; fullColor?: boolean; mobile?: boolean } = {}
 ): VideoAsset => ({
   sources: [
     ...(webm ? [{ src: `/${dir}/${name}.webm`, type: "video/webm" }] : []),
@@ -49,6 +59,7 @@ export const localVideo = (
   ...(fullColor
     ? { fullColor: { src: `/${dir}/${name}.av1.mp4`, type: 'video/mp4; codecs="av01.1.09M.08"' } }
     : {}),
+  ...(mobile ? { mobile: { src: `/${dir}/${name}.mobile.mp4`, type: "video/mp4" } } : {}),
   poster: `/${dir}/${name}-poster.webp`,
   width,
   height,
@@ -83,9 +94,10 @@ export const videos = {
    * full 1920x1080 and all of its 60 fps frames. fullColor: large screens scrub the full-colour
    * AV1 copy (public/videos/home-hero.av1.mp4, ~53 dB against the master: visually lossless),
    * which keeps the phone screen's coloured text as sharp as the master; phones and Safari get
-   * the near-lossless mp4 (~46 dB).
+   * the near-lossless mp4 (~46 dB). mobile: phones and tablets get home-hero.mobile.mp4, a
+   * lighter cut they download whole before scrubbing it.
    */
-  homeHero: localVideo("home-hero", 1920, 1080, { webm: false, fullColor: true }),
+  homeHero: localVideo("home-hero", 1920, 1080, { webm: false, fullColor: true, mobile: true }),
 } satisfies Record<string, VideoAsset>
 
 /** 9:16 brand stories in public/stories/, one per card in the home "whole world of stories" row. */
