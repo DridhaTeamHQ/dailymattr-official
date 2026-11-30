@@ -157,7 +157,7 @@ export function NiaHowItWorks() {
           <p className="text-sm leading-4.5 font-medium tracking-[-0.16px] text-[#5b8cff] uppercase lg:text-lg">
             How NIA works
           </p>
-          <h2 className="text-3xl leading-tight font-medium text-white sm:text-display lg:text-5xl lg:leading-12">
+          <h2 className="text-3xl leading-tight font-bold text-white sm:text-display lg:text-5xl lg:leading-12">
             One question can take you further.
           </h2>
         </FadeIn>

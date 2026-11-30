@@ -57,7 +57,7 @@ export function Footer() {
               <Button
                 nativeButton={false}
                 render={<Link href="/newsletter/" />}
-                className="mt-4 h-10 gap-2 rounded-lg pr-2 pl-4 text-base leading-6 font-medium tracking-[-0.01rem]"
+                className="relative top-1.5 mt-4 h-10 gap-2 rounded-lg pr-2 pl-4 text-base leading-6 font-medium tracking-[-0.01rem]"
               >
                 Subscribe to newsletter
                 <span className="flex size-5 items-center justify-center rounded-[0.3125rem] bg-primary-foreground/20">
@@ -89,7 +89,8 @@ export function Footer() {
           {/* Social icons (phones and tablets; desktop has them under Legal and Support), then
               the app badges. On desktop the block runs from the "Entertainment" row (top, see
               appLabelTop) to the bottom of the footer row: the label sits on that row and the
-              badges' bottom edge is level with the "Subscribe to newsletter" button on the left.
+              badges' bottom edge is level with the "Subscribe to newsletter" button's slot on the
+              left (the button itself is nudged 6px lower, top-1.5).
               Below lg the block is in the flow, where top has no effect. */}
           <div className="flex flex-col gap-6 lg:absolute lg:right-0 lg:bottom-0" style={{ top: appLabelTop }}>
           <FooterSocialLinks className="lg:hidden" />

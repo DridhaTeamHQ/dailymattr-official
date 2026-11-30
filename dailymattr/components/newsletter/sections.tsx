@@ -45,10 +45,10 @@ export function NewsletterHero() {
           >
             {hero.eyebrow}
           </FadeIn>
-          {/* 40px on phones (not the Support page's 44) so "Open your inbox to" fits one line at 375 */}
+          {/* 36px on phones (not the Support page's 44) so the bold "Open your inbox to" fits one line at 375 */}
           <FadeIn
             as="h1"
-            className="text-[2.5rem] leading-[1.05] font-medium text-[#1c1c1e] sm:text-5xl lg:text-6xl lg:leading-16 lg:tracking-[-0.1875rem]"
+            className="text-[2.25rem] leading-[1.05] font-bold text-[#1c1c1e] sm:text-5xl lg:text-6xl lg:leading-16 lg:tracking-[-0.1875rem]"
           >
             {hero.title.map((line, i) => (
               <span key={line} className="block">

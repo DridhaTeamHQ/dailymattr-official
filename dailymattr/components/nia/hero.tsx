@@ -21,7 +21,7 @@ export function NiaHero() {
             NIA · Ask
           </span>
 
-          <h1 className="flex flex-col text-4xl leading-none font-medium tracking-[-1.5px] text-white sm:text-5xl sm:leading-none lg:text-6xl lg:leading-16 lg:tracking-[-3px]">
+          <h1 className="flex flex-col text-4xl leading-none font-bold tracking-[-1.5px] text-white sm:text-5xl sm:leading-none lg:text-6xl lg:leading-16 lg:tracking-[-3px]">
             <span>Know more.</span>
             <span className="flex gap-3">
               <span className="bg-[linear-gradient(90.4deg,rgb(125,41,169)_28.7%,rgb(57,121,255)_90%)] bg-clip-text text-transparent">

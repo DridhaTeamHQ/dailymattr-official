@@ -35,7 +35,7 @@ export function NiaResponsible() {
         <div className="flex flex-col gap-12 xl:mt-[252px] xl:flex-row xl:gap-0">
           <FadeIn className="xl:w-[897px] xl:shrink-0">
             <div className="flex flex-col gap-3 lg:gap-4">
-              <h2 className="max-w-[554px] text-3xl leading-tight font-medium text-white sm:text-display lg:text-5xl lg:leading-12">
+              <h2 className="max-w-[554px] text-3xl leading-tight font-bold text-white sm:text-display lg:text-5xl lg:leading-12">
                 Curiosity deserves clarity.
               </h2>
               <p className="max-w-[554px] text-base leading-relaxed text-white/60 lg:text-xl lg:leading-7.5">
@@ -48,7 +48,7 @@ export function NiaResponsible() {
 
           <FadeIn delay={0.2}>
             <div className="flex flex-col items-start gap-4 lg:gap-5">
-              <h2 className="max-w-[554px] text-3xl leading-tight font-medium text-white sm:text-display lg:text-5xl lg:leading-12">
+              <h2 className="max-w-[554px] text-3xl leading-tight font-bold text-white sm:text-display lg:text-5xl lg:leading-12">
                 Don&apos;t stop at the headline.
               </h2>
               <p className="text-base leading-relaxed text-white/60 lg:text-xl lg:leading-7.5">
