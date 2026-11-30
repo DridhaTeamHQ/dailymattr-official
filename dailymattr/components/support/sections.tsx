@@ -41,7 +41,7 @@ export function SupportHero() {
           </FadeIn>
           <FadeIn
             as="h1"
-            className="text-[2.75rem] leading-[1.05] font-medium text-[#1c1c1e] sm:text-5xl lg:text-6xl lg:leading-16 lg:tracking-[-0.1875rem]"
+            className="text-[2.75rem] leading-[1.05] font-bold text-[#1c1c1e] sm:text-5xl lg:text-6xl lg:leading-16 lg:tracking-[-0.1875rem]"
           >
             {hero.title.map((line) => (
               <span key={line} className="block">
@@ -88,7 +88,7 @@ export function SupportChannels() {
     <section className={cn(sectionPad, "bg-[#f5f5f7] py-20 lg:py-32")}>
       <div className={column}>
         <FadeIn>
-          <h2 className="text-4xl leading-[1.1] font-medium tracking-[-0.09375rem] text-[#1c1c1e] lg:text-5xl lg:leading-[3.25rem]">
+          <h2 className="text-4xl leading-[1.1] font-bold tracking-[-0.09375rem] text-[#1c1c1e] lg:text-5xl lg:leading-[3.25rem]">
             {channels.title}
           </h2>
         </FadeIn>

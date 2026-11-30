@@ -12,7 +12,7 @@ import { apply, hero, roles, values } from "./content"
 const column = "mx-auto w-full max-w-[75rem]"
 const sectionPad = "px-4 sm:px-6 lg:px-8"
 const h2 =
-  "text-4xl leading-[1.1] font-medium tracking-[-0.09375rem] text-[#1c1c1e] lg:text-5xl lg:leading-[3.25rem]"
+  "text-4xl leading-[1.1] font-bold tracking-[-0.09375rem] text-[#1c1c1e] lg:text-5xl lg:leading-[3.25rem]"
 
 /** Dark band: eyebrow, then the two-line title on the left and the intro on the right. */
 export function CareersHero() {
@@ -29,7 +29,7 @@ export function CareersHero() {
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
           <FadeIn
             as="h1"
-            className="text-[2.5rem] leading-[1.15] font-medium text-white sm:text-5xl sm:leading-[1.2] lg:text-[3.5rem] lg:leading-[4.25rem] lg:whitespace-nowrap"
+            className="text-[2.5rem] leading-[1.15] font-bold text-white sm:text-5xl sm:leading-[1.2] lg:text-[3.5rem] lg:leading-[4.25rem] lg:whitespace-nowrap"
           >
             {hero.title.map((line) => (
               <span key={line} className="block">

@@ -25,7 +25,7 @@ export function PrivacyHero() {
         </p>
 
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
-          <h1 className="text-[2.5rem] leading-[1.15] font-medium text-white sm:text-5xl sm:leading-[1.2] lg:text-[3.5rem] lg:leading-[4.25rem] lg:whitespace-nowrap">
+          <h1 className="text-[2.375rem] leading-[1.15] font-bold text-white sm:text-5xl sm:leading-[1.2] lg:text-[3.5rem] lg:leading-[4.25rem] lg:whitespace-nowrap">
             {hero.title.map((line) => (
               <span key={line} className="block">
                 {line}
@@ -97,7 +97,7 @@ export function PrivacyChoices() {
           <span className="grid size-[4.5rem] shrink-0 place-items-center rounded-[1.25rem] bg-white shadow-[0px_0px_0px_1px_rgba(57,121,255,0.14),0px_24px_64px_0px_rgba(57,121,255,0.16),0px_8px_24px_0px_rgba(142,115,240,0.1)]">
             <Image src="/privacy/lock.svg" alt="" width={32} height={32} className="size-8" />
           </span>
-          <h2 className="flex-1 text-3xl leading-none font-medium tracking-[-0.0938rem] text-[#1c1b17] lg:text-display lg:leading-11">
+          <h2 className="flex-1 text-3xl leading-none font-bold tracking-[-0.0938rem] text-[#1c1b17] lg:text-display lg:leading-11">
             {cta.title}
           </h2>
           <DarkArrowLink href={cta.button.href} className="shrink-0">

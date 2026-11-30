@@ -16,7 +16,7 @@ import { SubscribeForm } from "./subscribe-form"
 const column = "mx-auto w-full max-w-[75rem]"
 const sectionPad = "px-4 sm:px-6 lg:px-8"
 const h2 =
-  "text-4xl leading-[1.1] font-medium tracking-[-0.09375rem] text-[#1c1c1e] lg:text-5xl lg:leading-[3.25rem]"
+  "text-4xl leading-[1.1] font-bold tracking-[-0.09375rem] text-[#1c1c1e] lg:text-5xl lg:leading-[3.25rem]"
 
 const pledgeIcon: Record<Pledge["key"], LucideIcon> = {
   summary: Newspaper,

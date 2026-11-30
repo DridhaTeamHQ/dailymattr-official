@@ -111,7 +111,7 @@ export function NewsroomCta() {
           <span className="grid size-[4.5rem] shrink-0 place-items-center rounded-[1.25rem] bg-[#18181b] shadow-[0px_0px_0px_1px_rgba(57,121,255,0.24),0px_24px_64px_0px_rgba(57,121,255,0.16),0px_8px_24px_0px_rgba(142,115,240,0.1)]">
             <Image src="/newsroom/newspaper.svg" alt="" width={32} height={32} className="size-8" />
           </span>
-          <h2 className="flex-1 text-3xl leading-none font-medium tracking-[-0.0938rem] text-white lg:text-display lg:leading-11">
+          <h2 className="flex-1 text-3xl leading-none font-bold tracking-[-0.0938rem] text-white lg:text-display lg:leading-11">
             {cta.title}
           </h2>
           <DarkArrowLink href={cta.button.href} className="shrink-0">

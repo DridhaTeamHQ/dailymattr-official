@@ -41,7 +41,7 @@ export function SupportForm() {
           </p>
           <h2
             id="support-form-title"
-            className="pt-1.5 text-2xl leading-8 font-medium tracking-[-0.05rem] text-[#1c1c1e] lg:text-[1.75rem] lg:leading-9"
+            className="pt-1.5 text-2xl leading-8 font-bold tracking-[-0.05rem] text-[#1c1c1e] lg:text-[1.75rem] lg:leading-9"
           >
             {form.title}
           </h2>
