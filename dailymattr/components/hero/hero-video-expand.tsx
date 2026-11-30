@@ -85,6 +85,9 @@ const HOLD = 20
 const TOTAL = GROW + HOLD
 const GROW_END = GROW / TOTAL
 
+/** Frame rate of home-hero.mobile.mp4 (mobileFps in scripts/encode-videos.mjs). */
+const MOBILE_FPS = 30
+
 /**
  * The screen's height with the mobile browser toolbar tucked away (100lvh). innerHeight grows
  * and shrinks as that toolbar slides in and out on every change of scroll direction, and the
@@ -135,12 +138,15 @@ export function HeroVideoExpand({ video: asset }: { video: VideoAsset }) {
   // seam down its right edge that the Bleed can't hide, since Chrome crops the video to its
   // box before overlaying it; it comes and goes as Chrome promotes and demotes the overlay.
   // The clip is flattened onto the page's white, and white × white is white, so it looks the same.
+  // Not on touch screens: they have no such overlay seam, and a blended video costs iOS Safari
+  // an extra compositing pass on every scrubbed frame.
   const video = (progress?: MotionValue<number>, source: VideoAsset = asset, whole = false) => (
     <ScrubVideo
       video={source}
       progress={progress}
       whole={whole}
-      className="size-full object-cover mix-blend-multiply"
+      fps={whole ? MOBILE_FPS : 60}
+      className={whole ? "size-full object-cover" : "size-full object-cover mix-blend-multiply"}
     />
   )
 

@@ -48,12 +48,13 @@ const VIDEOS = [
   // Desktop scrubs that one where the browser can decode it; Safari uses the mp4.
   // mobileCrf adds <name>.mobile.mp4 for phones and tablets (localVideo's mobile option): the
   // near-lossless mp4 is ~27 MB, far too much to fetch over mobile data before the hero can
-  // show, and phones download the whole file up front (see ScrubVideo's `whole`). Same size and
-  // frame rate, ordinary web quality and a keyframe every 8 frames (hardware decoders still seek
-  // that instantly): a fraction of the size, and no visible difference on a phone screen.
+  // show, and phones download the whole file up front (see ScrubVideo's `whole`). Same size,
+  // ordinary web quality, and mobileFps: 30 with a keyframe every 4 frames. A phone's seeks are
+  // its bottleneck (iOS Safari above all), so half the frames, each at most 3 frames from a
+  // keyframe, keep the scrub up with the finger at the same ~7 MB as a 60 fps cut.
   {
     name: "home-hero", input: "dailymattr hand with mobile white bg.mov", h264Crf: 12, webm: false, scrub: true,
-    rgb: true, start: 1, posterQuality: 95, av1Crf: 10, mobileCrf: 22,
+    rgb: true, start: 1, posterQuality: 95, av1Crf: 10, mobileCrf: 22, mobileFps: 30,
   },
   // Low-detail footage: H.264 already lands at ~0.7 MB and VP9 could not beat it.
   { name: "day-by-day", input: "Day_by_day_video.mp4", h264Crf: 26, webm: false },
@@ -114,7 +115,7 @@ const outputs = (outDir, name) => ({
 
 const ffmpeg = (args) => execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: "inherit" })
 
-for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp9Crf = 36, webm = true, audio = false, posterAt = 0, scrub = false, length, fps, background, choke = 0, skipFrames = [], start = 0, rgb = false, posterQuality = 70, av1Crf, mobileCrf } of VIDEOS) {
+for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp9Crf = 36, webm = true, audio = false, posterAt = 0, scrub = false, length, fps, background, choke = 0, skipFrames = [], start = 0, rgb = false, posterQuality = 70, av1Crf, mobileCrf, mobileFps } of VIDEOS) {
   if (only && !only.includes(name)) continue
   const source = path.join(srcDir, input)
   if (!existsSync(source)) {
@@ -136,11 +137,11 @@ for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp
   // chroma, exact rounding) so the conversion costs as little as possible; YUV masters already
   // carry their own.
   const rgbMaster = background || rgb
-  const videoFilters = [
+  const filtersAt = (rate) => [
     ...skip,
     ...trimStart,
     ...flatten,
-    ...(fps ? [`fps=${fps}`] : []),
+    ...(rate ? [`fps=${rate}`] : []),
     ...(rgbMaster
       ? [
           `${scale}:flags=lanczos+accurate_rnd+full_chroma_int:out_color_matrix=bt709:out_range=tv`,
@@ -148,6 +149,7 @@ for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp
         ]
       : [scale]),
   ].join(",")
+  const videoFilters = filtersAt(fps)
   const trimmed = ["-i", source, ...(length ? ["-t", String(length)] : [])]
   const out = outputs(outDir, name)
   const stale = (file) => force || !existsSync(file) || statSync(file).mtimeMs < statSync(source).mtimeMs
@@ -184,10 +186,10 @@ for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp
   if (mobileCrf !== undefined) {
     if (stale(out.mobile)) {
       ffmpeg([
-        ...trimmed, "-dn", "-an", "-vf", videoFilters,
+        ...trimmed, "-dn", "-an", "-vf", filtersAt(mobileFps ?? fps),
         "-c:v", "libx264", "-preset", "slow", "-crf", String(mobileCrf), "-profile:v", "high",
         "-pix_fmt", "yuv420p",
-        ...(scrub ? ["-g", "8", "-keyint_min", "8", "-sc_threshold", "0"] : []),
+        ...(scrub ? ["-g", "4", "-keyint_min", "4", "-sc_threshold", "0"] : []),
         "-write_tmcd", "0", "-movflags", "+faststart", out.mobile,
       ])
     }
