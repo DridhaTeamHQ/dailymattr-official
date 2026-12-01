@@ -78,15 +78,18 @@ const mixBox = (a: Box, b: Box, t: number): Box => ({
 // Scroll distances, as fractions of the screen height.
 const GROW = 0.8 // card → full screen (before the pin: the card rises from 80% down to the top)
 // Stays full screen while the rest of the clip scrubs by, then scrolls away with the page.
-// The whole clip runs over the scroll, so this sets its pace: 20 gives the 21 s home clip about
-// 750px of scroll per second of video on a laptop (6 and then 10 still felt rushed), slow enough
-// to take in each app screen while full screen. Retune it if the clip's length changes.
-const HOLD = 20
+// The whole clip runs over the scroll, so this sets its pace. 20 gave the old 21 s clip about
+// 750px of scroll per second of video on a laptop (6 and 10 felt rushed). The 27 s clip (Dec
+// 2026) still felt hurried at that pace, so 40: about 1,250px per second, a calm walk through
+// each app screen while full screen. Retune it if the clip's length changes.
+const HOLD = 40
 const TOTAL = GROW + HOLD
 const GROW_END = GROW / TOTAL
 
 /** Frame rate of home-hero.mobile.mp4 (mobileFps in scripts/encode-videos.mjs). */
 const MOBILE_FPS = 30
+/** Frame rate of home-hero.mp4: the master's own 120 fps (scripts/encode-videos.mjs). */
+const DESKTOP_FPS = 120
 
 /**
  * The screen's height with the mobile browser toolbar tucked away (100lvh). innerHeight grows
@@ -145,7 +148,7 @@ export function HeroVideoExpand({ video: asset }: { video: VideoAsset }) {
       video={source}
       progress={progress}
       whole={whole}
-      fps={whole ? MOBILE_FPS : 60}
+      fps={whole ? MOBILE_FPS : DESKTOP_FPS}
       className={whole ? "size-full object-cover" : "size-full object-cover mix-blend-multiply"}
     />
   )
