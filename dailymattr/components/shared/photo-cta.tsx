@@ -29,6 +29,7 @@ export function PhotoCta({
   image,
   phoneFocus,
   tallFocus,
+  wideFocus = "md:object-[25%_50%]",
   overlay,
   className,
   children,
@@ -46,6 +47,8 @@ export function PhotoCta({
    * e.g. "max-sm:object-[56%_50%]". Defaults to `phoneFocus`.
    */
   tallFocus?: string
+  /** Object-position from md up, with its `md:` prefix. Defaults to 25% across, centred. */
+  wideFocus?: string
   /** Optional CSS background drawn over the photo from md up, e.g. a gradient behind the copy. */
   overlay?: string
   className?: string
@@ -77,7 +80,7 @@ export function PhotoCta({
               alt=""
               fill
               sizes="100vw"
-              className={cn("object-cover", phoneFocus, tallFocus, "md:object-[25%_50%]")}
+              className={cn("object-cover", phoneFocus, tallFocus, wideFocus)}
             />
           ) : (
             <div aria-hidden className="absolute inset-0 overflow-hidden bg-[#eceef2]">

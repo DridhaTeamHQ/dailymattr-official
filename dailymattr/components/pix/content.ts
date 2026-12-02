@@ -1,3 +1,5 @@
+import getStartedPhoto from "@/public/pix/get-started.webp"
+
 /** Copy and data for the Pix page. Figma frame: "Pix · DailyMattr" (8632:2082). */
 
 export const hero = {
@@ -125,4 +127,7 @@ export const getStarted = {
   eyebrow: "Get started",
   title: "Get the story. Keep your time.",
   cta: { label: "Read with Pix", href: "/news/" },
+  /** Full-bleed photo behind the copy: a hand holding the app, a Pix card floating beside it.
+   *  Imported so its URL carries a content hash. */
+  image: getStartedPhoto,
 }
