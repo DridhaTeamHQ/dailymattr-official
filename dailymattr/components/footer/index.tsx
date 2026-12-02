@@ -101,7 +101,7 @@ export function Footer() {
                 second-last link ("Entertainment"). On desktop it takes no height (its text
                 still shows from the top), so the badges always end level with the Subscribe
                 button however little room there is. */}
-            <p className="text-base leading-6 tracking-[-0.01rem] text-[#696969] lg:h-0">Get the app</p>
+            <p className="text-[12px] leading-5 text-[#696969] lg:h-0">Get the app</p>
             <div className="flex flex-wrap items-center gap-3">
               <a
                 href={appStoreLinks.apple}
