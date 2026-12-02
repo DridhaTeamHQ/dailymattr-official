@@ -91,11 +91,11 @@ export function QixShowcase({ covers }: { covers: StoryCover[] }) {
       id="stories"
       aria-roledescription="carousel"
       aria-label="Qix stories"
-      className="bg-[#050505] px-4 pt-6 pb-10 sm:px-6 sm:pt-8 sm:pb-12 lg:px-8 lg:pb-16 xl:px-[3.75rem]"
+      className="bg-[#050505] px-4 pt-6 max-sm:px-5 pb-10 sm:px-6 sm:pt-8 sm:pb-12 lg:px-8 lg:pb-16 xl:px-[3.75rem]"
     >
       <div
         ref={trackRef}
-        className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:gap-6 [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory gap-4 max-sm:gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:gap-6 [&::-webkit-scrollbar]:hidden"
       >
         {cards.map((card, i) => (
           <ShowcaseCard

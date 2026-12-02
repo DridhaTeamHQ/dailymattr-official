@@ -46,7 +46,7 @@ function LogoSet({ hidden }: { hidden?: boolean }) {
     // pr matches the gap, so the seam between the two sets is the same 97px as inside a set.
     <ul
       aria-hidden={hidden}
-      className="flex shrink-0 items-center gap-16 pr-16 lg:gap-[6.0625rem] lg:pr-[6.0625rem]"
+      className="flex shrink-0 items-center gap-8 pr-8 sm:gap-16 sm:pr-16 lg:gap-[6.0625rem] lg:pr-[6.0625rem]"
     >
       {SET.map((logo, i) => (
         <li key={i} className={`shrink-0 ${logo.frame ?? ""}`}>
@@ -70,9 +70,11 @@ export function RecognizedInSection() {
   return (
     <section
       aria-labelledby="recognized-in"
-      className="mb-12 w-full overflow-hidden bg-brand-blue/5 py-12 lg:mb-16 lg:px-10 lg:py-16"
+      className="w-full overflow-hidden sm:mb-12 bg-brand-blue/5 py-12 lg:mb-16 lg:px-10 lg:py-16"
     >
-      <FadeIn className="flex flex-col items-center gap-10 lg:gap-14">
+      {/* Phones (Figma 10110:8020): 24px from the eyebrow to the logos, logos 32px apart, and no
+          margin below, so the band's 48px padding is the whole gap to the stories. */}
+      <FadeIn className="flex flex-col items-center gap-6 sm:gap-10 lg:gap-14">
         <h2
           id="recognized-in"
           className="px-4 text-center text-sm leading-none font-medium tracking-[-0.01rem] text-brand-blue uppercase lg:text-lg"

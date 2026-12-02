@@ -17,7 +17,7 @@ export function PixRow({ items }: { items: PixRowItem[] }) {
         aria-label="Latest Pix stories"
       >
         {items.map((item) => (
-          <div key={item.id} className="w-[13.75rem] shrink-0 snap-start snap-always sm:w-[16rem] lg:w-[17.625rem]">
+          <div key={item.id} className="w-60 shrink-0 snap-start snap-always sm:w-[16rem] lg:w-[17.625rem]">
             <PixSlideCard slides={item.slides} headline={item.headline} href={item.href} />
           </div>
         ))}

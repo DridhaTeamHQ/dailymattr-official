@@ -58,8 +58,10 @@ export async function TemplatesSection() {
   const latest = await getLatestPix()
 
   return (
-    <section className="flex w-full flex-col items-center gap-20 py-20">
-      <FadeIn className="flex flex-col items-center gap-6 px-6 text-center">
+    // Phones (Figma 10112:6788): 64px top and bottom, 12px between the heading lines, the button
+    // 24px below them and the cards 32px below the button.
+    <section className="flex w-full flex-col items-center gap-8 py-16 sm:gap-20 sm:py-20">
+      <FadeIn className="flex flex-col items-center gap-3 px-6 text-center sm:gap-6">
         <p className="text-lg leading-[1.125rem] font-medium text-[#3979ff] uppercase">
           Happening now
         </p>
@@ -71,7 +73,7 @@ export async function TemplatesSection() {
         </p>
         <Link
           href="/news/"
-          className="flex h-10 items-center gap-2 rounded-[0.8125rem] bg-[#3979ff] pr-3 pl-4 text-base leading-6 font-medium tracking-[-0.01rem] text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.12)] hover:bg-[#3979ff]/90"
+          className="mt-3 flex h-10 items-center gap-2 rounded-[0.8125rem] sm:mt-0 bg-[#3979ff] pr-3 pl-4 text-base leading-6 font-medium tracking-[-0.01rem] text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.12)] hover:bg-[#3979ff]/90"
         >
           See all latest stories
           <img src="/happening-now/arrow-up-right-white.svg" alt="" width={20} height={20} />

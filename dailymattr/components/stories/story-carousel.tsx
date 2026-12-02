@@ -10,7 +10,8 @@ import type { StoryCover } from "./covers"
 
 // Slide step = card width + 16px gutter (CarouselItem's pl-4), matching the basis-* classes below.
 // On desktop the card is 13.9% of the screen (Figma: 267px of 1920), so lg is computed.
-const STEP = { base: 216, sm: 256 }
+// Phones (Figma 10110:8070): 160px covers 12px apart.
+const STEP = { base: 172, sm: 256 }
 const LG_CARD_VW = 0.139
 const MIN_CARDS = 10
 
@@ -101,11 +102,11 @@ export function StoryCarousel({ covers }: { covers: StoryCover[] }) {
         // for a hovered card's lift without shifting the layout.
         className="-my-8 w-full"
       >
-        <CarouselContent className="py-8">
+        <CarouselContent className="py-8 max-sm:-ml-3">
           {Array.from({ length: cardCount }, (_, i) => {
             const cover = covers[i % covers.length]
             return (
-              <CarouselItem key={i} className="basis-[13.5rem] sm:basis-[16rem] lg:basis-[calc(13.9vw+1rem)]">
+              <CarouselItem key={i} className="basis-[10.75rem] pl-3 sm:basis-[16rem] sm:pl-4 lg:basis-[calc(13.9vw+1rem)]">
                 <StoryCard
                   video={cover.video ?? undefined}
                   tapped={tapped === i}
@@ -115,7 +116,7 @@ export function StoryCarousel({ covers }: { covers: StoryCover[] }) {
                     src={cover.src}
                     alt={cover.alt}
                     fill
-                    sizes="(min-width: 1024px) 14vw, (min-width: 640px) 240px, 200px"
+                    sizes="(min-width: 1024px) 14vw, (min-width: 640px) 240px, 160px"
                     className="object-cover"
                   />
                 </StoryCard>

@@ -11,7 +11,7 @@ import { FadeIn } from "@/components/shared/fade-in"
 // Figma frame: max width 1540, vertical auto layout, gap 64, padding 16 × 100.
 export function ExplainersSection() {
   return (
-    <section className="flex w-full flex-col items-center gap-16 px-4 py-16 sm:px-6 lg:px-16 lg:py-[6.25rem]">
+    <section className="flex w-full flex-col items-center gap-8 px-4 sm:gap-16 py-16 sm:px-6 lg:px-16 lg:py-[6.25rem]">
       <SectionHeading
         eyebrow="Follow your curiosity"
         lead="Something worth watching."
@@ -30,9 +30,14 @@ export function ExplainersSection() {
         </Button>
       </SectionHeading>
 
-      {/* Gutter to gutter (64px from each edge at 1920); active panel 2× the others */}
+      {/* Gutter to gutter (64px from each edge at 1920); active panel 2× the others. On phones
+          (Figma 10111:6750) the strip runs to the screen edges, starting in line with the gutter. */}
       <FadeIn className={PANEL_WIDTH}>
-        <AccordionGallery items={explainers} activeGrow={2} />
+        <AccordionGallery
+          items={explainers}
+          activeGrow={2}
+          className="max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:max-w-none max-sm:scroll-px-4 max-sm:px-4"
+        />
       </FadeIn>
     </section>
   )

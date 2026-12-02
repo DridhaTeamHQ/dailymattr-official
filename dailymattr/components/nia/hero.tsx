@@ -12,16 +12,16 @@ const askButtonBackground = [
 
 export function NiaHero() {
   return (
-    <section className="relative overflow-hidden bg-[linear-gradient(90deg,rgba(0,0,0,0.1)_0%,rgba(0,0,0,0.1)_100%),linear-gradient(90deg,rgb(15,15,15)_0%,rgb(15,15,15)_100%)] px-4 pt-16 pb-20 sm:px-6 lg:px-8 lg:pt-[140px] lg:pb-[204px]">
+    <section className="relative overflow-hidden bg-[linear-gradient(90deg,rgba(0,0,0,0.1)_0%,rgba(0,0,0,0.1)_100%),linear-gradient(90deg,rgb(15,15,15)_0%,rgb(15,15,15)_100%)] px-4 pt-16 pb-20 max-sm:px-5 max-sm:pt-12 max-sm:pb-16 sm:px-6 lg:px-8 lg:pt-[140px] lg:pb-[204px]">
       {/* Figma 8856:9100: copy (540) + 133 gap + chat card (430) = a 1103px column */}
-      <div className="mx-auto flex max-w-[1103px] flex-col items-center gap-12 lg:flex-row lg:items-center lg:justify-between lg:gap-12">
+      <div className="mx-auto flex max-w-[1103px] flex-col items-center gap-12 max-sm:gap-10 lg:flex-row lg:items-center lg:justify-between lg:gap-12">
         {/* Copy */}
-        <FadeIn className="flex w-full max-w-[540px] flex-col gap-5 lg:gap-6">
+        <FadeIn className="flex w-full max-w-[540px] flex-col gap-5 max-sm:gap-4 lg:gap-6">
           <span className="w-fit rounded-[6px] bg-[rgba(28,104,255,0.1)] px-2 py-1 text-sm leading-4 font-medium tracking-[0.78px] text-[#3979ff] uppercase shadow-[0px_3px_3px_0px_rgba(39,39,42,0.3),inset_0px_0px_3px_0px_rgba(255,255,255,0.25)]">
             NIA · Ask
           </span>
 
-          <h1 className="flex flex-col text-4xl leading-none font-bold tracking-[-1.5px] text-white sm:text-5xl sm:leading-none lg:text-6xl lg:leading-16 lg:tracking-[-3px]">
+          <h1 className="flex flex-col text-4xl leading-none font-bold tracking-[-1.5px] text-white max-sm:leading-[1.1] sm:text-5xl sm:leading-none lg:text-6xl lg:leading-16 lg:tracking-[-3px]">
             <span>Know more.</span>
             <span className="flex gap-3">
               <span className="bg-[linear-gradient(90.4deg,rgb(125,41,169)_28.7%,rgb(57,121,255)_90%)] bg-clip-text text-transparent">
@@ -38,7 +38,7 @@ export function NiaHero() {
 
           <Link
             href="/nia/ask/"
-            className="relative flex h-10 w-fit items-center gap-2.5 overflow-hidden rounded-[13px] py-2 pr-2 pl-4 shadow-[0px_3px_3px_0px_rgba(39,39,42,0.3),inset_0px_0px_3px_0px_rgba(255,255,255,0.25)] transition-transform hover:-translate-y-px"
+            className="relative flex h-10 w-fit items-center gap-2.5 overflow-hidden max-sm:mt-2 rounded-[13px] py-2 pr-2 pl-4 shadow-[0px_3px_3px_0px_rgba(39,39,42,0.3),inset_0px_0px_3px_0px_rgba(255,255,255,0.25)] transition-transform hover:-translate-y-px"
           >
             <span
               aria-hidden

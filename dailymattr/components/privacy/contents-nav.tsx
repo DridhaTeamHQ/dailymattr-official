@@ -9,7 +9,14 @@ import { cn } from "@/lib/utils"
  * "On this page" sidebar (Figma 8697:529). Highlights the section currently being read and
  * glides to a section on click (through Lenis when smooth scrolling is on, else natively).
  */
-export function ContentsNav({ items }: { items: { id: string; label: string }[] }) {
+export function ContentsNav({
+  items,
+  variant = "rail",
+}: {
+  items: { id: string; label: string }[]
+  /** "card": phone layout inside a tinted card, no left rule (Figma 10107:7953). */
+  variant?: "rail" | "card"
+}) {
   const [active, setActive] = useState(items[0]?.id)
   const lenis = useLenis()
 
@@ -57,7 +64,7 @@ export function ContentsNav({ items }: { items: { id: string; label: string }[] 
   return (
     <nav aria-label="On this page">
       <p className="text-xs font-semibold tracking-[0.09375rem] text-[#97979e] uppercase [.theme-nia_&]:text-white/45">On this page</p>
-      <ol className="mt-4">
+      <ol className={variant === "card" ? "mt-3" : "mt-4"}>
         {items.map((item, i) => {
           const isActive = item.id === active
           return (
@@ -71,6 +78,7 @@ export function ContentsNav({ items }: { items: { id: string; label: string }[] 
                   isActive
                     ? "border-[#3979ff] font-semibold text-[#3979ff]"
                     : "border-[#e5e4e8] font-medium text-[#6b6b73] hover:text-[#141417] [.theme-nia_&]:border-white/10 [.theme-nia_&]:text-white/55 [.theme-nia_&]:hover:text-white",
+                  variant === "card" && "border-l-0 px-0 py-2 leading-5",
                 )}
               >
                 {i + 1}. {item.label}

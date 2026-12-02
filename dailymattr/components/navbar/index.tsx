@@ -24,9 +24,10 @@ export function Navbar() {
             gap-x-6 keeps the logo off the links: from lg to about 1100px the right group (two
             links, region, Log in, Get the app) is wider than half the row, so its column grows
             and the logo shifts a little left of centre rather than touching "Benchmark". */}
-        <div className="grid h-16 w-full grid-cols-[1fr_auto_1fr] items-center gap-x-6 px-4 sm:px-6 lg:pr-[calc(64px/var(--nav-zoom,1))] lg:pl-[calc(64px/var(--nav-zoom,1)_-_0.75rem)]">
+        {/* Phones (Figma 10110:7984): logo on the left, menu button on the right, 20px gutters. */}
+        <div className="grid h-16 w-full grid-cols-[1fr_auto_1fr] items-center gap-x-6 px-5 max-sm:flex max-sm:justify-between sm:px-6 lg:pr-[calc(64px/var(--nav-zoom,1))] lg:pl-[calc(64px/var(--nav-zoom,1)_-_0.75rem)]">
           <NavLinks links={leftLinks} className="hidden justify-self-start md:flex" />
-          <div className="md:hidden" />
+          <div className="max-sm:hidden md:hidden" />
 
           <AnimatedLogo />
 

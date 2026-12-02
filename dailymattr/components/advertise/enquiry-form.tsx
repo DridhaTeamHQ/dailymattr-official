@@ -134,8 +134,8 @@ export function EnquiryForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-6 rounded-[1rem] bg-white p-6 sm:p-8 lg:p-12">
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+    <form onSubmit={onSubmit} className="flex flex-col gap-6 rounded-[1rem] bg-white p-6 max-sm:gap-5 max-sm:px-5 sm:p-8 lg:p-12">
+      <div className="grid grid-cols-1 gap-6 max-sm:gap-5 sm:grid-cols-2">
         <Field id="advertise-name" text="Name">
           <Input id="advertise-name" name="name" autoComplete="name" required className={field} />
         </Field>
@@ -158,7 +158,7 @@ export function EnquiryForm() {
           id="advertise-message"
           name="message"
           required
-          className={cn(field, "field-sizing-fixed h-[8.75rem] resize-y py-3")}
+          className={cn(field, "field-sizing-fixed h-[8.75rem] resize-y py-3 max-sm:h-32")}
         />
       </Field>
 

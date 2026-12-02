@@ -301,9 +301,9 @@ function ListenCard() {
 
 export function AboutFormats() {
   return (
-    <section className="bg-white py-24 lg:py-[10rem]">
-      <div className="flex justify-center px-4">
-        <div className="flex flex-col items-center gap-4 text-center">
+    <section className="bg-white py-24 max-sm:py-16 lg:py-[10rem]">
+      <div className="flex justify-center px-4 max-sm:px-5">
+        <div className="flex flex-col items-center gap-4 text-center max-sm:gap-2">
           <FadeIn
             as="h2"
             className="text-3xl leading-none font-bold tracking-[-0.0938rem] text-[#1c1c1e] sm:text-5xl sm:leading-12"
@@ -316,14 +316,14 @@ export function AboutFormats() {
         </div>
       </div>
 
-      {/* Desktop: zoomed so the four cards exactly fill the width. Phones see the cards at 3/4 size so most of one fits on screen. */}
-      <FadeIn delay={0.4} className="mt-12 lg:mt-16">
+      {/* Desktop: zoomed so the four cards exactly fill the width. Phones see them at Figma's 300px card width (zoom 0.6818) with 12px gaps. */}
+      <FadeIn delay={0.4} className="mt-12 max-sm:mt-8 lg:mt-16">
         <FitRow
           fit={4}
           cardRem={27.5}
           gapRem={1.5}
-          className="snap-x snap-mandatory scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] sm:scroll-px-6 sm:px-6 lg:scroll-px-12 lg:px-12 [&::-webkit-scrollbar]:hidden"
-          trackClassName="flex w-max gap-6 max-sm:[zoom:0.75]"
+          className="snap-x snap-mandatory scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] max-sm:scroll-px-5 max-sm:px-5 sm:scroll-px-6 sm:px-6 lg:scroll-px-12 lg:px-12 [&::-webkit-scrollbar]:hidden"
+          trackClassName="flex w-max gap-6 max-sm:gap-[1.1rem] max-sm:[zoom:0.6818]"
         >
           <NiaCard />
           <ReadCard />

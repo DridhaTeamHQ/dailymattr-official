@@ -11,13 +11,14 @@ import { videos } from "@/lib/videos"
 // Figma frame: max width 1540, vertical auto layout, gap 64, padding 16 × 100.
 export function DailyRoutineSection() {
   return (
-    <section className="flex w-full flex-col items-center gap-16 px-4 py-16 sm:px-6 lg:px-16 lg:py-[6.25rem] lg:gap-36">
+    <section className="flex w-full flex-col items-center gap-6 px-4 pt-4 pb-16 sm:gap-16 sm:py-16 sm:px-6 lg:px-16 lg:py-[6.25rem] lg:gap-36">
       <SectionHeading
         eyebrow="A little curiosity, every day"
         lead="Make staying informed"
         title="part of your routine."
       >
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        {/* Phones (Figma 10111:6797): the two buttons stacked, 12px apart. */}
+        <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
           <Button
             nativeButton={false}
             render={<Link href="/download" />}
@@ -48,8 +49,10 @@ export function DailyRoutineSection() {
         {/* No fill on the frame: a background bleeds through the anti-aliased rounded edge as a pale
             outline. clip-path rounds the corners without that halo, so only the video is visible. */}
         <AspectRatio
+          // Phones: radius 16 as in Figma (10111:6815), but the whole 16:9 video stays in view:
+          // Figma's 350 × 280 box would crop the clip's own moving words.
           ratio={16 / 9}
-          className="[clip-path:inset(0_round_0.75rem)] lg:aspect-auto lg:h-[min(56.25cqw,100svh_-_8rem)]"
+          className="max-sm:[clip-path:inset(0_round_1rem)] [clip-path:inset(0_round_0.75rem)] lg:aspect-auto lg:h-[min(56.25cqw,100svh_-_8rem)]"
         >
           <SiteVideo
             video={videos.dayByDay}

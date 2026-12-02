@@ -44,11 +44,14 @@ export function PixSectionIntro({
   title,
   align = "center",
   className,
+  titleClassName,
 }: {
   eyebrow: string
   title: React.ReactNode
   align?: "center" | "start"
   className?: string
+  /** Extra classes for the heading (e.g. a phone-only max width that sets its line break). */
+  titleClassName?: string
 }) {
   return (
     <FadeIn
@@ -61,7 +64,12 @@ export function PixSectionIntro({
       <p className="text-sm leading-4 font-medium tracking-[0.0488rem] text-[#3979ff] uppercase lg:text-md">
         {eyebrow}
       </p>
-      <h2 className="text-3xl leading-none font-bold tracking-[-0.0625rem] text-[#1c1c1e] sm:text-display lg:text-5xl lg:leading-13 lg:tracking-[-0.0938rem]">
+      <h2
+        className={cn(
+          "text-3xl leading-none font-bold tracking-[-0.0625rem] text-[#1c1c1e] sm:text-display lg:text-5xl lg:leading-13 lg:tracking-[-0.0938rem]",
+          titleClassName,
+        )}
+      >
         {title}
       </h2>
     </FadeIn>

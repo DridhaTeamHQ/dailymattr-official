@@ -33,15 +33,17 @@ const appLabelTop = `${1.75 + 0.75 + appLabelRow * (1.5 + 0.25)}rem`
 
 export function Footer() {
   return (
-    <footer className="w-full border-t border-border bg-background px-4 pt-16 pb-10 sm:px-6 lg:px-16 lg:border-t-0 lg:[main:not([style*='display:_none'])[data-footer-divider]~&]:border-t lg:pt-12 [main:not([style*='display:_none']):has(>[data-full-bleed]:last-child)~&]:border-t-0 lg:[main:not([style*='display:_none']):has(>[data-full-bleed]:last-child)~&]:pt-[6.0625rem] [.theme-nia_&]:bg-[#0b0b0d] [.nia-layout_&]:lg:pt-[6.0625rem] [.nia-layout_&]:lg:[zoom:var(--site-scale-auto,1)]">
+    <footer className="w-full border-t border-border bg-background px-5 pt-16 pb-10 max-sm:pt-10 max-sm:pb-8 sm:px-6 lg:px-16 lg:border-t-0 lg:[main:not([style*='display:_none'])[data-footer-divider]~&]:border-t lg:pt-12 [main:not([style*='display:_none']):has(>[data-full-bleed]:last-child)~&]:border-t-0 lg:[main:not([style*='display:_none']):has(>[data-full-bleed]:last-child)~&]:pt-[6.0625rem] [.theme-nia_&]:bg-[#0b0b0d] [.nia-layout_&]:lg:pt-[6.0625rem] [.nia-layout_&]:lg:[zoom:var(--site-scale-auto,1)]">
       {/* Lines up with the wide panels above (PANEL_WIDTH) */}
       <div className={cn(PANEL_WIDTH, "flex flex-col")}>
-        <div className="flex flex-col gap-12 lg:flex-row lg:justify-between lg:gap-20">
+        {/* Phones (Figma 10112:6998): 20px gutters, 40px top / 32px bottom padding and 32px
+            between the blocks; link columns two to a row with 8px between links. */}
+        <div className="flex flex-col gap-12 max-sm:gap-8 lg:flex-row lg:justify-between lg:gap-20">
           {/* Brand on top, newsletter sign-up pinned to the bottom of the row */}
-          <div className="flex min-w-0 flex-col justify-between gap-12 lg:self-stretch">
-            <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col justify-between gap-12 max-sm:gap-8 lg:self-stretch">
+            <div className="flex flex-col gap-4 max-sm:gap-3">
               <Link href="/" aria-label="dailymattr home" className="block w-fit">
-                <Image src="/footer/logo.svg" alt="dailymattr" width={150} height={31} className="block [.nia-layout_&]:lg:[zoom:calc(1/var(--site-scale-auto,1))]" />
+                <Image src="/footer/logo.svg" alt="dailymattr" width={150} height={31} className="block max-sm:h-auto max-sm:w-[8.5rem] [.nia-layout_&]:lg:[zoom:calc(1/var(--site-scale-auto,1))]" />
               </Link>
               <p className="max-w-96 text-base leading-6 text-muted-foreground [.theme-nia_&]:text-white/55">
                 &quot;dailymattr&quot; brings you the story behind the headline with context, clarity, and
@@ -49,7 +51,7 @@ export function Footer() {
               </p>
             </div>
 
-            <div className="flex flex-col items-start">
+            <div className="flex flex-col items-start max-sm:gap-1">
               <p className="text-base leading-6 text-foreground">Sign up for email updates</p>
               <p className="text-base leading-6 text-muted-foreground [.theme-nia_&]:text-white/55">
                 Keep up with latest stories, features, and more from &quot;dailymattr&quot;.
@@ -57,10 +59,10 @@ export function Footer() {
               <Button
                 nativeButton={false}
                 render={<Link href="/newsletter/" />}
-                className="relative top-1.5 mt-4 h-10 gap-2 rounded-lg pr-2 pl-4 text-base leading-6 font-medium tracking-[-0.01rem]"
+                className="relative top-1.5 mt-4 h-10 gap-2 rounded-lg pr-2 pl-4 max-sm:top-0 max-sm:mt-2 max-sm:h-12 max-sm:gap-3 max-sm:rounded-xl max-sm:pr-3 max-sm:pl-5 text-base leading-6 font-medium tracking-[-0.01rem]"
               >
                 Subscribe to newsletter
-                <span className="flex size-5 items-center justify-center rounded-[0.3125rem] bg-primary-foreground/20">
+                <span className="flex size-5 items-center justify-center rounded-[0.3125rem] bg-primary-foreground/20 max-sm:size-6 max-sm:rounded-lg">
                   <ArrowUpRight className="size-3" />
                 </span>
               </Button>
@@ -68,8 +70,8 @@ export function Footer() {
           </div>
 
           {/* Link columns, with the app-store badges underneath */}
-          <div className="relative flex flex-col gap-10 lg:shrink-0">
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-10 sm:grid-cols-3 md:grid-cols-5 md:gap-x-8 lg:flex lg:shrink-0 lg:gap-10 xl:gap-20">
+          <div className="relative flex flex-col gap-10 max-sm:gap-8 lg:shrink-0">
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-10 max-sm:gap-x-5 max-sm:gap-y-8 sm:grid-cols-3 md:grid-cols-5 md:gap-x-8 lg:flex lg:shrink-0 lg:gap-10 xl:gap-20">
             {footerGroups.slice(0, -2).map((group) => (
               <FooterGroupLinks key={group.title} group={group} />
             ))}
@@ -126,7 +128,7 @@ export function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-16 flex flex-col gap-2 border-t border-border pt-6 text-[12px] leading-5 text-muted-foreground sm:flex-row sm:items-start sm:justify-between sm:gap-8 [.theme-nia_&]:text-white/50">
+        <div className="mt-16 flex flex-col gap-2 border-t border-border pt-6 max-sm:mt-8 text-[12px] leading-5 text-muted-foreground sm:flex-row sm:items-start sm:justify-between sm:gap-8 [.theme-nia_&]:text-white/50">
           <p className="lg:whitespace-nowrap">
             The trademarks, logos, and service marks displayed on this site are the property of their
             respective owners.
@@ -141,14 +143,14 @@ export function Footer() {
 /** One footer column: its title and links. */
 function FooterGroupLinks({ group }: { group: FooterGroup }) {
   return (
-    <div className="flex flex-col gap-3 whitespace-nowrap">
-      <p className="text-md leading-7 tracking-[-0.02rem] text-foreground">{group.title}</p>
-      <ul className="flex flex-col lg:gap-1">
+    <div className="flex flex-col gap-3 whitespace-nowrap max-sm:gap-2">
+      <p className="text-md leading-7 tracking-[-0.02rem] text-foreground max-sm:leading-6">{group.title}</p>
+      <ul className="flex flex-col max-sm:gap-2 lg:gap-1">
         {group.links.map((l) => (
           <li key={l.label}>
             <Link
               href={l.href}
-              className="inline-flex min-h-9 items-center text-base leading-6 tracking-[-0.01rem] text-[#696969] transition-colors hover:text-foreground lg:min-h-0"
+              className="inline-flex min-h-9 items-center max-sm:min-h-6 text-base leading-6 tracking-[-0.01rem] text-[#696969] transition-colors hover:text-foreground lg:min-h-0"
             >
               {l.label}
             </Link>

@@ -133,11 +133,11 @@ function FeaturedPlayer({ playlist }: { playlist: TraxEpisode[] }) {
 
   return (
     <div
-      className="grid gap-8 overflow-hidden rounded-[1.5rem] p-5 sm:p-8 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:items-center lg:h-[25rem] lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-12 lg:p-10"
+      className="grid gap-8 overflow-hidden rounded-[1.5rem] p-5 max-sm:gap-4 max-sm:pb-6 sm:p-8 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:items-center lg:h-[25rem] lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-12 lg:p-10"
       style={{ backgroundImage: traxGlow("linear-gradient(#f7f7f7, #f7f7f7)") }}
     >
       <audio {...track.audioProps} />
-      <Art episode={episode} sizes="(min-width: 1024px) 320px, (min-width: 768px) 240px, 90vw" className="aspect-square w-full rounded-[1.25rem]" />
+      <Art episode={episode} sizes="(min-width: 1024px) 320px, (min-width: 768px) 240px, 90vw" className="aspect-square w-full rounded-[1.25rem] max-sm:aspect-auto max-sm:h-[12.5rem]" />
 
       <div className="flex min-w-0 flex-col gap-[1.125rem]">
         <div className="flex items-center gap-3">
@@ -206,9 +206,9 @@ function EpisodeCard({ episode }: { episode: TraxEpisode }) {
   const track = useTrack(episode.audio)
 
   return (
-    <div className="flex h-full flex-col gap-3.5 rounded-[1rem] border border-[#ebebeb] bg-white p-6">
+    <div className="flex h-full flex-col gap-3.5 rounded-[1rem] border border-[#ebebeb] bg-white p-6 max-sm:gap-3 max-sm:p-5">
       <audio {...track.audioProps} />
-      <Art episode={episode} sizes="(min-width: 1024px) 340px, (min-width: 640px) 45vw, 90vw" className="h-[11.25rem] w-full shrink-0 rounded-[0.875rem]" />
+      <Art episode={episode} sizes="(min-width: 1024px) 340px, (min-width: 640px) 45vw, 280px" className="h-[11.25rem] w-full shrink-0 rounded-[0.875rem] max-sm:h-40 max-sm:rounded-xl" />
 
       <div className="flex items-center justify-between">
         <TraxTag>{episode.tag}</TraxTag>
@@ -253,19 +253,20 @@ function EpisodeCard({ episode }: { episode: TraxEpisode }) {
 /** Featured player plus three episode cards (both set in the CMS, lib/formats.ts). Figma 8595:12017. */
 export function TraxFeatured({ playlist, cards }: { playlist: TraxEpisode[]; cards: TraxEpisode[] }) {
   return (
-    <section id="featured" className="scroll-mt-24 bg-white px-4 py-20 sm:px-6 lg:px-8 lg:py-[10rem]">
+    <section id="featured" className="scroll-mt-24 bg-white px-4 py-20 max-sm:px-5 max-sm:py-16 sm:px-6 lg:px-8 lg:py-[10rem]">
       <div className="mx-auto max-w-[75rem]">
         <TraxSectionIntro eyebrow={featured.eyebrow} title={featured.title} />
 
         {playlist.length > 0 && (
-          <FadeIn delay={0.4} className="mt-10 lg:mt-16">
+          <FadeIn delay={0.4} className="mt-10 max-sm:mt-8 lg:mt-16">
             <FeaturedPlayer playlist={playlist} />
           </FadeIn>
         )}
 
-        <div className="mt-4 grid gap-4 md:grid-cols-3 lg:mt-6 lg:gap-6">
+        {/* Phones: a sideways row of 280px cards (Figma 10100:7907) */}
+        <div className="mt-4 grid gap-4 max-sm:-mx-5 max-sm:mt-8 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-5 max-sm:gap-3 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:px-5 max-sm:[scrollbar-width:none] md:grid-cols-3 lg:mt-6 lg:gap-6 max-sm:[&::-webkit-scrollbar]:hidden">
           {cards.map((episode, i) => (
-            <FadeIn key={episode.id} delay={revealDelay(i, 3)} className="h-full">
+            <FadeIn key={episode.id} delay={revealDelay(i, 3)} className="h-full max-sm:w-[17.5rem] max-sm:shrink-0 max-sm:snap-start">
               <EpisodeCard episode={episode} />
             </FadeIn>
           ))}

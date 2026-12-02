@@ -19,10 +19,10 @@ import { QixHeroArc } from "./hero-arc"
  */
 export function QixHero({ covers }: { covers: StoryCover[] }) {
   return (
-    <section className="relative isolate overflow-hidden bg-[#050505] px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-20 lg:px-8 lg:pt-0 lg:pb-[6em] lg:text-[length:clamp(0.7rem,calc((100svh_-_var(--chrome-height,6.375rem))_/_59.5),1rem)]">
-      <div className="relative lg:h-[62.5em]">
+    <section className="relative isolate overflow-hidden bg-[#050505] px-4 pt-12 max-sm:px-5 pb-16 sm:px-6 sm:pt-16 sm:pb-20 lg:px-8 lg:pt-0 lg:pb-[6em] lg:text-[length:clamp(0.7rem,calc((100svh_-_var(--chrome-height,6.375rem))_/_59.5),1rem)]">
+      <div className="relative max-sm:flex max-sm:flex-col lg:h-[62.5em]">
         {/* Figma 9278:984: 64px down, 32px between title and copy */}
-        <FadeIn className="relative z-10 flex flex-col items-center gap-6 text-center lg:gap-[2em] lg:pt-[4em]">
+        <FadeIn className="relative z-10 flex flex-col items-center gap-6 text-center max-sm:-order-2 max-sm:items-start max-sm:gap-4 max-sm:text-left lg:gap-[2em] lg:pt-[4em]">
           <h1 className="text-[2.5em] leading-[1.1] font-bold tracking-[-0.039em] text-white sm:text-[3em] lg:text-[4em] lg:leading-[1.125]">
             {hero.titleLines.map((line) => (
               <span key={line} className="block">
@@ -41,7 +41,7 @@ export function QixHero({ covers }: { covers: StoryCover[] }) {
 
         {/* Under the arc, in the curve below its small centre cards: the centre card ends at
             46.56em (stage 15em down + 23.75em to its middle + half its 15.625em height). */}
-        <div className="pointer-events-none relative z-10 mt-6 flex justify-center lg:absolute lg:inset-x-0 lg:top-[50em] lg:mt-0">
+        <div className="pointer-events-none relative z-10 mt-6 flex justify-center max-sm:-order-1 max-sm:mb-6 max-sm:justify-start lg:absolute lg:inset-x-0 lg:top-[50em] lg:mt-0">
           <FadeIn delay={0.2} className="pointer-events-auto">
             <WatchButton />
           </FadeIn>
@@ -78,9 +78,9 @@ function WatchButton() {
 /** The three content pillars under the arc. Figma 9278:993: 400px columns, 104px apart. */
 function Pillars() {
   return (
-    <div className="relative z-10 mx-auto mt-10 grid max-w-[25em] gap-8 text-center md:max-w-none md:grid-cols-3 md:gap-6 lg:mt-[1em] lg:grid-cols-[repeat(3,minmax(0,25em))] lg:justify-center lg:gap-x-[6.5em]">
+    <div className="relative z-10 mx-auto mt-10 grid max-w-[25em] gap-8 text-center max-sm:max-w-none max-sm:gap-3 max-sm:text-left md:max-w-none md:grid-cols-3 md:gap-6 lg:mt-[1em] lg:grid-cols-[repeat(3,minmax(0,25em))] lg:justify-center lg:gap-x-[6.5em]">
       {pillars.items.map((item, i) => (
-        <FadeIn key={item.title} delay={revealDelay(i, 3)} className="flex flex-col items-center gap-2 lg:gap-[0.75em]">
+        <FadeIn key={item.title} delay={revealDelay(i, 3)} className="flex flex-col items-center gap-2 max-sm:items-start max-sm:gap-4 max-sm:rounded-2xl max-sm:bg-white/[0.04] max-sm:p-6 max-sm:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] lg:gap-[0.75em]">
           <h2 className="text-[1.25em] leading-[1.4] font-bold tracking-[-0.0167em] text-white lg:text-[1.5em] lg:leading-[1.3333]">
             {item.title}
           </h2>

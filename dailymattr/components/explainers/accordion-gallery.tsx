@@ -199,7 +199,7 @@ export function AccordionGallery({
           : undefined
       }
       className={cn(
-        "@container mx-auto flex w-full gap-2 lg:gap-3 perspective-[87.5rem] max-md:snap-x max-md:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "@container mx-auto flex w-full gap-3 sm:gap-2 lg:gap-3 perspective-[87.5rem] max-md:snap-x max-md:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         className
       )}
     >
@@ -221,17 +221,19 @@ export function AccordionGallery({
             onClick={() => setActive(i)}
             onKeyDown={(e) => onKeyDown(i, e)}
             // Below md (a horizontal scroll strip) the open panel widens to the full strip at
-            // 16:9; closed panels are narrow portrait tiles.
+            // 16:9; closed panels are narrow portrait tiles. Phones (Figma 10111:6751): every
+            // tile, open or not, is a 200 × 296 portrait card, the clip cropped to fill it.
             className={cn(
               "group flex min-w-0 basis-0 flex-col gap-3 outline-none max-md:flex-none max-md:grow-0! max-md:snap-start max-md:transition-[width] max-md:duration-500 max-md:ease-out",
-              isActive ? "max-md:w-[100cqw]" : "max-md:w-28"
+              isActive ? "max-md:w-[100cqw]" : "max-md:w-28",
+              "max-sm:w-50!"
             )}
           >
             <motion.div
               initial={false}
               animate={{ rotateY }}
               transition={transition}
-              className="relative h-[var(--panel-h,max(18rem,33cqw))] overflow-hidden rounded-xl bg-placeholder transform-3d group-focus-visible:ring-3 group-focus-visible:ring-ring/50 max-md:h-[calc(100cqw*9/16)] max-md:transform-none!"
+              className="relative h-[var(--panel-h,max(18rem,33cqw))] overflow-hidden rounded-xl bg-placeholder transform-3d group-focus-visible:ring-3 group-focus-visible:ring-ring/50 max-md:h-[calc(100cqw*9/16)] max-md:transform-none! max-sm:h-74! max-sm:rounded-2xl"
             >
               {item.video ? (
                 <GalleryVideo

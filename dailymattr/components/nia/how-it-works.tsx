@@ -145,7 +145,7 @@ export function NiaHowItWorks() {
   return (
     // Figma 8856:9958: 120 top, 160 bottom. Capped at the same 1200px as the sections
     // below so it lines up with the rest of the page on very wide screens.
-    <section className="relative overflow-hidden px-4 py-16 sm:px-6 lg:px-8 lg:pt-[120px] lg:pb-[160px]">
+    <section className="relative overflow-hidden px-4 py-16 max-sm:px-5 sm:px-6 lg:px-8 lg:pt-[120px] lg:pb-[160px]">
       <div className="relative isolate mx-auto flex max-w-[1200px] flex-col">
         {/* Glow is anchored to the content, not the screen edge, so it stays behind the panel */}
         <div
@@ -157,12 +157,12 @@ export function NiaHowItWorks() {
           <p className="text-sm leading-4.5 font-medium tracking-[-0.16px] text-[#5b8cff] uppercase lg:text-lg">
             How NIA works
           </p>
-          <h2 className="text-3xl leading-tight font-bold text-white sm:text-display lg:text-5xl lg:leading-12">
+          <h2 className="text-3xl leading-tight font-bold text-white max-sm:max-w-[16rem] max-sm:leading-[1.2] sm:text-display lg:text-5xl lg:leading-12">
             One question can take you further.
           </h2>
         </FadeIn>
 
-        <div className="mt-10 flex flex-col items-center gap-8 lg:mt-16 lg:flex-row lg:items-center lg:gap-0">
+        <div className="mt-10 flex flex-col items-center gap-8 max-sm:mt-8 lg:mt-16 lg:flex-row lg:items-center lg:gap-0">
           {/* Question ladder */}
           {/* Figma: a 659.5px half-column holding 440px rows, so the gap is built in */}
           <FadeIn delay={0.2} className="w-full lg:flex-[659.5_1_0%]">
@@ -185,13 +185,13 @@ export function NiaHowItWorks() {
                           : `${step.question} (not sent yet)`
                     }
                     className={cn(
-                      "group flex items-center gap-3 border-b border-white/8 py-3 text-left sm:gap-5 lg:py-4",
+                      "group flex items-center gap-3 border-b border-white/8 py-3 text-left max-sm:py-4 sm:gap-5 lg:py-4",
                       isNext && "cursor-pointer",
                     )}
                   >
                     <span
                       className={cn(
-                        "grid size-9 shrink-0 place-items-center rounded-[10px] border text-sm font-medium tracking-[0.3px] text-white transition-colors duration-300 lg:size-10 lg:text-md",
+                        "grid size-9 shrink-0 place-items-center rounded-[10px] border text-sm max-sm:size-10 max-sm:rounded-[12px] font-medium tracking-[0.3px] text-white transition-colors duration-300 lg:size-10 lg:text-md",
                         isSent
                           ? "border-[#3979ff] bg-[#3979ff]"
                           : "border-white/10 bg-white/10",
@@ -236,7 +236,7 @@ export function NiaHowItWorks() {
               The page is zoomed by --nia-scale, so viewport units are divided back out. */}
           <FadeIn delay={0.4} className="w-full lg:flex-[741.5_1_0%]">
             <div
-              className="relative flex h-[480px] flex-col gap-4 overflow-hidden rounded-[20px] border border-white/8 px-4 pb-4 font-sans sm:h-[560px] sm:px-10 sm:pb-10 lg:h-[clamp(420px,calc((100svh-112px)/var(--nia-scale,1)),754px)] lg:rounded-[24px]"
+              className="relative flex h-[480px] flex-col gap-4 overflow-hidden rounded-[20px] border border-white/8 px-4 pb-4 font-sans max-sm:h-[28rem] max-sm:rounded-[24px] max-sm:p-5 sm:h-[560px] sm:px-10 sm:pb-10 lg:h-[clamp(420px,calc((100svh-112px)/var(--nia-scale,1)),754px)] lg:rounded-[24px]"
               style={{ backgroundImage: panelBackground }}
             >
               <div

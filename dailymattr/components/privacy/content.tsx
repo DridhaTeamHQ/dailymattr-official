@@ -423,7 +423,7 @@ export const sections: PolicySection[] = [
 export function GrievanceCard() {
   return (
     <div
-      className="mt-[1.125rem] rounded-[1.75rem] p-7 sm:p-11"
+      className="mt-[1.125rem] rounded-[1.75rem] p-7 max-sm:mt-5 max-sm:px-6 max-sm:py-8 sm:p-11"
       style={{
         backgroundImage:
           "radial-gradient(ellipse 120% 32% at 50% 0%, #1c1c1f, #0a0a0b 65%), linear-gradient(#0a0a0b, #0a0a0b)",

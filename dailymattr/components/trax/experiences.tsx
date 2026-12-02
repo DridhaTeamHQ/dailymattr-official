@@ -22,11 +22,11 @@ function ExperienceCard({ item }: { item: TraxExperience }) {
 /** Three listening formats. Figma 8595:11904. */
 export function TraxExperiences() {
   return (
-    <section className="bg-white px-4 pt-8 pb-20 sm:px-6 lg:px-8 lg:pt-20 lg:pb-[10rem]">
+    <section className="bg-white px-4 pt-8 pb-20 max-sm:px-5 max-sm:py-16 sm:px-6 lg:px-8 lg:pt-20 lg:pb-[10rem]">
       <div className="mx-auto max-w-[75rem]">
         <TraxSectionIntro eyebrow={experiences.eyebrow} title={experiences.title} />
 
-        <div className="mt-10 grid gap-4 md:grid-cols-3 lg:mt-16 lg:gap-6">
+        <div className="mt-10 grid gap-4 max-sm:mt-8 max-sm:gap-3 md:grid-cols-3 lg:mt-16 lg:gap-6">
           {experiences.items.map((item, i) => (
             <FadeIn key={item.title} delay={revealDelay(i, 3)} className="h-full">
               <ExperienceCard item={item} />

@@ -312,7 +312,7 @@ export function QixHeroArc({ covers }: { covers: StoryCover[] }) {
       onBlur={() => {
         hold.current.focus = false
       }}
-      className="group relative mt-4 h-[26em] cursor-grab [touch-action:pan-y_pinch-zoom] outline-none select-none text-[length:min(1rem,calc(100vw_/_50))] active:cursor-grabbing md:text-[length:min(1rem,calc(100vw_/_64))] lg:absolute lg:inset-x-0 lg:top-[15em] lg:mt-0 lg:h-[47.5em] lg:text-[length:1em]"
+      className="group relative mt-4 h-[26em] cursor-grab [touch-action:pan-y_pinch-zoom] outline-none select-none text-[length:min(1rem,calc(100vw_/_50))] active:cursor-grabbing max-sm:mt-0 max-sm:text-[length:calc(100vw_/_32)] md:text-[length:min(1rem,calc(100vw_/_64))] lg:absolute lg:inset-x-0 lg:top-[15em] lg:mt-0 lg:h-[47.5em] lg:text-[length:1em]"
     >
       <p className="sr-only">
         {ring[center % count]?.alt}. Drag, or use the left and right arrow keys, to move through the stories;

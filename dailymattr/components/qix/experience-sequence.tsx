@@ -217,11 +217,11 @@ export function QixExperienceSequence({ frames }: { frames: Frame[] }) {
   }, [active, running, frames])
 
   return (
-    <ol ref={listRef} className="relative mx-auto grid w-[41rem] grid-cols-4 gap-4">
+    <ol ref={listRef} className="relative mx-auto grid w-[41rem] grid-cols-4 gap-4 max-sm:w-[36.25rem] max-sm:gap-3">
       {/* Hairline the step numbers sit on (Figma 8646:2713), from step 1 to step 4 and no further,
           with the blue timeline over it. Each circle is centred under its 8.25rem video (4.125rem
           in), and steps are 10.5rem apart (9.5rem column + 1rem gap). */}
-      <span ref={lineRef} aria-hidden className="absolute top-[16.75rem] left-[4.125rem] h-px w-[31.5rem] bg-[#ebebeb]">
+      <span ref={lineRef} aria-hidden className="absolute top-[16.75rem] left-[4.125rem] h-px w-[31.5rem] bg-[#ebebeb] max-sm:top-[14.25rem] max-sm:left-[4.25rem] max-sm:w-[27.75rem]">
         <span
           ref={fillRef}
           className="absolute top-1/2 left-0 h-0.5 w-0 -translate-y-1/2 rounded-full bg-[#3979ff]"
@@ -231,8 +231,8 @@ export function QixExperienceSequence({ frames }: { frames: Frame[] }) {
         const isActive = running && i === active
         const isReached = running && i <= active
         return (
-          <li key={`${i}-${frame.label}`} className="relative flex w-[8.25rem] flex-col items-center gap-3">
-            <span className="relative h-[14.75rem] w-[8.25rem] overflow-hidden rounded-[0.875rem] bg-[#e6e7ea]">
+          <li key={`${i}-${frame.label}`} className="relative flex w-[8.25rem] flex-col items-center gap-3 max-sm:w-[8.5rem]">
+            <span className="relative h-[14.75rem] w-[8.25rem] overflow-hidden rounded-[0.875rem] bg-[#e6e7ea] max-sm:h-[12.5rem] max-sm:w-[8.5rem] max-sm:rounded-2xl">
               <video
                 ref={(el) => {
                   videoRefs.current[i] = el

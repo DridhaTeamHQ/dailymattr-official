@@ -100,9 +100,11 @@ export function FormatTabs() {
       )}
     >
       <AspectRatio
-        // 16:9 everywhere, the shape of the clips, so object-cover shows the whole frame.
+        // 16:9 from sm, the shape of the clips, so object-cover shows the whole frame. Phones
+        // take the Figma box (10110:8094, 350 × 440, radius 16): a portrait crop of the clip
+        // centred on the phone in it.
         ratio={16 / 9}
-        className="overflow-hidden rounded-[0.9333rem] bg-[#f9f8f8]"
+        className="overflow-hidden rounded-2xl bg-[#f9f8f8] max-sm:aspect-[350/440] sm:rounded-[0.9333rem]"
       >
         {/*
           Decorative preview layer. Both media are mounted while the tab changes, so the
@@ -168,7 +170,7 @@ export function FormatTabs() {
             14.93, gap 9.33; play icon 9.33 × 11.2; Helvetica Neue Medium 13.07/22.4 −0.13px white. */}
         <span
           aria-hidden
-          className="pointer-events-none absolute top-3 left-3 flex h-[1.8667rem] items-center justify-center gap-[0.5833rem] rounded-[0.5833rem] bg-black/15 py-[0.2333rem] pr-[0.7rem] pl-[0.9333rem] text-[0.8167rem] leading-[1.4rem] font-medium tracking-[-0.0082rem] whitespace-nowrap text-white tabular-nums sm:top-[1.5625rem] sm:left-6"
+          className="pointer-events-none absolute top-4 left-4 flex h-[1.8667rem] items-center justify-center gap-[0.5833rem] rounded-[0.5833rem] bg-black/15 py-[0.2333rem] pr-[0.7rem] pl-[0.9333rem] text-[0.8167rem] leading-[1.4rem] font-medium tracking-[-0.0082rem] whitespace-nowrap text-white tabular-nums sm:top-[1.5625rem] sm:left-6"
         >
           <Image src={durationPlay} alt="" className="h-[0.7rem] w-[0.5833rem] shrink-0" />
           {durationText}
@@ -182,9 +184,10 @@ export function FormatTabs() {
 
       </AspectRatio>
 
-      {/* Phones: its own row under the clip, every tab sharing the width, so all seven fit
-          and none hides behind a sideways scroll. From sm: over the bottom of the clip. */}
-      <TabsList ref={listRef} className={cn("relative mt-2.5 w-full gap-0 overflow-x-auto overflow-y-hidden rounded-[0.9333rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 group-data-horizontal/tabs:h-12 max-sm:bg-[#1c1c1e] max-sm:backdrop-blur-none sm:absolute sm:inset-x-6 sm:bottom-6 sm:mt-0 sm:w-auto sm:p-1.5 sm:group-data-horizontal/tabs:h-[5.25rem] lg:inset-x-auto lg:bottom-[2.3125rem] lg:left-1/2 lg:w-[75.6875rem] lg:max-w-[calc(100%-3rem)] lg:-translate-x-1/2 lg:p-[0.35rem] lg:group-data-horizontal/tabs:h-[4.875rem]", glassBar)}>
+      {/* Phones: its own row 24px under the clip (Figma 10110:8101), 64px tall, radius 16, with
+          ~142px tabs showing their subtitles; the row scrolls sideways and keeps the active tab
+          centred (see the effect above). From sm: over the bottom of the clip. */}
+      <TabsList ref={listRef} className={cn("relative mt-6 w-full gap-0 overflow-x-auto overflow-y-hidden rounded-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-1 group-data-horizontal/tabs:h-16 max-sm:justify-start max-sm:bg-[#1c1c1e] max-sm:backdrop-blur-none sm:absolute sm:rounded-[0.9333rem] sm:inset-x-6 sm:bottom-6 sm:mt-0 sm:w-auto sm:p-1.5 sm:group-data-horizontal/tabs:h-[5.25rem] lg:inset-x-auto lg:bottom-[2.3125rem] lg:left-1/2 lg:w-[75.6875rem] lg:max-w-[calc(100%-3rem)] lg:-translate-x-1/2 lg:p-[0.35rem] lg:group-data-horizontal/tabs:h-[4.875rem]", glassBar)}>
         {formats.map((f) => {
           const isActive = f.value === active
           // NIA: grey star, and the title and star take the NIA gradient on hover.
@@ -196,7 +199,7 @@ export function FormatTabs() {
               key={f.value}
               value={f.value}
               // The background lives in the sliding pill below, not on the trigger itself.
-              className="group/trigger h-full min-w-0 flex-1 max-sm:px-0.5 sm:min-w-20 flex-col gap-[0.2333rem] rounded-[0.7rem] border-0 bg-transparent text-white hover:text-white dark:text-white dark:hover:text-white data-active:bg-transparent data-active:text-white group-data-[variant=default]/tabs-list:data-active:shadow-none dark:data-active:bg-transparent dark:data-active:text-white"
+              className="group/trigger h-full min-w-[8.875rem] flex-1 sm:min-w-20 flex-col gap-[0.2333rem] rounded-[0.7rem] border-0 bg-transparent text-white hover:text-white dark:text-white dark:hover:text-white data-active:bg-transparent data-active:text-white group-data-[variant=default]/tabs-list:data-active:shadow-none dark:data-active:bg-transparent dark:data-active:text-white"
             >
               {isActive &&
                 (reduceMotion ? (
@@ -213,7 +216,7 @@ export function FormatTabs() {
               {/* NIA is a step heavier (extra-bold): the gradient on hover reads thinner than white. */}
               <span
                 className={cn(
-                  "relative text-xs sm:text-sm lg:text-[1.05rem] lg:leading-[1.12rem]",
+                  "relative text-[0.84rem] max-sm:leading-[0.896rem] sm:text-sm lg:text-[1.05rem] lg:leading-[1.12rem]",
                   f.sparkle ? "font-extrabold" : "font-bold"
                 )}
               >
@@ -245,7 +248,7 @@ export function FormatTabs() {
               </span>
               <span
                 className={cn(
-                  "relative hidden text-sm leading-[0.98rem] font-normal text-white/65 @min-[78rem]:block",
+                  "relative hidden text-sm leading-[0.98rem] font-normal text-white/65 max-sm:block max-sm:text-[0.7rem] max-sm:leading-[0.784rem] @min-[78rem]:block",
                   fade,
                   !isActive && inactive
                 )}

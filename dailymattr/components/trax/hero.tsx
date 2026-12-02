@@ -31,7 +31,7 @@ export function TraxHero({ content }: { content: TraxContent }) {
       <TraxHeroState episodes={content.heroEpisodes} initial={content.initial}>
         <HeroWash />
 
-        <div className="relative w-full px-4 sm:px-6 lg:w-[95rem] lg:px-0">
+        <div className="relative w-full px-4 max-sm:px-5 sm:px-6 lg:w-[95rem] lg:px-0">
           {/* Legibility shade behind the player (Figma 9278:700: 1520×800, 24px above it) */}
           <Blob
             src="/trax/hero/shade-player.svg"
@@ -43,14 +43,14 @@ export function TraxHero({ content }: { content: TraxContent }) {
         </div>
       </TraxHeroState>
 
-      <div className="relative mt-16 w-full max-w-[51.25rem] px-4 sm:mt-20 sm:px-6 lg:mt-[10.5rem] lg:px-0">
+      <div className="relative mt-16 w-full max-w-[51.25rem] px-4 max-sm:px-5 sm:mt-20 sm:px-6 lg:mt-[10.5rem] lg:px-0">
         {/* Shade centred on the copy (Figma 9278:701: 1040×400, 72px above it) */}
         <Blob
           src="/trax/hero/shade-copy.svg"
           className="-top-[4.5rem] left-1/2 h-[25rem] w-[65rem] -translate-x-1/2"
           overhang="inset-[-40%_-15.38%]"
         />
-        <FadeIn className="relative flex flex-col items-center gap-5 text-center lg:gap-6">
+        <FadeIn className="relative flex flex-col items-center gap-5 text-center max-sm:items-start max-sm:gap-4 max-sm:text-left lg:gap-6">
           <TraxTag className="bg-[rgba(28,104,255,0.2)] leading-[0.8125rem]">{hero.tag}</TraxTag>
 
           {/* One line on desktop; on phones it breaks between the two sentences */}
@@ -67,7 +67,10 @@ export function TraxHero({ content }: { content: TraxContent }) {
             {hero.description}
           </p>
 
-          <TraxButton href={hero.cta.href}>{hero.cta.label}</TraxButton>
+          {/* Phones: Figma 10100:7770 sets the button 8px further down than the 16px gap */}
+          <span className="max-sm:pt-2">
+            <TraxButton href={hero.cta.href}>{hero.cta.label}</TraxButton>
+          </span>
         </FadeIn>
       </div>
     </section>

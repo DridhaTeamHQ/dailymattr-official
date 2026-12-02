@@ -208,7 +208,7 @@ export function HeroChat() {
 
       {/* Conversation. A fixed height keeps the card the same size from the empty start to the
           last reply; the chat scrolls inside it as more questions are asked. */}
-      <div className="relative h-[358px] lg:h-[410px]">
+      <div className="relative h-[358px] max-sm:h-[20rem] lg:h-[410px]">
         {/* Welcome in the empty chat; fades away once the first question is sent */}
         <AnimatePresence>
           {sent === 0 && (

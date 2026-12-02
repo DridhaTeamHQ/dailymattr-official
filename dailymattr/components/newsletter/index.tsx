@@ -17,24 +17,28 @@ const fieldClass =
 /**
  * Full-bleed banner photo (person reading the app on their phone) filling the screen, with the
  * newsletter card floating over it as frosted glass. The card sits on the left so the phone in
- * the middle of the photo stays clear; on narrow screens it is centred over the photo.
+ * the middle of the photo stays clear; on tablets it is centred over the photo.
+ * Phones (Figma 10112:6934) stack them instead: the photo as a 440px-tall rounded card cropped
+ * to the phone in it, then the newsletter card 12px below on its own dark fill.
  */
 export function NewsletterSection() {
   return (
-    <section className="relative my-14 flex w-full items-center overflow-hidden bg-[#0d1117] px-4 py-10 sm:my-20 sm:px-6 sm:py-14 lg:px-16">
-      <Image
-        src={bannerPhoto}
-        alt="A person lying back reading the dailymattr app on their phone"
-        fill
-        sizes="100vw"
-        className="object-cover object-[30%_50%]"
-      />
-      {/* Darken the left edge so the glass card reads clearly over the photo */}
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-black/60 via-black/25 to-transparent" />
+    <section className="relative flex w-full flex-col items-center gap-3 overflow-hidden px-4 pb-16 sm:my-20 sm:flex-row sm:gap-0 sm:bg-[#0d1117] sm:px-6 sm:py-14 lg:px-16">
+      <div className="relative h-110 w-full overflow-hidden rounded-2xl sm:absolute sm:inset-0 sm:h-auto sm:rounded-none">
+        <Image
+          src={bannerPhoto}
+          alt="A person lying back reading the dailymattr app on their phone"
+          fill
+          sizes="100vw"
+          className="object-cover object-[52%_50%] sm:object-[30%_50%]"
+        />
+        {/* Darken the left edge so the glass card reads clearly over the photo */}
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-black/60 via-black/25 to-transparent max-sm:hidden" />
+      </div>
 
       {/* The card sits on the left site gutter, 64px from the edge at 1920 */}
       <div className="relative mx-auto flex w-full justify-center lg:justify-start">
-        <FadeIn className="relative flex w-full max-w-[28.75rem] flex-col overflow-hidden rounded-[1.25rem] border border-white/15 bg-[rgba(13,17,23,0.45)] p-6 shadow-[0_1.5rem_4rem_rgba(0,0,0,0.45)] backdrop-blur-xl backdrop-saturate-150 sm:p-[2.3125rem]">
+        <FadeIn className="relative flex w-full max-w-[28.75rem] flex-col overflow-hidden rounded-[1.25rem] border border-white/15 bg-[#0d1117] p-6 sm:bg-[rgba(13,17,23,0.45)] shadow-[0_1.5rem_4rem_rgba(0,0,0,0.45)] backdrop-blur-xl backdrop-saturate-150 sm:p-[2.3125rem]">
           {/* Top-corner glow and the hairline across the top edge */}
           <div className="pointer-events-none absolute -top-24 -right-24 size-60 rounded-full bg-[rgba(57,121,255,0.2)] blur-[4rem]" />
           <div className="pointer-events-none absolute inset-x-12 top-0 h-px bg-linear-to-r from-[rgba(57,121,255,0)] via-[rgba(57,121,255,0.6)] to-[rgba(57,121,255,0)]" />

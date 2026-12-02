@@ -104,7 +104,7 @@ export function StoryCard({
       }}
       onPointerLeave={() => setHovered(false)}
     >
-      <AspectRatio ratio={9 / 16} className="overflow-hidden rounded-[1.5rem] bg-placeholder">
+      <AspectRatio ratio={9 / 16} className="overflow-hidden rounded-xl bg-placeholder sm:rounded-[1.5rem]">
         {children}
         {armed && (
           <video
