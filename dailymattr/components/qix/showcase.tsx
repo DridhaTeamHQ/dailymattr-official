@@ -108,8 +108,9 @@ export function QixShowcase({ covers }: { covers: StoryCover[] }) {
         ))}
       </div>
 
-      {/* Figma 9831:7410: pager on the left, arrows on the right; raised to 16px under the cards */}
-      <div className="mt-3 flex items-center justify-between sm:mt-4">
+      {/* Figma 9831:7410: pager on the left, arrows on the right, level with each other; from sm
+          the row sits 15px higher (1px under the cards, whose foot is near black). */}
+      <div className="mt-3 flex items-center justify-between sm:mt-px">
         <div className="flex items-center gap-2" role="group" aria-label="Choose a page">
           {Array.from({ length: pages }, (_, n) => (
             <button
@@ -235,6 +236,15 @@ function ShowcaseCard({
   playing: boolean
   onPlay: () => void
 }) {
+  // Once its video has started (and until it ends), Play turns to glass like More info and a
+  // white fill grows across it with the video's own progress: full again when it finishes.
+  const [started, setStarted] = useState(false)
+  const fillRef = useRef<HTMLSpanElement>(null)
+  if (playing && !started) setStarted(true)
+  const setProgress = useCallback((fraction: number) => {
+    fillRef.current?.style.setProperty("--p", String(Math.min(Math.max(fraction, 0), 1)))
+  }, [])
+
   // No video yet: Play shows a short note on the card instead, which fades away by itself.
   const [notice, setNotice] = useState(false)
   const noticeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -259,7 +269,18 @@ function ShowcaseCard({
         // Story thumbnails are 9:16; keep their top (the title art) in the 4:5 card.
         className="object-cover object-top"
       />
-      {card.video && <CardVideo video={card.video} playing={playing} label={card.alt} />}
+      {card.video && (
+        <CardVideo
+          video={card.video}
+          playing={playing}
+          label={card.alt}
+          onProgress={setProgress}
+          onEnded={() => {
+            setStarted(false)
+            if (playing) onPlay()
+          }}
+        />
+      )}
 
       {!card.video && (
         <div
@@ -287,7 +308,8 @@ function ShowcaseCard({
         className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0)_0%,rgba(0,0,0,0)_50%,rgba(0,0,0,0.62)_74%,rgba(0,0,0,0.94)_100%)]"
       />
 
-      <div className="relative flex flex-col gap-4 sm:gap-5 2xl:gap-6">
+      {/* Raised 15px from sm, clear of the pager row now tucked up under the cards */}
+      <div className="relative flex flex-col gap-4 sm:mb-[15px] sm:gap-5 2xl:gap-6">
         <div className="flex flex-col gap-1.5 2xl:gap-2">
           <p className="flex items-center gap-2 text-xs leading-5 font-medium text-white/72 sm:text-sm">
             <span className="tracking-[0.08em] uppercase">{card.series}</span>
@@ -303,9 +325,25 @@ function ShowcaseCard({
 
         <div className="flex flex-wrap gap-2.5 2xl:gap-3">
           {card.video ? (
-            <button type="button" onClick={onPlay} aria-pressed={playing} className={PILL_LIGHT}>
-              {playing ? <PauseIcon /> : <Image src={`${ICONS}/icon-play.svg`} alt="" width={20} height={20} className="size-4 sm:size-5" />}
-              {playing ? "Pause" : "Play"}
+            <button
+              type="button"
+              onClick={onPlay}
+              aria-pressed={playing}
+              className={cn(started ? cn(PILL_GLASS, "relative isolate overflow-hidden") : PILL_LIGHT)}
+            >
+              <PlayLabel playing={playing} light={started} />
+              {started && (
+                // The progress: the white pill with dark label, shown from the left up to how
+                // far the video has played (--p, 0 to 1, set straight from the video each frame).
+                <span
+                  ref={fillRef}
+                  aria-hidden
+                  className={cn(PILL, "pointer-events-none absolute inset-0 bg-white text-black")}
+                  style={{ clipPath: "inset(0 calc((1 - var(--p, 0)) * 100%) 0 0)" }}
+                >
+                  <PlayLabel playing={playing} />
+                </span>
+              )}
             </button>
           ) : (
             <button type="button" onClick={showNotice} className={PILL_LIGHT}>
@@ -332,10 +370,41 @@ function ShowcaseCard({
  * slight zoom, and its sound swells in over the same time. Pause fades it back out to the
  * cover (the frame it stopped on stays underneath, so playing again picks up from there).
  */
-function CardVideo({ video, playing, label }: { video: VideoAsset; playing: boolean; label: string }) {
+function CardVideo({
+  video,
+  playing,
+  label,
+  onProgress,
+  onEnded,
+}: {
+  video: VideoAsset
+  playing: boolean
+  label: string
+  /** How far it has played, 0 to 1: every frame while playing, and once on pause. */
+  onProgress: (fraction: number) => void
+  /** Played to the end (it plays once, no loop). */
+  onEnded: () => void
+}) {
   const [requested, setRequested] = useState(playing)
   const [moving, setMoving] = useState(false)
+  const videoRef = useRef<HTMLVideoElement | null>(null)
   if (playing && !requested) setRequested(true)
+
+  // Follow the video's clock frame by frame while it plays, so the fill moves smoothly.
+  useEffect(() => {
+    const report = () => {
+      const el = videoRef.current
+      if (el && el.duration > 0) onProgress(el.currentTime / el.duration)
+    }
+    report()
+    if (!playing) return
+    let frame = requestAnimationFrame(function tick() {
+      report()
+      frame = requestAnimationFrame(tick)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [playing, moving, onProgress])
+
   if (!requested) return null
 
   const shown = playing && moving
@@ -345,9 +414,17 @@ function CardVideo({ video, playing, label }: { video: VideoAsset; playing: bool
       sound
       priority
       playing={playing}
+      loop={false}
       onPlaying={(e) => {
+        videoRef.current = e.currentTarget
         setMoving(true)
         fadeInSound(e.currentTarget)
+      }}
+      onEnded={(e) => {
+        // Back to the first frame, so the next Play starts the story over.
+        e.currentTarget.currentTime = 0
+        onProgress(1)
+        onEnded()
       }}
       className={cn(
         "absolute inset-0 size-full object-cover transition-[opacity,scale] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
@@ -386,9 +463,23 @@ function VideoOffIcon() {
   )
 }
 
+/** Play's icon and word; `light` draws them white, for the glass pill once a video has started. */
+function PlayLabel({ playing, light = false }: { playing: boolean; light?: boolean }) {
+  return (
+    <>
+      {playing ? (
+        <PauseIcon />
+      ) : (
+        <Image src={`${ICONS}/icon-play.svg`} alt="" width={20} height={20} className={cn("size-4 sm:size-5", light && "invert")} />
+      )}
+      {playing ? "Pause" : "Play"}
+    </>
+  )
+}
+
 function PauseIcon() {
   return (
-    <svg aria-hidden viewBox="0 0 20 20" className="size-4 sm:size-5" fill="black">
+    <svg aria-hidden viewBox="0 0 20 20" className="size-4 sm:size-5" fill="currentColor">
       <rect x="5" y="3.5" width="3.5" height="13" rx="1" />
       <rect x="11.5" y="3.5" width="3.5" height="13" rx="1" />
     </svg>
