@@ -45,7 +45,7 @@ export function Footer() {
               <Link href="/" aria-label="dailymattr home" className="block w-fit">
                 <Image src="/footer/logo.svg" alt="dailymattr" width={150} height={31} className="block max-sm:h-auto max-sm:w-[8.5rem] [.nia-layout_&]:lg:[zoom:calc(1/var(--site-scale-auto,1))]" />
               </Link>
-              <p className="max-w-96 text-base leading-6 text-muted-foreground [.theme-nia_&]:text-white/55">
+              <p className="max-w-96 lg:max-w-[33.5rem] text-base leading-6 text-muted-foreground [.theme-nia_&]:text-white/55">
                 &quot;dailymattr&quot; brings you the story behind the headline with context, clarity, and
                 perspective that help you understand what really matters.
               </p>

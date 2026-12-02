@@ -26,7 +26,7 @@ export const footerGroups: FooterGroup[] = [
     ],
   },
   {
-    title: "Inside DailyMattr",
+    title: 'Inside "dailymattr"',
     links: [
       { label: "About", href: "/about/" },
       { label: "Benchmark", href: "/benchmark/" },
