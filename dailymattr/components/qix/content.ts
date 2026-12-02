@@ -3,8 +3,11 @@
 import { localVideo } from "@/lib/videos"
 import getStartedPhoto from "@/public/qix/hero/qix.png"
 
-/** Words on a top card: a series label, a length and one line. */
-export type QixShowcaseCopy = { series: string; length?: string; line: string }
+/**
+ * Words on a top card: a series label, a length, one line, and the fuller description. The card
+ * shows the description cut to two lines; "More info" shows all of it.
+ */
+export type QixShowcaseCopy = { series: string; length?: string; line: string; description?: string }
 
 /**
  * The big Netflix-style cards at the top of the page (Figma 9831:7101, "Video hero ·
@@ -17,15 +20,76 @@ export type QixShowcaseCopy = { series: string; length?: string; line: string }
 export const showcase: { copy: Record<string, QixShowcaseCopy>; moreInfoHref: string } = {
   moreInfoHref: "/download",
   copy: {
-    amaron: { series: "Made in India", length: "2 min", line: "The battery brand built in Tirupati." },
-    "self driving cars": { series: "Tech", length: "2 min", line: "Who is really at the wheel?" },
-    cricket: { series: "Origin of sports", length: "2 min", line: "From village greens to a billion fans." },
-    "jet airways": { series: "Rise and fall", length: "2 min", line: "India’s favourite airline, and how it fell." },
-    "investing decoded": { series: "Money", length: "2 min", line: "Where to start, minus the jargon." },
-    fevicol: { series: "Made in India", length: "2 min", line: "The glue that holds India together." },
-    mrf: { series: "Made in India", length: "2 min", line: "From toy balloons to racing tyres." },
-    "new age investing": { series: "Money", length: "2 min", line: "ETFs, gold and apps: how India invests now." },
-    nilkamal: { series: "Made in India", length: "2 min", line: "The chair in every Indian home." },
+    amaron: {
+      series: "Made in India",
+      length: "2 min",
+      line: "The battery brand built in Tirupati.",
+      description:
+        "The battery brand built in Tirupati. How Amara Raja took on global giants with a battery made for Indian roads and Indian heat, and turned Amaron into a name drivers ask for.",
+    },
+    "self driving cars": {
+      series: "Tech",
+      length: "2 min",
+      line: "Who is really at the wheel?",
+      description:
+        "Who is really at the wheel? What self-driving cars can already do, where they still struggle, and what has to change before they share busy Indian roads.",
+    },
+    cricket: {
+      series: "Origin of sports",
+      length: "2 min",
+      line: "From village greens to a billion fans.",
+      description:
+        "From village greens to a billion fans. How a game played on English meadows became India's biggest passion, and the moments that made it ours.",
+    },
+    "jet airways": {
+      series: "Rise and fall",
+      length: "2 min",
+      line: "India’s favourite airline, and how it fell.",
+      description:
+        "India’s favourite airline, and how it fell. Jet Airways set the standard for flying in India for 25 years, then ran out of money and grounded its fleet in 2019.",
+    },
+    "investing decoded": {
+      series: "Money",
+      length: "2 min",
+      line: "Where to start, minus the jargon.",
+      description:
+        "Where to start, minus the jargon. Stocks, mutual funds and SIPs explained in plain words, so your first investment feels like a decision, not a gamble.",
+    },
+    fevicol: {
+      series: "Made in India",
+      length: "2 min",
+      line: "The glue that holds India together.",
+      description:
+        "The glue that holds India together. How a white adhesive from Pidilite became a household word, and the advertising that made it stick.",
+    },
+    jockey: {
+      series: "Made in India",
+      length: "2 min",
+      line: "The innerwear brand India made its own.",
+      description:
+        "The innerwear brand India made its own. How Page Industries brought Jockey to India in 1994 and built it into one of the country's most trusted clothing names.",
+    },
+    mrf: {
+      series: "Made in India",
+      length: "2 min",
+      line: "From toy balloons to racing tyres.",
+      description:
+        "From toy balloons to racing tyres. MRF began making balloons in Madras in 1946 and grew into India's largest tyre maker, with the country's most expensive share.",
+    },
+    "new age investing": {
+      series: "Money",
+      length: "2 min",
+      line: "ETFs, gold and apps: how India invests now.",
+      description:
+        "ETFs, gold and apps: how India invests now. A new generation is skipping the bank branch and investing from its phone, and here is what that changes.",
+    },
+    nilkamal: {
+      series: "Made in India",
+      length: "2 min",
+      line: "The chair in every Indian home.",
+      description:
+        "The chair in every Indian home. How Nilkamal's moulded plastic chair turned up at every wedding, office and tea stall, and built a furniture company around it.",
+    },
   },
 }
 

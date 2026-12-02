@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { Dialog } from "@base-ui/react/dialog"
 
 import { SiteVideo } from "@/components/shared/site-video"
 import { cn } from "@/lib/utils"
@@ -18,6 +19,8 @@ type ShownCard = {
   series: string
   length?: string
   line: string
+  /** The fuller description: two lines on the card, all of it in "More info". */
+  description: string
   video: VideoAsset | null
 }
 
@@ -26,7 +29,14 @@ function toCard(cover: StoryCover): ShownCard {
   const key = Object.keys(showcase.copy).find((k) => title.startsWith(k))
   const [name, ...rest] = cover.alt.split(" - ")
   const copy = key ? showcase.copy[key] : { series: rest.join(" - ") || "Qix", line: name }
-  return { id: cover.id, image: cover.src, alt: cover.alt, video: cover.video, ...copy }
+  return {
+    id: cover.id,
+    image: cover.src,
+    alt: cover.alt,
+    video: cover.video,
+    ...copy,
+    description: copy.description ?? copy.line,
+  }
 }
 
 const ICONS = "/qix/showcase"
@@ -46,6 +56,11 @@ export function QixShowcase({ covers }: { covers: StoryCover[] }) {
   const [page, setPage] = useState(0)
   const [pages, setPages] = useState(1)
   const [playingId, setPlayingId] = useState<string | null>(null)
+  // The playing card was started by hovering it (stops when the pointer leaves), not by Play.
+  const [byHover, setByHover] = useState(false)
+  // The card whose "More info" window is open.
+  const [infoId, setInfoId] = useState<string | null>(null)
+  const infoCard = cards.find((c) => c.id === infoId) ?? null
 
   // Pages = how many screens of cards the row holds at this width; the current one follows
   // the scroll position, so swiping and the arrows keep the pager in step.
@@ -103,10 +118,32 @@ export function QixShowcase({ covers }: { covers: StoryCover[] }) {
             card={card}
             priority={i < 3}
             playing={playingId === card.id}
-            onPlay={() => setPlayingId((id) => (id === card.id ? null : card.id))}
+            onPlay={() => {
+              setByHover(false)
+              setPlayingId((id) => (id === card.id ? null : card.id))
+            }}
+            onHover={(over) => {
+              if (over) {
+                // A preview never interrupts a video someone chose to play with Play, nor
+                // starts behind the open "More info" window.
+                if (infoId || (playingId && !byHover)) return
+                setByHover(true)
+                setPlayingId(card.id)
+              } else if (byHover && playingId === card.id) {
+                setByHover(false)
+                setPlayingId(null)
+              }
+            }}
+            onMoreInfo={() => {
+              setPlayingId(null)
+              setByHover(false)
+              setInfoId(card.id)
+            }}
           />
         ))}
       </div>
+
+      <InfoDialog card={infoCard} onClose={() => setInfoId(null)} />
 
       {/* Figma 9831:7410: pager on the left, arrows on the right, level with each other; from sm
           the row sits 15px higher (1px under the cards, whose foot is near black). */}
@@ -230,12 +267,21 @@ function ShowcaseCard({
   priority,
   playing,
   onPlay,
+  onHover,
+  onMoreInfo,
 }: {
   card: ShownCard
   priority: boolean
   playing: boolean
   onPlay: () => void
+  /** The mouse resting on the card (true) or leaving it (false): a hover preview. */
+  onHover: (over: boolean) => void
+  onMoreInfo: () => void
 }) {
+  // Hover preview, mice only: after a short rest on the card (so sweeping across the row
+  // doesn't start every video), its video plays; leaving stops it.
+  const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(hoverTimer.current), [])
   // Once its video has started (and until it ends), Play turns to glass like More info and a
   // white fill grows across it with the video's own progress: full again when it finishes.
   const [started, setStarted] = useState(false)
@@ -258,6 +304,16 @@ function ShowcaseCard({
   return (
     <article
       aria-label={card.alt}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== "mouse" || !card.video) return
+        clearTimeout(hoverTimer.current)
+        hoverTimer.current = setTimeout(() => onHover(true), 350)
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== "mouse") return
+        clearTimeout(hoverTimer.current)
+        onHover(false)
+      }}
       className="relative flex aspect-[584/730] shrink-0 basis-[85%] snap-start flex-col justify-end overflow-hidden rounded-3xl bg-[#111] p-5 sm:basis-[calc((100%_-_1.5rem)/2)] sm:p-6 lg:basis-[calc((100%_-_3rem)/3)] xl:p-8 2xl:p-10"
     >
       <Image
@@ -320,7 +376,9 @@ function ShowcaseCard({
               </>
             )}
           </p>
-          <p className="text-base leading-6 text-white/86 sm:text-lg sm:leading-7 lg:text-base lg:leading-6 xl:text-lg xl:leading-7 2xl:text-xl">{card.line}</p>
+          <p className="text-base leading-6 text-white/86 sm:text-lg sm:leading-7 lg:text-base lg:leading-6 xl:text-lg xl:leading-7 2xl:text-xl line-clamp-2">
+            {card.description}
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-2.5 2xl:gap-3">
@@ -329,6 +387,7 @@ function ShowcaseCard({
               type="button"
               onClick={onPlay}
               aria-pressed={playing}
+              aria-label={playing ? "Pause" : "Play"}
               className={cn(started ? cn(PILL_GLASS, "relative isolate overflow-hidden") : PILL_LIGHT)}
             >
               <PlayLabel playing={playing} light={started} />
@@ -348,16 +407,26 @@ function ShowcaseCard({
           ) : (
             <button type="button" onClick={showNotice} className={PILL_LIGHT}>
               <Image src={`${ICONS}/icon-play.svg`} alt="" width={20} height={20} className="size-4 sm:size-5" />
-              Play
+              <PlayWord word="Play" />
             </button>
           )}
-          <Link href={showcase.moreInfoHref} className={PILL_GLASS} aria-label={`More info about ${card.alt}`}>
+          <button
+            type="button"
+            onClick={() => {
+              // The pointer is on the card: don't let its hover preview start behind the window.
+              clearTimeout(hoverTimer.current)
+              onMoreInfo()
+            }}
+            className={PILL_GLASS}
+            aria-label={`More info about ${card.alt}`}
+            aria-haspopup="dialog"
+          >
             {/* Figma's Icon / Info: a 17.5px glyph centred in a 20px box */}
             <span className="flex size-4 items-center justify-center sm:size-5">
               <Image src={`${ICONS}/icon-info.svg`} alt="" width={17.5} height={17.5} className="size-[87.5%]" />
             </span>
             More info
-          </Link>
+          </button>
         </div>
       </div>
     </article>
@@ -453,6 +522,99 @@ const PILL =
 const PILL_LIGHT = cn(PILL, "bg-white text-black hover:bg-white/90")
 const PILL_GLASS = cn(PILL, "bg-white/18 text-white backdrop-blur-[8px] hover:bg-white/26")
 
+/**
+ * "More info": a Netflix-style window over the page. The story's video plays (with sound: the
+ * click that opened it allows that) beside its title, series and length, Play / Pause, a link to
+ * get the app, and the whole description. Phones stack the video above the words. Escape, the
+ * close button or a click outside closes it.
+ */
+function InfoDialog({ card, onClose }: { card: ShownCard | null; onClose: () => void }) {
+  // Kept while the window animates closed, so its contents stay until it has faded out.
+  const [shown, setShown] = useState<ShownCard | null>(card)
+  if (card && card !== shown) setShown(card)
+  const [playing, setPlaying] = useState(true)
+  const [openedFor, setOpenedFor] = useState<string | null>(null)
+  if (card && card.id !== openedFor) {
+    setOpenedFor(card.id)
+    setPlaying(true)
+  }
+  if (!card && openedFor) setOpenedFor(null)
+  const c = card ?? shown
+  const title = c ? c.alt.split(" - ")[0] : ""
+
+  return (
+    <Dialog.Root open={!!card} onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm transition-opacity duration-300 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+        <Dialog.Popup className="fixed top-1/2 left-1/2 z-[60] max-h-[calc(100svh-2rem)] w-[min(60rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl bg-[#141414] text-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/10 outline-none transition-[opacity,scale] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
+          {c && (
+            <div className="flex flex-col md:flex-row">
+              {/* The story's own 9:16 picture, its video over it */}
+              <div className="relative aspect-[9/16] w-full shrink-0 overflow-hidden bg-black max-md:max-h-[55svh] md:w-[38%]">
+                <Image src={c.image} alt="" fill sizes="(min-width: 768px) 24rem, 100vw" className="object-cover object-top" />
+                {c.video && card && (
+                  <SiteVideo
+                    video={c.video}
+                    sound
+                    priority
+                    playing={playing}
+                    className="absolute inset-0 size-full object-cover"
+                    aria-label={`${c.alt}, ${playing ? "playing" : "paused"}`}
+                  />
+                )}
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-b from-transparent to-[#141414] md:hidden"
+                />
+              </div>
+
+              <div className="flex flex-1 flex-col gap-5 p-6 sm:p-8 md:justify-center md:p-10">
+                <p className="flex items-center gap-2 text-xs leading-5 font-medium text-white/60 sm:text-sm">
+                  <span className="tracking-[0.08em] uppercase">{c.series}</span>
+                  {c.length && (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span className="tracking-[0.08em] uppercase">{c.length}</span>
+                    </>
+                  )}
+                </p>
+                <Dialog.Title className="text-3xl leading-tight font-bold tracking-[-0.03em] sm:text-4xl">{title}</Dialog.Title>
+                <div className="flex flex-wrap gap-2.5">
+                  {c.video && (
+                    <button
+                      type="button"
+                      onClick={() => setPlaying((p) => !p)}
+                      aria-pressed={playing}
+                      aria-label={playing ? "Pause" : "Play"}
+                      className={PILL_LIGHT}
+                    >
+                      <PlayLabel playing={playing} />
+                    </button>
+                  )}
+                  <Link href={showcase.moreInfoHref} className={PILL_GLASS}>
+                    Get the app
+                  </Link>
+                </div>
+                <Dialog.Description className="text-base leading-7 text-white/80 sm:text-lg sm:leading-8">
+                  {c.description}
+                </Dialog.Description>
+              </div>
+            </div>
+          )}
+          <Dialog.Close
+            aria-label="Close"
+            className="absolute top-3 right-3 flex size-10 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/15 backdrop-blur-md outline-none transition-colors hover:bg-black/80 focus-visible:ring-3 focus-visible:ring-white/50"
+          >
+            <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </Dialog.Close>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+
 function VideoOffIcon() {
   return (
     <svg aria-hidden viewBox="0 0 24 24" className="size-4 sm:size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -472,8 +634,21 @@ function PlayLabel({ playing, light = false }: { playing: boolean; light?: boole
       ) : (
         <Image src={`${ICONS}/icon-play.svg`} alt="" width={20} height={20} className={cn("size-4 sm:size-5", light && "invert")} />
       )}
-      {playing ? "Pause" : "Play"}
+      <PlayWord word={playing ? "Pause" : "Play"} />
     </>
+  )
+}
+
+/**
+ * The button's word in a box as wide as the longer one ("Pause"), so the pill keeps one
+ * width as it switches between Play and Pause (no jump), and every card's Play matches.
+ */
+function PlayWord({ word }: { word: string }) {
+  return (
+    <span className="grid text-left">
+      <span aria-hidden className="invisible col-start-1 row-start-1">Pause</span>
+      <span className="col-start-1 row-start-1">{word}</span>
+    </span>
   )
 }
 
