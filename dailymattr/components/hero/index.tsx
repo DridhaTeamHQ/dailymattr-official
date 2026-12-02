@@ -6,7 +6,10 @@ import { videos } from "@/lib/videos"
 export function Hero() {
   return (
     <>
-    <section className="mx-auto flex w-full max-w-6xl flex-col items-center px-4 pt-16 text-center sm:px-6 sm:pt-20 lg:px-8">
+    {/* Fills the first screen under the announcement bar and nav, with the copy in its centre;
+        the video below is pulled up so the phone's top just peeks over the bottom edge
+        (HeroVideoExpand), and scrolling lifts the copy away as the phone rises. */}
+    <section className="mx-auto flex min-h-[calc(100svh-var(--chrome-height,6.375rem))] w-full max-w-6xl flex-col items-center justify-center overflow-x-clip px-4 text-center sm:px-6 lg:px-8">
       {/* Figma 8585:10494 - eyebrow Medium 18/18 −0.16px #3979ff; title Medium 64/64 −3px #1c1c1e */}
       <WordsReveal
         as="p"
@@ -16,7 +19,7 @@ export function Hero() {
       />
       <WordsReveal
         as="h1"
-        className="mt-4 text-4xl leading-none font-bold tracking-[-0.0938rem] text-[#292929] sm:text-5xl lg:text-6xl lg:tracking-[-0.1875rem]"
+        className="mt-4 text-4xl leading-none font-bold tracking-[-0.0938rem] text-[#3f3f42] sm:text-5xl lg:text-6xl lg:tracking-[-0.1875rem]"
         text={"Understand the world\nwithin seconds."}
         // First line lands whole; the second then builds word by word.
         per={["line", "word"]}

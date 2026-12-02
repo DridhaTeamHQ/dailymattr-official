@@ -22,6 +22,8 @@ type ScrubVideoProps = Omit<
   whole?: boolean
   /** Frame rate of the file being scrubbed: a scroll step under half a frame skips the seek. */
   fps?: number
+  /** Seconds into the clip that progress 0 shows (skips an opening the scroll shouldn't). */
+  start?: number
 }
 
 // useMotionValueEvent needs a motion value even when there is no progress to follow.
@@ -38,7 +40,7 @@ const GESTURES = ["touchstart", "touchend", "pointerdown", "click", "keydown"] a
  * playing after it had stopped. Encode the file with `scrub: true` in
  * scripts/encode-videos.mjs (dense keyframes) so every seek is quick.
  */
-export function ScrubVideo({ video, progress, whole = false, fps = 60, onLoadedMetadata, ...props }: ScrubVideoProps) {
+export function ScrubVideo({ video, progress, whole = false, fps = 60, start = 0, onLoadedMetadata, ...props }: ScrubVideoProps) {
   const ref = useRef<HTMLVideoElement>(null)
   // A scroll step that moves the clip by less than half a frame lands on the frame already
   // showing, so it isn't worth a seek.
@@ -70,7 +72,7 @@ export function ScrubVideo({ video, progress, whole = false, fps = 60, onLoadedM
     const el = ref.current
     if (!el || !el.duration) return
     // Stop just short of the end: some browsers show a blank frame at exactly `duration`.
-    target.current = Math.min(Math.max(p, 0), 1) * (el.duration - 0.05)
+    target.current = start + Math.min(Math.max(p, 0), 1) * (el.duration - 0.05 - start)
     show()
   }
 
@@ -165,7 +167,7 @@ export function ScrubVideo({ video, progress, whole = false, fps = 60, onLoadedM
         onLoadedMetadata?.(e)
         if (!progress) return
         const el = e.currentTarget
-        target.current = Math.min(Math.max(progress.get(), 0), 1) * (el.duration - 0.05)
+        target.current = start + Math.min(Math.max(progress.get(), 0), 1) * (el.duration - 0.05 - start)
         seek(el)
         if (window.matchMedia("(pointer: coarse)").matches) wake(el)
       }}

@@ -75,21 +75,25 @@ const mixBox = (a: Box, b: Box, t: number): Box => ({
   height: mix(a.height, b.height, t),
 })
 
-// Scroll distances, as fractions of the screen height.
-const GROW = 0.8 // card → full screen (before the pin: the card rises from 80% down to the top)
+// The clip opens on 1.25 s of empty white before the phone rises in; the scroll starts it
+// there, so the phone is already in frame on load. At that moment the phone's top edge sits at
+// row 594 of 1080 (PHONE_TOP, a share of the frame's height); PEEK is how much of it shows
+// above the bottom of the first screen on load.
+const START = 1.25
+const PHONE_TOP = 0.55
+const PEEK = 10
+
+// Scroll distances, as fractions of the screen height. The card grows to full screen over the
+// scroll it takes to rise from where it starts (the phone peeking over the bottom edge) to the
+// navbar, measured on the page; HOLD then keeps it full screen.
 // Stays full screen while the rest of the clip scrubs by, then scrolls away with the page.
-// The whole clip runs over the scroll, so this sets its pace. 20 gave the old 21 s clip about
-// 750px of scroll per second of video on a laptop (6 and 10 felt rushed). The 27 s clip (Dec
-// 2026) still felt hurried at that pace, so 40: about 1,250px per second, a calm walk through
-// each app screen while full screen. Retune it if the clip's length changes.
-const HOLD = 40
-const TOTAL = GROW + HOLD
-const GROW_END = GROW / TOTAL
+// The whole clip runs over the scroll, so this sets its pace: 20 gives the 21 s home clip about
+// 750px of scroll per second of video on a laptop (6 and then 10 still felt rushed), slow enough
+// to take in each app screen while full screen. Retune it if the clip's length changes.
+const HOLD = 20
 
 /** Frame rate of home-hero.mobile.mp4 (mobileFps in scripts/encode-videos.mjs). */
 const MOBILE_FPS = 30
-/** Frame rate of home-hero.mp4: the master's own 120 fps (scripts/encode-videos.mjs). */
-const DESKTOP_FPS = 120
 
 /**
  * The screen's height with the mobile browser toolbar tucked away (100lvh). innerHeight grows
@@ -148,7 +152,8 @@ export function HeroVideoExpand({ video: asset }: { video: VideoAsset }) {
       video={source}
       progress={progress}
       whole={whole}
-      fps={whole ? MOBILE_FPS : DESKTOP_FPS}
+      fps={whole ? MOBILE_FPS : 60}
+      start={START}
       className={whole ? "size-full object-cover" : "size-full object-cover mix-blend-multiply"}
     />
   )
@@ -236,11 +241,31 @@ function PinnedExpand({
   // The clip runs from the top of the page (first frame) to the pin releasing (last frame).
   const videoProgress = usePageProgress(ref, size)
 
+  // The card's first-frame geometry (worked out below) decides how far the section is pulled
+  // up under the centred copy: just enough that the phone's top shows PEEK px above the bottom
+  // of the first screen.
+  const [pageTop, setPageTop] = useState<number | null>(null)
+  // Where the section starts on the page (measured before the first paint), re-measured as the
+  // copy above it settles (fonts).
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => setPageTop(el.getBoundingClientRect().top + window.scrollY)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(document.body)
+    return () => observer.disconnect()
+  }, [])
+  // From the page top (the card as it starts) to the section reaching the navbar (the pin).
+  const growDistance = Math.max((pageTop ?? size.h) - top, 1)
+  const GROW_END = growDistance / (growDistance + h * HOLD)
+
   // One scroll value drives every stage, so they can never get out of step. It runs from the
-  // card sitting 80% down the space below the navbar (0) to the moment the pin releases (1).
+  // top of the page (0: the card as it starts, the phone peeking up) to the moment the pin
+  // releases (1); the card has grown to full screen by the time it reaches the navbar.
   const { scrollYProgress } = useScroll({
     target: ref,
-    offset: [`start ${top + h * 0.8}px`, `end ${size.h}px`],
+    offset: [`start ${pageTop ?? size.h}px`, `end ${size.h}px`],
   })
 
   // No shrink: once full screen it stays full screen and, when the pin releases, scrolls up
@@ -283,9 +308,14 @@ function PinnedExpand({
   const frameWidth = useTransform(scrollYProgress, (p) => frameAt(p).width)
   const frameHeight = useTransform(scrollYProgress, (p) => frameAt(p).height)
 
+  // The phone's top within the card on load, and the pull-up that puts it PEEK px above the
+  // bottom of the first screen (the copy above fills that screen exactly).
+  const first = frameAt(0)
+  const pullUp = -(first.y + PHONE_TOP * first.height + PEEK)
+
   return (
     // Pinned for the hold; the grow happens while the card rises to the navbar.
-    <div ref={ref} className="relative mt-14" style={{ height: h * (1 + HOLD) }}>
+    <div ref={ref} className="relative" style={{ height: h * (1 + HOLD), marginTop: pullUp }}>
       <div
         className="pointer-events-none sticky overflow-hidden"
         style={{ top, height: h }}

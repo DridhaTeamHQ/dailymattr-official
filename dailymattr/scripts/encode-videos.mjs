@@ -7,8 +7,7 @@
 //   <name>.mp4          H.264 - fallback that plays everywhere, moov atom up front
 //   <name>-poster.webp  first frame, so the box is never blank while the video loads
 // Set posterAt (seconds) when the first frame is blank. Set scrub: true for videos driven by
-// scroll position (dense keyframes, so any frame can be shown at once: one every scrubGop
-// frames, 4 by default, in the main mp4). Set length (seconds)
+// scroll position (dense keyframes, so any frame can be shown at once). Set length (seconds)
 // to keep only the start of the clip, and fps to drop the frame rate. Masters with an alpha
 // channel (e.g. a .mov cut out on transparency) need background, a "#rrggbb" colour they are
 // flattened onto, since web H.264/VP9 have no alpha; choke (pixels) shrinks their mask first,
@@ -54,13 +53,8 @@ const VIDEOS = [
   // its bottleneck (iOS Safari above all), so half the frames, each at most 3 frames from a
   // keyframe, keep the scrub up with the finger at the same ~7 MB as a 60 fps cut.
   {
-    // Dec 2026: the master is now "dailymattr app UI on phone v8 LAYERED - MAIN.mp4", H.264
-    // 1080p at 120 fps and already 4:2:0, so the AV1 4:4:4 copy has nothing extra to keep and is
-    // dropped. Near-lossless CRF 12 at all 120 fps: at the hero's slow scroll pace a 60 fps cut
-    // held each frame for 2-3 screen refreshes, which read as stepping. scrubGop 8 keeps a
-    // keyframe every 1/15 s, as before, for ~4% more file than the 60 fps cut.
-    name: "home-hero", input: "dailymattr app UI on phone v8 LAYERED - MAIN.mp4", h264Crf: 12, webm: false, scrub: true,
-    scrubGop: 8, posterQuality: 95, mobileCrf: 22, mobileFps: 30,
+    name: "home-hero", input: "dailymattr hand with mobile white bg.mov", h264Crf: 12, webm: false, scrub: true,
+    rgb: true, start: 1, posterQuality: 95, av1Crf: 10, mobileCrf: 22, mobileFps: 30,
   },
   // Low-detail footage: H.264 already lands at ~0.7 MB and VP9 could not beat it.
   { name: "day-by-day", input: "Day_by_day_video.mp4", h264Crf: 26, webm: false },
@@ -121,7 +115,7 @@ const outputs = (outDir, name) => ({
 
 const ffmpeg = (args) => execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: "inherit" })
 
-for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp9Crf = 36, webm = true, audio = false, posterAt = 0, scrub = false, length, fps, background, choke = 0, skipFrames = [], start = 0, rgb = false, posterQuality = 70, av1Crf, mobileCrf, mobileFps, scrubGop = 4 } of VIDEOS) {
+for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp9Crf = 36, webm = true, audio = false, posterAt = 0, scrub = false, length, fps, background, choke = 0, skipFrames = [], start = 0, rgb = false, posterQuality = 70, av1Crf, mobileCrf, mobileFps } of VIDEOS) {
   if (only && !only.includes(name)) continue
   const source = path.join(srcDir, input)
   if (!existsSync(source)) {
@@ -167,7 +161,7 @@ for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp
       ...trimmed, "-dn", ...(audio ? ["-c:a", "aac", "-b:a", "128k"] : ["-an"]), "-vf", videoFilters,
       "-c:v", "libx264", "-preset", "slow", "-crf", String(h264Crf), "-profile:v", "high",
       "-pix_fmt", "yuv420p",
-      ...(scrub ? ["-g", String(scrubGop), "-keyint_min", String(scrubGop), "-sc_threshold", "0"] : ["-maxrate", "5M", "-bufsize", "10M"]),
+      ...(scrub ? ["-g", "4", "-keyint_min", "4", "-sc_threshold", "0"] : ["-maxrate", "5M", "-bufsize", "10M"]),
       // No timecode track (.mov masters carry one); browsers have no use for it.
       "-write_tmcd", "0", "-movflags", "+faststart", out.mp4,
     ])
