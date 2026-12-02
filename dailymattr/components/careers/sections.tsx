@@ -5,6 +5,7 @@ import { revealDelay } from "@/components/shared/reveal-delay"
 import { cn } from "@/lib/utils"
 import { ApplyForm, ApplyLink } from "./apply-form"
 import { apply, hero, roles, values } from "./content"
+import officePhoto from "@/public/careers/hero-office.jpg"
 
 // Careers page sections: the Privacy Policy's dark hero, then the Advertise page's grey
 // bands, 1200px column and form styling.
@@ -14,10 +15,31 @@ const sectionPad = "px-4 sm:px-6 lg:px-8"
 const h2 =
   "text-4xl leading-[1.1] font-bold tracking-[-0.09375rem] text-[#1c1c1e] lg:text-5xl lg:leading-[3.25rem]"
 
-/** Dark band: eyebrow, then the two-line title on the left and the intro on the right. */
+/**
+ * Dark band over a photo of the team at work: eyebrow, then the two-line title on the left and
+ * the intro on the right. The photo is anchored to its foot, where the team's faces are, and the
+ * band is tall enough (the photo's own 16:9 on laptops, capped at the screen) that the faces sit
+ * clear below the words. The wash is dark at the top, behind the type, and clears towards the
+ * faces.
+ */
 export function CareersHero() {
   return (
-    <section className="bg-[#1c1c1e] px-4 pt-20 pb-16 sm:px-6 sm:pt-28 lg:px-[6.5625vw] lg:pt-[15rem] lg:pb-[7.5rem]">
+    <section className="relative isolate overflow-hidden bg-[#1c1c1e] px-4 pt-20 pb-[calc(56.25vw+2.5rem)] sm:px-6 sm:pt-28 lg:min-h-[min(56.25vw,calc(100svh-var(--chrome-height,6.375rem)))] lg:px-[6.5625vw] lg:pt-[10rem] lg:pb-[14rem]">
+      <Image
+        src={officePhoto}
+        alt=""
+        fill
+        priority
+        sizes="100vw"
+        placeholder="blur"
+        // Below lg the whole photo sits as a 16:9 strip under the words (a portrait crop of
+        // it would cut the people at its sides), fading up into the band.
+        className="-z-20 object-cover object-bottom max-lg:top-auto! max-lg:h-[56.25vw]! max-lg:[mask-image:linear-gradient(to_bottom,transparent,black_30%)]"
+      />
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(18,18,20,0.86)_0%,rgba(18,18,20,0.72)_45%,rgba(18,18,20,0.25)_75%,rgba(18,18,20,0)_100%)]"
+      />
       <div className="mx-auto flex max-w-[104.25rem] flex-col gap-5 lg:gap-[1.6875rem]">
         <FadeIn
           as="p"
@@ -52,7 +74,7 @@ export function CareersHero() {
                 See open roles
               </span>
               <span className="grid size-6 place-items-center rounded-lg bg-[#3979ff]/10">
-                <Image src="/shared/arrow-up-right-blue.svg" alt="" width={12} height={12} className="size-3 rotate-90" />
+                <Image src="/shared/arrow-up-right-blue.svg" alt="" width={12} height={12} className="size-3" />
               </span>
             </a>
           </FadeIn>
