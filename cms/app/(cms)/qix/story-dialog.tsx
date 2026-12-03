@@ -7,6 +7,7 @@ import { DeleteButton, shortWhen, SwitchRow } from "@/components/cms/media/list-
 import { MediaField, type UploadSetup } from "@/components/cms/media/media-field"
 import { showSaveToast } from "@/components/cms/seo/form-parts"
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import type { QixStoryItem } from "@/lib/formats/data"
 import { mediaSrc } from "@/lib/media/url"
 import { cn } from "@/lib/utils"
@@ -15,6 +16,7 @@ import { deleteQixStory, saveQixStory, type QixStoryInput } from "./actions"
 
 const blank: QixStoryInput = {
   title: "",
+  description: "",
   coverUrl: "",
   videoUrl: "",
   posterUrl: "",
@@ -30,6 +32,7 @@ function toForm(story: QixStoryItem): QixStoryInput {
   return {
     id: story.id,
     title: story.title,
+    description: story.description ?? "",
     coverUrl: story.coverUrl,
     videoUrl: story.videoUrl ?? "",
     posterUrl: story.posterUrl ?? "",
@@ -152,6 +155,28 @@ export function StoryDialog({
         />
         <p className={cn("text-xs", errors.title ? "font-medium text-destructive" : "text-muted-foreground")}>
           {errors.title ?? "Read out by screen readers and shown in the CMS. Not printed on the card."}
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <label htmlFor="story-description" className="text-sm font-medium">
+            Description
+          </label>
+          <span className="text-xs text-muted-foreground tabular-nums">{form.description.length} / 600</span>
+        </div>
+        <Textarea
+          id="story-description"
+          value={form.description}
+          onChange={(e) => set({ description: e.target.value })}
+          placeholder="e.g. How a small tyre shop in Chennai grew into India's biggest tyre maker."
+          aria-invalid={!!errors.description}
+          maxLength={600}
+          rows={3}
+        />
+        <p className={cn("text-xs", errors.description ? "font-medium text-destructive" : "text-muted-foreground")}>
+          {errors.description ??
+            "Optional. The first two lines show on the top card; More info shows all of it. Empty: the website's own text."}
         </p>
       </div>
 

@@ -137,6 +137,8 @@ model QixStory {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   /// What the story is, e.g. "MRF - Made in India". Also the cover's alt text.
   title        String
+  /// Two lines on the top card, all of it in "More info". Empty: the website's built-in copy.
+  description  String?
   coverUrl     String   @map("cover_url")
   /// Required (the CMS won't save a story without one).
   videoUrl     String   @map("video_url")

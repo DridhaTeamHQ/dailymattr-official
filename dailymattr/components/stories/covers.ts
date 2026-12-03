@@ -15,6 +15,8 @@ export type StoryCover = {
   /** A bundled image, a path in public/, or a full URL (uploads made in the CMS). */
   src: StaticImageData | string
   alt: string
+  /** Written in the CMS: two lines on the Qix top card, all of it in "More info". */
+  description?: string
   /** Plays on the card; null = the cover only. */
   video: VideoAsset | null
 }

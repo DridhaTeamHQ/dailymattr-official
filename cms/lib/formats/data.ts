@@ -8,6 +8,7 @@ import { isMediaUrl } from "@/lib/media/url"
 export type QixStoryItem = {
   id: string
   title: string
+  description: string | null
   coverUrl: string
   videoUrl: string | null
   posterUrl: string | null
@@ -64,6 +65,7 @@ export async function loadQix(): Promise<{ stories: QixStoryItem[]; steps: QixSt
     stories: stories.map((s) => ({
       id: s.id,
       title: s.title,
+      description: s.description,
       coverUrl: s.coverUrl,
       videoUrl: s.videoUrl,
       posterUrl: s.posterUrl,

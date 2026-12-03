@@ -84,6 +84,7 @@ export async function getQixContent(): Promise<QixContent> {
         id: s.id,
         src: s.coverUrl,
         alt: s.title,
+        ...(s.description?.trim() ? { description: s.description.trim() } : {}),
         video: s.videoUrl ? videoAsset(s.videoUrl, s.videoWebmUrl, s.posterUrl, s.videoWidth, s.videoHeight) : null,
       }))
     lastQix = {

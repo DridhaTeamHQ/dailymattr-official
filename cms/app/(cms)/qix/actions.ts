@@ -32,6 +32,7 @@ const invalid = (fieldErrors: FieldErrors): SaveResult => ({
 export type QixStoryInput = {
   id?: string
   title: string
+  description: string
   coverUrl: string
   videoUrl: string
   posterUrl: string
@@ -48,6 +49,7 @@ export async function saveQixStory(input: QixStoryInput): Promise<SaveResult> {
   const errors: FieldErrors = {}
   const data = {
     title: text(errors, "title", input?.title, { required: true, max: 120 })!,
+    description: text(errors, "description", input?.description, { max: 600 }),
     coverUrl: media(errors, "coverUrl", input?.coverUrl, { required: true })!,
     videoUrl: media(errors, "videoUrl", input?.videoUrl, { required: true })!,
     posterUrl: media(errors, "posterUrl", input?.posterUrl),

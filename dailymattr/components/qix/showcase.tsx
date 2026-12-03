@@ -35,7 +35,8 @@ function toCard(cover: StoryCover): ShownCard {
     alt: cover.alt,
     video: cover.video,
     ...copy,
-    description: copy.description ?? copy.line,
+    // The CMS's description first, then the built-in copy for that story.
+    description: cover.description || copy.description || copy.line,
   }
 }
 
