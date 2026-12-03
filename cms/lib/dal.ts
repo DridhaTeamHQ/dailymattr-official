@@ -2,6 +2,7 @@ import "server-only"
 
 import { cache } from "react"
 import { redirect } from "next/navigation"
+import { connection } from "next/server"
 
 import { auth } from "@/auth"
 import { findUserByEmail } from "@/lib/users"
@@ -12,6 +13,8 @@ import { findUserByEmail } from "@/lib/users"
  * Cached per request, so the nav and the page share one lookup.
  */
 export const getViewer = cache(async () => {
+  // Per request, never prerendered: auth() draws random values before it reads the cookie.
+  await connection()
   const session = await auth()
   const email = session?.user?.email?.toLowerCase()
   if (!email) return null
