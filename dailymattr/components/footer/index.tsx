@@ -40,7 +40,7 @@ export function Footer() {
             between the blocks; link columns two to a row with 8px between links. */}
         <div className="flex flex-col gap-12 max-sm:gap-8 lg:flex-row lg:justify-between lg:gap-20">
           {/* Brand on top, the newsletter sign-up right under it */}
-          <div className="flex min-w-0 flex-col gap-12 max-sm:gap-8 lg:gap-8 lg:self-stretch">
+          <div className="flex min-w-0 flex-col gap-12 max-sm:gap-8 lg:gap-6 lg:self-stretch">
             <div className="flex flex-col gap-4 max-sm:gap-3">
               <Link href="/" aria-label="dailymattr home" className="block w-fit">
                 <Image src="/footer/logo.svg" alt="dailymattr" width={150} height={31} className="block max-sm:h-auto max-sm:w-[8.5rem] [.nia-layout_&]:lg:[zoom:calc(1/var(--site-scale-auto,1))]" />
@@ -66,6 +66,21 @@ export function Footer() {
                   <ArrowUpRight className="size-3" />
                 </span>
               </Button>
+
+              {/* Company details: CIN and GSTIN, then the registered and corporate addresses, one
+                  line each where the column has room. */}
+              <address className="mt-6 flex flex-col gap-1 text-base leading-6 not-italic text-muted-foreground max-sm:mt-4 [.theme-nia_&]:text-white/50">
+                <p>CIN: U72200AP2012PTC079042 · GSTIN: 36AAECD1503G1Z6</p>
+                <p className="min-[1800px]:whitespace-nowrap">
+                  <span className="text-foreground [.theme-nia_&]:text-white/70">Registered address:</span> Dridha
+                  Technologies Private Limited, #443/A/54, Road Number 86, Jubilee Hills, Hyderabad, Telangana,
+                  India 500 033
+                </p>
+                <p className="min-[1800px]:whitespace-nowrap">
+                  <span className="text-foreground [.theme-nia_&]:text-white/70">Corporate address:</span> Encore
+                  Developers, Kavuri Hills Rd, Kakatiya Hills, CBI Colony, Madhapur, Hyderabad, Telangana, India 500 081
+                </p>
+              </address>
             </div>
           </div>
 
@@ -96,12 +111,10 @@ export function Footer() {
               Below lg the block is in the flow, where top has no effect. */}
           <div className="flex flex-col gap-6 lg:absolute lg:right-0 lg:bottom-0" style={{ top: appLabelTop }}>
           <FooterSocialLinks className="lg:hidden" />
-          <div className="flex flex-col gap-3 lg:flex-1 lg:justify-between lg:gap-0">
-            {/* Styled like the footer links, on the same line as the longest column's
-                second-last link ("Entertainment"). On desktop it takes no height (its text
-                still shows from the top), so the badges always end level with the Subscribe
-                button however little room there is. */}
-            <p className="text-[12px] leading-5 text-[#696969] lg:h-0">Get the app</p>
+          <div className="flex flex-col gap-3 lg:gap-2">
+            {/* On the same line as the longest column's second-last link ("Entertainment"), the
+                badges straight under it. */}
+            <p className="text-[12px] leading-5 text-[#696969]">Get the app</p>
             <div className="flex flex-wrap items-center gap-3">
               <a
                 href={appStoreLinks.apple}
