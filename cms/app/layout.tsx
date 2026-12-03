@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Inter_Tight } from "next/font/google";
 import "./globals.css";
+import { themeScript } from "@/components/cms/theme-toggle";
 import { Toaster } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +26,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={cn("h-full", "antialiased", geistMono.variable, "font-sans", interTight.variable)}
+      // The theme script below adds "dark" before React loads.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="min-h-full flex flex-col">
         {/* Toasts (components/ui/toast.tsx), e.g. "Saved" after editing SEO. */}
         <Toaster>{children}</Toaster>

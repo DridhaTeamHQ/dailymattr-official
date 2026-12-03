@@ -4,6 +4,7 @@ import { ArrowRight, Sparkles } from "lucide-react"
 
 import { BrandMark } from "@/components/cms/brand-mark"
 import { NavLinks } from "@/components/cms/nav-links"
+import { ThemeToggle } from "@/components/cms/theme-toggle"
 import { UserMenu } from "@/components/cms/user-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireApprovedUser } from "@/lib/dal"
@@ -42,6 +43,8 @@ export default function CmsLayout({ children }: { children: React.ReactNode }) {
           <Suspense fallback={<HeaderSkeleton />}>
             <HeaderNav />
           </Suspense>
+          {/* Beside the account menu; on wide screens, out at the header's right edge. */}
+          <ThemeToggle className="min-[1280px]:absolute min-[1280px]:top-1/2 min-[1280px]:right-8 min-[1280px]:-translate-y-1/2" />
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">{children}</main>
