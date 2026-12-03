@@ -38,7 +38,7 @@ export function MobileMenu() {
           dark token scope itself on dark routes.
           Phones (Figma 10092:7687): the menu fills the screen. A 64px header (logo left, the
           close button 20px from the right edge), the links as full-width rows split by
-          hairlines with the formats as a two-column grid of tiles, then Log in and Get the
+          hairlines with the formats as a two-column grid of tiles, then Get the
           app as full-width buttons pinned to the bottom. It scrolls if the screen is short. */}
       <SheetContent
         side="right"
@@ -99,20 +99,13 @@ export function MobileMenu() {
             )
           )}
           <Separator className="my-3 max-sm:hidden" />
-          {/* Phones: pushed to the bottom of the screen; region on its own row, then Log in
-              and Get the app as full-width 48px buttons. Elsewhere the wrapper vanishes. */}
+          {/* Phones: pushed to the bottom of the screen; region on its own row, then Get the
+              app as a full-width 48px button. Elsewhere the wrapper vanishes. */}
           <div className="contents max-sm:mt-auto max-sm:flex max-sm:flex-col max-sm:gap-3 max-sm:pt-4 max-sm:pb-8">
             <div className="flex items-center justify-between px-2 max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:px-0">
               <div className="contents max-sm:-ml-1.5 max-sm:flex max-sm:pb-2">
                 <LanguageSwitcher />
               </div>
-              <Link
-                href="/login/"
-                onClick={close}
-                className="text-sm font-medium text-foreground max-sm:flex max-sm:h-12 max-sm:items-center max-sm:justify-center max-sm:rounded-xl max-sm:border max-sm:border-border"
-              >
-                Log in
-              </Link>
             </div>
             <DownloadButton className="mt-4 h-11 w-full justify-between rounded-xl pr-2 pl-4 text-sm max-sm:mt-0 max-sm:h-12 max-sm:pr-3 max-sm:pl-5" />
           </div>

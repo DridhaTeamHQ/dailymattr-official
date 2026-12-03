@@ -209,11 +209,6 @@ export const defaultSeo: Record<string, PageSeo> = {
     description: "Inside dailymattr: the team, the newsroom and how the platform is built.",
     noindex: true,
   },
-  "/login": {
-    title: "Log in",
-    description: "Log in to your dailymattr account.",
-    noindex: true,
-  },
   // Shown on the card when the link is shared (WhatsApp, Telegram, ...). Kept out of search:
   // Google's smartphone crawler reports Android, so proxy.ts sends it on to Google Play.
   "/download": {
