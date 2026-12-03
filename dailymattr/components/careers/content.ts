@@ -52,7 +52,7 @@ export const roles = {
 /** Application form (UI only for now: submitting shows a confirmation, nothing is sent). */
 export const apply = {
   id: "apply",
-  title: "Apply to dailymattr",
+  title: 'Apply to "dailymattr"',
   body: "Tell us a little about yourself. It takes about five minutes.",
   stepsTitle: "How we hire",
   steps: [

@@ -39,8 +39,8 @@ export function Footer() {
         {/* Phones (Figma 10112:6998): 20px gutters, 40px top / 32px bottom padding and 32px
             between the blocks; link columns two to a row with 8px between links. */}
         <div className="flex flex-col gap-12 max-sm:gap-8 lg:flex-row lg:justify-between lg:gap-20">
-          {/* Brand on top, newsletter sign-up pinned to the bottom of the row */}
-          <div className="flex min-w-0 flex-col justify-between gap-12 max-sm:gap-8 lg:self-stretch">
+          {/* Brand on top, the newsletter sign-up right under it */}
+          <div className="flex min-w-0 flex-col gap-12 max-sm:gap-8 lg:gap-8 lg:self-stretch">
             <div className="flex flex-col gap-4 max-sm:gap-3">
               <Link href="/" aria-label="dailymattr home" className="block w-fit">
                 <Image src="/footer/logo.svg" alt="dailymattr" width={150} height={31} className="block max-sm:h-auto max-sm:w-[8.5rem] [.nia-layout_&]:lg:[zoom:calc(1/var(--site-scale-auto,1))]" />

@@ -1,11 +1,9 @@
-import Image from "next/image"
-
-import { AnchorLink } from "@/components/shared/anchor-link"
 import { FadeIn } from "@/components/shared/fade-in"
 import type { StoryCover } from "@/components/stories/covers"
 import { revealDelay } from "@/components/shared/reveal-delay"
 import { hero, pillars } from "./content"
 import { QixHeroArc } from "./hero-arc"
+import { QixButton } from "./primitives"
 
 /**
  * Dark hero: centred copy over a moving perspective arc of Qix thumbnails, with the three content
@@ -53,26 +51,9 @@ export function QixHero({ covers }: { covers: StoryCover[] }) {
   )
 }
 
-/** Dark pill with a lime glow resting on its top edge; glides down to the gallery. Figma 9278:987 (168×56). */
+/** Watch Qix: the same blue button as Explore Qix (QixButton); glides down to the gallery. */
 function WatchButton() {
-  return (
-    <div className="relative">
-      {/* Figma 9278:988: a 96×8 glow; the art overhangs its slot to carry the blur */}
-      <span aria-hidden className="pointer-events-none absolute top-[-0.25em] left-1/2 h-[0.5em] w-[6em] -translate-x-1/2">
-        <span className="absolute inset-[-100%_-8.33%]">
-          <Image src="/qix/hero/cta-glow.svg" alt="" width={112} height={24} className="block size-full max-w-none" />
-        </span>
-      </span>
-
-      <AnchorLink
-        href={hero.cta.href}
-        className="relative flex h-[3.5em] min-w-[10.5em] items-center justify-center gap-[0.75em] rounded-[1.75em] bg-[#0b0b0b] px-[1.75em] text-[1em] leading-[1.5] font-medium tracking-[-0.0125em] whitespace-nowrap text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition-[translate,background-color,box-shadow] hover:-translate-y-px hover:bg-[#141414] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.28)]"
-      >
-        {hero.cta.label}
-        <Image src="/qix/hero/arrow-right.svg" alt="" width={20} height={20} className="block size-[1.25em]" />
-      </AnchorLink>
-    </div>
-  )
+  return <QixButton href={hero.cta.href}>{hero.cta.label}</QixButton>
 }
 
 /** The three content pillars under the arc. Figma 9278:993: 400px columns, 104px apart. */
