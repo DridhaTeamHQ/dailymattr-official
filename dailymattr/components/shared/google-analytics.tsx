@@ -8,6 +8,9 @@ import { getCookieConsent, subscribeToCookieConsent } from "./cookie-consent"
 /** Google Analytics 4 property for dailymattr.com. */
 const GA_MEASUREMENT_ID = "G-JBLS1RTH1N"
 
+/** Google Ads account (conversion tracking and remarketing), served by the same gtag.js. */
+const GOOGLE_ADS_ID = "AW-18540259276"
+
 /**
  * The Google tag (gtag.js), loaded only after the visitor picks "Accept all" in the cookie
  * popup (cookie-consent.tsx), which promises optional cookies only with their OK. Until
@@ -32,6 +35,7 @@ export function GoogleAnalytics() {
           function gtag(){dataLayer.push(arguments);}
           gtag('js', new Date());
           gtag('config', '${GA_MEASUREMENT_ID}');
+          gtag('config', '${GOOGLE_ADS_ID}');
         `}
       </Script>
     </>
