@@ -53,8 +53,11 @@ const VIDEOS = [
   // its bottleneck (iOS Safari above all), so half the frames, each at most 3 frames from a
   // keyframe, keep the scrub up with the finger at the same ~7 MB as a 60 fps cut.
   {
-    name: "home-hero", input: "dailymattr hand with mobile white bg.mov", h264Crf: 12, webm: false, scrub: true,
-    rgb: true, start: 1, posterQuality: 95, av1Crf: 10, mobileCrf: 22, mobileFps: 30,
+    // v2 (phone tour): a lossless QuickTime Animation with a transparent background, flattened
+    // onto the page's white. Its first frames are empty (the hand rises in from 0.4 s), so no
+    // start trim is needed.
+    name: "home-hero", input: "dailymattr phone tour v2 - MAIN_1.mov", h264Crf: 12, webm: false, scrub: true,
+    background: "#ffffff", posterAt: 0.517, posterQuality: 95, av1Crf: 10, mobileCrf: 22, mobileFps: 30,
   },
   // Low-detail footage: H.264 already lands at ~0.7 MB and VP9 could not beat it.
   { name: "day-by-day", input: "Day_by_day_video.mp4", h264Crf: 26, webm: false },

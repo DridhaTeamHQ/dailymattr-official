@@ -75,22 +75,23 @@ const mixBox = (a: Box, b: Box, t: number): Box => ({
   height: mix(a.height, b.height, t),
 })
 
-// The clip opens on 1.25 s of empty white before the phone rises in; the scroll starts it
-// there, so the phone is already in frame on load. At that moment the phone's top edge sits at
-// row 594 of 1080 (PHONE_TOP, a share of the frame's height); PEEK is how much of it shows
-// above the bottom of the first screen on load.
-const START = 1.25
-const PHONE_TOP = 0.55
+// The clip (v2, the phone tour) opens on 0.4 s of empty white, then the phone rises in fast;
+// the scroll starts it at frame 31 (0.517 s), so the phone is already in frame on load. At that
+// moment the phone's top edge sits at row 586 of 1080 (PHONE_TOP, a share of the frame's
+// height); PEEK is how much of it shows above the bottom of the first screen on load.
+const START = 31 / 60
+const PHONE_TOP = 586 / 1080
 const PEEK = 10
 
 // Scroll distances, as fractions of the screen height. The card grows to full screen over the
 // scroll it takes to rise from where it starts (the phone peeking over the bottom edge) to the
 // navbar, measured on the page; HOLD then keeps it full screen.
 // Stays full screen while the rest of the clip scrubs by, then scrolls away with the page.
-// The whole clip runs over the scroll, so this sets its pace: 20 gives the 21 s home clip about
-// 750px of scroll per second of video on a laptop (6 and then 10 still felt rushed), slow enough
-// to take in each app screen while full screen. Retune it if the clip's length changes.
-const HOLD = 20
+// The whole clip runs over the scroll, so this sets its pace: about 750px of scroll per second
+// of video on a laptop (20 for the old 19.4 s run; 6 and then 10 felt rushed), slow enough to
+// take in each app screen while full screen. 25.6 keeps that pace over v2's 24.8 s from START.
+// Retune it if the clip's length changes.
+const HOLD = 25.6
 
 /** Frame rate of home-hero.mobile.mp4 (mobileFps in scripts/encode-videos.mjs). */
 const MOBILE_FPS = 30
