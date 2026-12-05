@@ -15,12 +15,14 @@ export function HeroActions({ className }: { className?: string }) {
         className="h-10 gap-2 rounded-lg pr-2 pl-4 text-base leading-6 font-medium tracking-[-0.01rem]"
       >
         Get
-        {/* Brand logo, recoloured white for the blue button */}
+        {/* Brand logo, recoloured white for the blue button. Centred, its letters would sit high:
+            the quote marks above and the y's tail below make the image taller than the word, and
+            its baseline is 77/107 of the way down. The nudge puts it on "Get"'s baseline. */}
         <Image
           src={primaryLogo}
           alt="dailymattr"
           loading="eager"
-          className="h-[1.125rem] w-auto brightness-0 invert"
+          className="h-[1.125rem] w-auto translate-y-[0.1125rem] brightness-0 invert"
         />
         <span className="flex size-5 items-center justify-center rounded-[0.3125rem] bg-primary-foreground/20">
           <ArrowUpRight className="size-3" />
