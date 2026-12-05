@@ -1,7 +1,7 @@
 "use client"
 
 import { useLayoutEffect, useRef, useState } from "react"
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react"
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react"
 
 import { useNavHeight } from "@/components/navbar/nav-height"
 import { ScrubVideo } from "@/components/shared/scrub-video"
@@ -85,6 +85,22 @@ const mixBox = (a: Box, b: Box, t: number): Box => ({
 const START = 31 / 60
 const PHONE_TOP = 586 / 1080
 const PEEK = 10
+
+/**
+ * The phone's top edge in the opening, as a share of the frame's height, every 0.1 s from 0.5 s
+ * (measured with ffmpeg: the first row from the top with dark pixels across the frame's middle).
+ * The phone rises fast and has come to rest by 1.3 s.
+ */
+const PHONE_RISE = [0.5815, 0.4111, 0.3093, 0.2444, 0.2019, 0.1741, 0.1574, 0.1481, 0.1463, 0.1481, 0.15]
+function phoneTopAt(time: number) {
+  const i = Math.min(Math.max((time - 0.5) / 0.1, 0), PHONE_RISE.length - 1)
+  const k = Math.min(Math.floor(i), PHONE_RISE.length - 2)
+  return PHONE_RISE[k] + (PHONE_RISE[k + 1] - PHONE_RISE[k]) * (i - k)
+}
+// The headline keeps this far (px) above the rising phone, and fades out over FADE px of being
+// pushed up by it.
+const COPY_GAP = 16
+const COPY_FADE = 72
 
 /** Frame rate of home-hero.mobile.mp4 (mobileFps in scripts/encode-videos.mjs). */
 const MOBILE_FPS = 30
@@ -225,6 +241,8 @@ function PinnedExpand({
   // up under the centred copy: just enough that the phone's top shows PEEK px above the bottom
   // of the first screen.
   const [layout, setLayout] = useState<{ pageTop: number; copyBottom: number } | null>(null)
+  // How far (px) the copy is pushed up just now, so measuring it can undo that.
+  const pushed = useRef(0)
   // Where the section starts on the page (measured before the first paint), and where the copy
   // above it ends, re-measured as the copy settles (fonts).
   useLayoutEffect(() => {
@@ -232,7 +250,11 @@ function PinnedExpand({
     if (!el) return
     const copy = document.querySelector("[data-hero-copy]")
     const measure = () => {
-      const next = { pageTop: el.getBoundingClientRect().top + window.scrollY, copyBottom: textBottom(copy) }
+      // Measured where the copy sits unpushed (see `push` below).
+      const next = {
+        pageTop: el.getBoundingClientRect().top + window.scrollY,
+        copyBottom: textBottom(copy) && textBottom(copy) + pushed.current,
+      }
       setLayout((prev) => (prev && prev.pageTop === next.pageTop && prev.copyBottom === next.copyBottom ? prev : next))
     }
     measure()
@@ -305,6 +327,28 @@ function PinnedExpand({
   // bottom of the first screen (the copy above fills that screen exactly).
   const first = frameAt(0)
   const pullUp = -(first.y + PHONE_TOP * first.height + PEEK)
+
+  // On a short screen (a laptop with the bookmarks bar showing) the phone rises faster than the
+  // headline scrolls away and would run into it: the headline is pushed up ahead of the phone's
+  // top edge instead, fading as it goes. On taller screens the headline is gone first and this
+  // stays 0.
+  const push = useTransform(() => {
+    if (!layout?.copyBottom) return 0
+    const y = scrollY.get()
+    if (y >= tourStart) return 0
+    const g = grow.get()
+    const stageTop = Math.max(top, layout.pageTop - y)
+    const frame = frameAt(g)
+    const phoneTop = stageTop + boxAt(g).y + frame.y + phoneTopAt(time.get()) * frame.height
+    return Math.max(0, layout.copyBottom - y + COPY_GAP - phoneTop)
+  })
+  useMotionValueEvent(push, "change", (p) => {
+    const copy = document.querySelector<HTMLElement>("[data-hero-copy]")
+    if (!copy) return
+    pushed.current = p
+    copy.style.transform = p ? `translateY(${-p}px)` : ""
+    copy.style.opacity = p ? String(Math.max(0, 1 - p / COPY_FADE)) : ""
+  })
 
   return (
     // Pinned for the tour; the grow happens while the card rises to the navbar.
