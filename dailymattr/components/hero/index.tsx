@@ -8,8 +8,9 @@ export function Hero() {
     <>
     {/* Fills the first screen under the announcement bar and nav, with the copy in its centre;
         the video below is pulled up so the phone's top just peeks over the bottom edge
-        (HeroVideoExpand), and scrolling lifts the copy away as the phone rises. */}
-    <section className="pointer-events-none relative z-10 mx-auto flex min-h-[calc(100svh-var(--chrome-height,6.375rem))] w-full max-w-6xl flex-col items-center justify-center overflow-x-clip px-4 text-center sm:px-6 lg:px-8 [&>*]:pointer-events-auto">
+        (HeroVideoExpand), and scrolling lifts the copy away as the phone rises. The phone tour
+        waits for the copy to be gone (data-hero-copy) before it starts. */}
+    <section data-hero-copy className="pointer-events-none relative z-10 mx-auto flex min-h-[calc(100svh-var(--chrome-height,6.375rem))] w-full max-w-6xl flex-col items-center justify-center overflow-x-clip px-4 text-center sm:px-6 lg:px-8 [&>*]:pointer-events-auto">
       {/* Figma 8585:10494 - eyebrow Medium 18/18 −0.16px #3979ff; title Medium 64/64 −3px #1c1c1e */}
       <WordsReveal
         as="p"

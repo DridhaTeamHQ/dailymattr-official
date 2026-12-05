@@ -24,6 +24,8 @@ type ScrubVideoProps = Omit<
   fps?: number
   /** Seconds into the clip that progress 0 shows (skips an opening the scroll shouldn't). */
   start?: number
+  /** Seconds into the clip that progress 1 shows. Unset: the end of the clip. */
+  end?: number
 }
 
 // useMotionValueEvent needs a motion value even when there is no progress to follow.
@@ -31,6 +33,9 @@ const fallback = motionValue(0)
 
 /** Page events that count as a user gesture, which lets iOS play a video in Low Power Mode. */
 const GESTURES = ["touchstart", "touchend", "pointerdown", "click", "keydown"] as const
+
+/** The last moment worth showing: some browsers show a blank frame at exactly `duration`. */
+const lastMoment = (el: HTMLVideoElement) => el.duration - 0.05
 
 /**
  * A video that never plays on its own: its frame is locked to `progress`, so it moves exactly
@@ -40,7 +45,16 @@ const GESTURES = ["touchstart", "touchend", "pointerdown", "click", "keydown"] a
  * playing after it had stopped. Encode the file with `scrub: true` in
  * scripts/encode-videos.mjs (dense keyframes) so every seek is quick.
  */
-export function ScrubVideo({ video, progress, whole = false, fps = 60, start = 0, onLoadedMetadata, ...props }: ScrubVideoProps) {
+export function ScrubVideo({
+  video,
+  progress,
+  whole = false,
+  fps = 60,
+  start = 0,
+  end,
+  onLoadedMetadata,
+  ...props
+}: ScrubVideoProps) {
   const ref = useRef<HTMLVideoElement>(null)
   // A scroll step that moves the clip by less than half a frame lands on the frame already
   // showing, so it isn't worth a seek.
@@ -68,11 +82,14 @@ export function ScrubVideo({ video, progress, whole = false, fps = 60, start = 0
     if (Math.abs(asked.current - target.current) >= halfFrame) seek(el)
   }
 
+  /** The clip's time for a scroll progress. */
+  const timeAt = (el: HTMLVideoElement, p: number) =>
+    start + Math.min(Math.max(p, 0), 1) * (Math.min(end ?? Infinity, lastMoment(el)) - start)
+
   const seekTo = (p: number) => {
     const el = ref.current
     if (!el || !el.duration) return
-    // Stop just short of the end: some browsers show a blank frame at exactly `duration`.
-    target.current = start + Math.min(Math.max(p, 0), 1) * (el.duration - 0.05 - start)
+    target.current = timeAt(el, p)
     show()
   }
 
@@ -88,13 +105,18 @@ export function ScrubVideo({ video, progress, whole = false, fps = 60, start = 0
   const wake = (el: HTMLVideoElement) => {
     const attempt = () =>
       el.play().then(() => {
+        // Back to the frame the scroll asks for.
         el.pause()
         seek(el)
         unwake.current()
       })
     attempt().catch(() => {
       const onGesture = () => void attempt().catch(() => {})
-      for (const type of GESTURES) window.addEventListener(type, onGesture, { capture: true, passive: true })
+      for (const type of GESTURES)
+        window.addEventListener(type, onGesture, {
+          capture: true,
+          passive: true,
+        })
       unwake.current = () => {
         for (const type of GESTURES) window.removeEventListener(type, onGesture, { capture: true })
         unwake.current = () => {}
@@ -167,7 +189,7 @@ export function ScrubVideo({ video, progress, whole = false, fps = 60, start = 0
         onLoadedMetadata?.(e)
         if (!progress) return
         const el = e.currentTarget
-        target.current = start + Math.min(Math.max(progress.get(), 0), 1) * (el.duration - 0.05 - start)
+        target.current = timeAt(el, progress.get())
         seek(el)
         if (window.matchMedia("(pointer: coarse)").matches) wake(el)
       }}
