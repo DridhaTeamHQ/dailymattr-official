@@ -1,8 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { motion, useMotionValueEvent, useTransform, type MotionValue } from "motion/react"
-import { useLenis } from "lenis/react"
+import { motion, useTransform, type MotionValue } from "motion/react"
 
 /**
  * The phone tour's chapters, and where each starts in the hero clip (v3), in seconds: a few
@@ -97,125 +95,6 @@ function tourOffset(time: number) {
 }
 
 const chapterEnd = (k: number) => (k < LAST ? CHAPTERS[k + 1].start : CLIP_END)
-const chapterAt = (time: number) => {
-  let k = LAST
-  while (k > 0 && time < CHAPTERS[k].start - 0.01) k--
-  return k
-}
-
-// Within this many px of the tour's start, it has begun: the grow's last pixels barely move
-// the card, and a smooth scroll creeps through them for a second.
-const EDGE = 8
-
-/**
- * The hero's phone tour, scrubbed by the page's scroll the way the grow is: once the card has
- * grown to fill the screen (the scroll reaches `first`), the stage pins and every pixel of
- * scroll moves the clip on by a little (see tourTime), until it ends TOUR_LENGTH further down
- * and the page scrolls on. It never plays by itself: scrolling stops, it stops; scrolling back
- * runs it backwards. `time` is the clip's time at the current scroll, during the tour.
- */
-export function useChapterTour({
-  first,
-  scrollY,
-  time,
-}: {
-  /** Scroll (px) at which the tour starts, on the first chapter's first frame. */
-  first: number
-  scrollY: MotionValue<number>
-  time: MotionValue<number>
-}) {
-  const lenis = useLenis()
-  /** The tour is on: the card is full screen, or past it. */
-  const [active, setActive] = useState(false)
-  const [chapter, setChapter] = useState(0)
-
-  useMotionValueEvent(scrollY, "change", (y) => setActive(y >= first - EDGE))
-  useMotionValueEvent(time, "change", (t) => setChapter(chapterAt(t)))
-  // Where the page already is (a reload halfway down), and again whenever the tour moves.
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      setActive(scrollY.get() >= first - EDGE)
-      setChapter(chapterAt(time.get()))
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [first, scrollY, time])
-
-  /** Scrolls to chapter k's start (the bar), playing through the frames between. */
-  const select = (k: number) => {
-    const y = Math.ceil(first + tourOffset(CHAPTERS[k].start)) + 1
-    const distance = Math.abs(y - window.scrollY)
-    if (lenis) lenis.scrollTo(y, { duration: clamp(distance / 2500, 0.6, 1.8), force: true })
-    else window.scrollTo({ top: y, behavior: "smooth" })
-  }
-
-  return { active, chapter, select }
-}
-
-/**
- * The tour's chapters, across the top of the stage while it plays. The one playing is marked
- * and the line under each fills as it plays; picking one scrolls there.
- */
-export function ChapterBar({
-  visible,
-  chapter,
-  time,
-  onSelect,
-}: {
-  visible: boolean
-  chapter: number
-  time: MotionValue<number>
-  onSelect: (k: number) => void
-}) {
-  return (
-    <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center px-4 sm:top-4">
-      {/* The fade sits on the blurred box itself: an ancestor's opacity would switch its
-          backdrop blur off until the fade finished. */}
-      <motion.nav
-        aria-label="App tour"
-        // Hidden buttons stay out of the tab order and the accessibility tree.
-        inert={!visible}
-        className="flex gap-0.5 rounded-full bg-background/80 p-1 shadow-lg ring-1 ring-foreground/10 backdrop-blur-md data-[visible=true]:pointer-events-auto"
-        data-visible={visible}
-        initial={false}
-        animate={visible ? { opacity: 1, y: 0 } : { opacity: 0, y: -16 }}
-        transition={{ duration: visible ? 0.6 : 0.3, ease: [0.16, 1, 0.3, 1] }}
-      >
-        {CHAPTERS.map((c, k) => (
-          <ChapterButton key={c.label} index={k} current={k === chapter} time={time} onSelect={onSelect} />
-        ))}
-      </motion.nav>
-    </div>
-  )
-}
-
-function ChapterButton({
-  index,
-  current,
-  time,
-  onSelect,
-}: {
-  index: number
-  current: boolean
-  time: MotionValue<number>
-  onSelect: (k: number) => void
-}) {
-  const { label, start } = CHAPTERS[index]
-  const end = chapterEnd(index)
-  const fill = useTransform(() => clamp((time.get() - start) / (end - start), 0, 1))
-  return (
-    <button
-      type="button"
-      onClick={() => onSelect(index)}
-      aria-current={current ? "step" : undefined}
-      className="flex flex-col items-stretch gap-1 rounded-full px-3 pt-1.5 pb-2 text-xs leading-4 font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=step]:bg-foreground/5 aria-[current=step]:text-foreground sm:px-4 sm:text-sm sm:leading-5"
-    >
-      {label}
-      <span className="h-0.5 overflow-hidden rounded-full bg-foreground/10">
-        <motion.span className="block h-full origin-left bg-primary" style={{ scaleX: fill }} />
-      </span>
-    </button>
-  )
-}
 
 /**
  * How each chapter's lines come and go, in px of scroll. One at a time: the left line has the

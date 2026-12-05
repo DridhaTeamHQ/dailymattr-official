@@ -7,7 +7,7 @@ import { useNavHeight } from "@/components/navbar/nav-height"
 import { ScrubVideo } from "@/components/shared/scrub-video"
 import type { VideoAsset } from "@/lib/videos"
 
-import { CHAPTERS, CLIP_END, ChapterBar, ChapterCaptions, TOUR_LENGTH, tourTime, useChapterTour } from "./hero-chapters"
+import { CHAPTERS, CLIP_END, ChapterCaptions, TOUR_LENGTH, tourTime } from "./hero-chapters"
 import { HeroShowcase } from "./hero-showcase"
 
 // r = root font size / 16: the rem scale, which shrinks on laptops (see app/globals.css).
@@ -245,7 +245,7 @@ function PinnedExpand({
   const growDistance = Math.max((layout?.pageTop ?? size.h) - top, 1)
   // The tour starts once the copy has gone under the navbar too. On a short landscape screen (a
   // laptop) the card fills the screen while the headline's last line is still on it, and the
-  // headline would then sit over the chapter bar for as long as Home plays. Till then the stage
+  // headline would then sit over the phone for as long as Home plays. Till then the stage
   // stays pinned on the grow's last frame and the copy scrolls away over it, as it always did.
   const tourStart = Math.max(growDistance, (layout?.copyBottom ?? 0) - top)
   // The tour's scroll while pinned: more for the moments where the phone moves (see TOUR_LENGTH).
@@ -264,7 +264,6 @@ function PinnedExpand({
     return tourTime(y - tourStart)
   })
   const progress = useTransform(() => (time.get() - START) / (CLIP_END - START))
-  const tour = useChapterTour({ first: tourStart, scrollY, time })
 
   // No shrink: once full screen it stays full screen and, when the pin releases, scrolls up
   // with the page. Scrolling back to the top reverses the grow, back down to the card.
@@ -327,7 +326,6 @@ function PinnedExpand({
           </motion.div>
         </motion.div>
         <ChapterCaptions first={tourStart} scrollY={scrollY} />
-        <ChapterBar visible={tour.active} chapter={tour.chapter} time={time} onSelect={tour.select} />
       </div>
     </div>
   )
