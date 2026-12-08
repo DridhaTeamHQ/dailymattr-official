@@ -82,6 +82,24 @@ model NewsVisibility {
   @@map("news_visibility")
 }
 
+/// Per-story SEO set in the CMS's Customize dialog. Null (or an empty list) = the story's own.
+model NewsSeo {
+  postId      String   @id @map("post_id") @db.Uuid
+  publishedId String?  @map("published_id")
+  title       String?
+  description String?
+  slug        String?
+  image       String?
+  categories  String[]
+  keywords    String[]
+  altKeywords String[] @map("alt_keywords")
+  updatedBy   String?  @map("updated_by")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("news_seo")
+}
+
 // ── Qix and Trax (the CMS's Qix and Trax pages) ────────────────────────────────────────────
 // Media URLs are a path on the website ("/stories/mrf.mp4", in dailymattr/public) or a full
 // URL (uploads go to the public "cms-media" storage bucket). Lists show in sort_order; rows with

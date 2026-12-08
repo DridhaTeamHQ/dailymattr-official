@@ -100,6 +100,15 @@ export const defaultSeo: Record<string, PageSeo> = {
     priority: 0.3,
     changeFrequency: "yearly",
   },
+  // Facts for AI assistants and search engines. Not linked from the navbar or footer.
+  "/ai-info": {
+    title: "AI Info",
+    description:
+      "Official, verified information about dailymattr for AI assistants, LLMs and search engines: what it is, formats, editorial standards, company details, limitations and official links.",
+    breadcrumb: "AI Info",
+    priority: 0.5,
+    changeFrequency: "monthly",
+  },
   "/termsandconditions": {
     title: "Terms & Conditions",
     description:

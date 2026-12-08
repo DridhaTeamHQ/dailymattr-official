@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import { storeFor } from "@/lib/store-link"
-import { isStoryPath } from "@/lib/urls"
+import { isNoSlashPage, isStoryPath } from "@/lib/urls"
 
 /*
  * Two jobs, both from the old site:
@@ -26,6 +26,7 @@ import { isStoryPath } from "@/lib/urls"
  *    one address (next.config.ts turns Next's own trailing-slash redirects off for this):
  *    - pages end in a slash: /about -> /about/ (308)
  *    - story pages don't: /news/<headline>-<id>/ -> /news/<headline>-<id> (308)
+ *    - nor do /download and /ai-info (NO_SLASH_PAGES in lib/urls.ts): /ai-info/ -> /ai-info (308)
  *    - news lists page with /page/N/: /news/?page=2 -> /news/page/2/ (308), and /news/page/2/
  *      is served by the /news page as ?page=2 (a rewrite); /news/page/1/ -> /news/.
  */
@@ -106,8 +107,8 @@ function oldSiteUrls(request: NextRequest) {
 
   if (pathname === "/") return NextResponse.next()
   const bare = pathname.replace(/\/+$/, "")
-  // Story pages and /download (the shared app link) have no trailing slash.
-  if (isStoryPath(bare) || bare === "/download") return pathname === bare ? NextResponse.next() : moved(bare)
+  // Story pages and NO_SLASH_PAGES (/download, /ai-info) have no trailing slash.
+  if (isStoryPath(bare) || isNoSlashPage(bare)) return pathname === bare ? NextResponse.next() : moved(bare)
   return pathname.endsWith("/") && !pathname.endsWith("//") ? NextResponse.next() : moved(`${bare}/`)
 }
 

@@ -129,6 +129,32 @@ model NewsVisibility {
   @@map("news_visibility")
 }
 
+/// Per-story SEO for a Pix news story, set in the Customize dialog on the CMS News page.
+/// Null (or an empty list) keeps what the website works out from the story itself.
+model NewsSeo {
+  /// pix_posts.id in the Pix database.
+  postId      String   @id @map("post_id") @db.Uuid
+  /// The Pix ID, for reference.
+  publishedId String?  @map("published_id")
+  /// Search title, shown as "<title> | dailymattr". Default: the headline.
+  title       String?
+  /// Meta description. Default: the key points, cut to about 155 characters.
+  description String?
+  /// The words part of the story's URL; the Pix ID always follows ("<slug>-<id>").
+  slug        String?
+  /// Share image. Default: the first Pix slide.
+  image       String?
+  categories  String[]
+  /// Focus keywords; the first is the main one.
+  keywords    String[]
+  altKeywords String[] @map("alt_keywords")
+  updatedBy   String?  @map("updated_by")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("news_seo")
+}
+
 // ── Qix and Trax (the CMS's Qix and Trax pages) ────────────────────────────────────────────
 // Media URLs are a path on the website ("/stories/mrf.mp4", in dailymattr/public) or a full
 // URL (uploads go to the public "cms-media" storage bucket). Lists show in sort_order; rows with

@@ -122,7 +122,7 @@ export class UploadError extends Error {}
  * Deletes uploaded files that a save has just replaced (or a delete removed), so storage
  * only holds what the website uses. Only files in the cms-media bucket are touched (never the
  * website's own files like "/stories/mrf.mp4"), and only once no Qix story, Qix step, Trax
- * episode or SEO share image uses them any more. Best effort: a failure is logged and the save still counts.
+ * episode, SEO share image or news story share image uses them any more. Best effort: a failure is logged and the save still counts.
  */
 export async function deleteUnusedMedia(urls: (string | null | undefined)[]) {
   const base = projectUrl()
@@ -135,7 +135,7 @@ export async function deleteUnusedMedia(urls: (string | null | undefined)[]) {
   try {
     const { prisma } = await import("@/lib/db")
     const any = { in: candidates }
-    const [stories, steps, episodes, seoPages, seoSettings] = await Promise.all([
+    const [stories, steps, episodes, seoPages, seoSettings, newsSeo] = await Promise.all([
       prisma.qixStory.findMany({
         where: { OR: [{ coverUrl: any }, { videoUrl: any }, { videoWebmUrl: any }, { posterUrl: any }] },
         select: { coverUrl: true, videoUrl: true, videoWebmUrl: true, posterUrl: true },
@@ -150,9 +150,10 @@ export async function deleteUnusedMedia(urls: (string | null | undefined)[]) {
       }),
       prisma.seoPage.findMany({ where: { image: any }, select: { image: true } }),
       prisma.seoSettings.findMany({ where: { defaultImage: any }, select: { defaultImage: true } }),
+      prisma.newsSeo.findMany({ where: { image: any }, select: { image: true } }),
     ])
     const inUse = new Set(
-      [...stories, ...steps, ...episodes, ...seoPages, ...seoSettings].flatMap((row) => Object.values(row))
+      [...stories, ...steps, ...episodes, ...seoPages, ...seoSettings, ...newsSeo].flatMap((row) => Object.values(row))
     )
     const paths = candidates.filter((u) => !inUse.has(u)).map((u) => decodeURIComponent(u.slice(prefix.length)))
     if (!paths.length) return

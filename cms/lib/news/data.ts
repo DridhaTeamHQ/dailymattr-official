@@ -3,6 +3,7 @@ import "server-only"
 import { Pool } from "pg"
 
 import { prisma } from "@/lib/db"
+import type { NewsSeo } from "@/lib/generated/prisma/client"
 import { websiteUrl } from "@/lib/seo/website"
 
 import {
@@ -17,6 +18,7 @@ import {
   sourceOf,
   storySlug,
 } from "./format"
+import { emptyStorySeo, truncateAtWord, type StorySeo } from "./seo-fields"
 
 /**
  * News for the CMS's News page: stories from the Pix database (Supabase project "PixAgent",
@@ -62,6 +64,10 @@ export type NewsItem = {
   changed: { by: string | null; at: string } | null
   /** The story's page on the website. */
   websiteHref: string | null
+  /** SEO set in the Customize dialog. */
+  seo: StorySeo
+  /** What the website uses for each SEO field the dialog leaves blank. */
+  seoDefaults: { title: string; description: string; slug: string; image: string | null }
 }
 
 export type NewsOverview = {
@@ -173,10 +179,15 @@ export async function loadNews(filters: NewsFilters): Promise<NewsOverview> {
   }
 
   const rows = pageResult.rows
-  const changes = rows.length
-    ? await prisma.newsVisibility.findMany({ where: { postId: { in: rows.map((row) => row.id) } } })
-    : []
+  const ids = rows.map((row) => row.id)
+  const [changes, seoRows] = rows.length
+    ? await Promise.all([
+        prisma.newsVisibility.findMany({ where: { postId: { in: ids } } }),
+        prisma.newsSeo.findMany({ where: { postId: { in: ids } } }),
+      ])
+    : [[], []]
   const changeById = new Map(changes.map((change) => [change.postId, change]))
+  const seoById = new Map(seoRows.map((row) => [row.postId, row]))
 
   const totals = totalsResult.rows[0] ?? { published: 0, today: 0, hidden: 0 }
   return {
@@ -190,6 +201,11 @@ export async function loadNews(filters: NewsFilters): Promise<NewsOverview> {
       const at = new Date(row.published_at)
       const section = sectionForPixId(row.category_id)
       const show = change ? change.showOnWebsite : true
+      const seoRow = seoById.get(row.id)
+      const seo = toStorySeo(seoRow)
+      const points = keyPoints(row.detail_body || row.summary)
+      const ownSlug = storySlug(row.headline ?? "", row.published_id).slice(0, -row.published_id.length - 1)
+      const slug = seo.slug ? `${seo.slug}-${row.published_id}` : storySlug(row.headline ?? "", row.published_id)
       return {
         id: row.id,
         pixId: row.published_id,
@@ -199,13 +215,20 @@ export async function loadNews(filters: NewsFilters): Promise<NewsOverview> {
         day: formatDay(at),
         time: formatTime(at),
         publishedAt: at.toISOString(),
-        points: keyPoints(row.detail_body || row.summary),
+        points,
         source: sourceOf(row.source_url),
         author: row.user_name,
         approvedBy: row.approved_by_name,
         show,
         changed: change ? { by: change.updatedBy, at: `${formatDay(change.updatedAt)}, ${formatTime(change.updatedAt)}` } : null,
-        websiteHref: websiteUrl ? `${websiteUrl}/news/${storySlug(row.headline ?? "", row.published_id)}` : null,
+        websiteHref: websiteUrl ? `${websiteUrl}/news/${slug}` : null,
+        seo,
+        seoDefaults: {
+          title: headline,
+          description: truncateAtWord(points.join(" "), 155) || headline,
+          slug: ownSlug,
+          image: row.main_image_url || null,
+        },
       }
     }),
   }
@@ -244,5 +267,40 @@ export function parseNewsFilters(params: Record<string, string | string[] | unde
     status: status === "showing" || status === "hidden" ? status : "all",
     date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
     page: Number.isFinite(page) && page > 0 ? Math.min(page, 10_000) : 1,
+  }
+}
+
+/** Saves a story's SEO. With nothing left to set, the row is removed. */
+export async function saveStorySeo(story: { id: string; pixId: string }, seo: StorySeo, email: string) {
+  if (Object.values(seo).every((value) => value == null)) {
+    await prisma.newsSeo.deleteMany({ where: { postId: story.id } })
+    return
+  }
+  const data = {
+    publishedId: story.pixId,
+    ...seo,
+    categories: seo.categories ?? [],
+    keywords: seo.keywords ?? [],
+    altKeywords: seo.altKeywords ?? [],
+    updatedBy: email,
+  }
+  await prisma.newsSeo.upsert({ where: { postId: story.id }, create: { postId: story.id, ...data }, update: data })
+}
+
+export async function getStorySeo(id: string): Promise<StorySeo> {
+  return toStorySeo(await prisma.newsSeo.findUnique({ where: { postId: id } }))
+}
+
+/** A news_seo row as StorySeo; empty lists count as "not set". */
+function toStorySeo(row: NewsSeo | null | undefined): StorySeo {
+  if (!row) return emptyStorySeo
+  return {
+    title: row.title,
+    description: row.description,
+    slug: row.slug,
+    image: row.image,
+    categories: row.categories.length ? row.categories : null,
+    keywords: row.keywords.length ? row.keywords : null,
+    altKeywords: row.altKeywords.length ? row.altKeywords : null,
   }
 }

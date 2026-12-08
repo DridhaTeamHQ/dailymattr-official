@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { CalendarDays, Eye, EyeOff, Newspaper, Search, SlidersHorizontal, X } from "lucide-react"
 
 import { IconChip } from "@/components/cms/icon-chip"
+import type { UploadSetup } from "@/components/cms/media/media-field"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
@@ -33,12 +34,16 @@ export function NewsBrowser({
   matching,
   sectionCounts,
   pageSize,
+  websiteUrl,
+  uploads,
 }: {
   filters: NewsFilters
   items: NewsItem[]
   matching: number
   sectionCounts: Record<string, number>
   pageSize: number
+  websiteUrl: string
+  uploads: UploadSetup
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -262,7 +267,12 @@ export function NewsBrowser({
         </nav>
       )}
 
-      <CustomizeDialog item={openItem} onOpenChange={(next) => !next && setOpen(null)} />
+      <CustomizeDialog
+        item={openItem}
+        onOpenChange={(next) => !next && setOpen(null)}
+        websiteUrl={websiteUrl}
+        uploads={uploads}
+      />
     </div>
   )
 }

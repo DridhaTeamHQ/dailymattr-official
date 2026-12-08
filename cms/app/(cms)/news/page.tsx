@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireApprovedUser } from "@/lib/dal"
+import { uploadSetup } from "@/lib/media/storage"
 import { loadNews, NEWS_PAGE_SIZE, parseNewsFilters, PixSetupError, type NewsOverview } from "@/lib/news/data"
 import { websiteUrl } from "@/lib/seo/website"
 
@@ -120,6 +121,8 @@ async function NewsBoard({ searchParams }: Pick<PageProps<"/news">, "searchParam
         matching={news.matching}
         sectionCounts={news.sectionCounts}
         pageSize={NEWS_PAGE_SIZE}
+        websiteUrl={websiteUrl}
+        uploads={uploadSetup()}
       />
     </>
   )

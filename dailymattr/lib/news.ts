@@ -13,7 +13,8 @@ import { getPrisma } from "./db"
  *
  * - PIX_DATABASE_URL: the Pix database as the read-only dailymattr_reader role, which can
  *   only read published, non-rejected stories. Unset = the news pages show no stories.
- * - DATABASE_URL: the CMS database (lib/db.ts), for the hidden stories.
+ * - DATABASE_URL: the CMS database (lib/db.ts), for the hidden stories and each story's SEO
+ *   set in the CMS (news_seo: its URL slug, title, description, share image and keywords).
  *
  * Both reads are cached for a few minutes, so new Pix stories appear within minutes, and a
  * show / hide in the CMS applies at once: the CMS calls app/api/revalidate after each change.
@@ -97,6 +98,57 @@ async function getHiddenIds(): Promise<string[]> {
   }
 }
 
+/** A story's SEO set in the CMS's Customize dialog; unset fields keep the story's own. */
+export type StorySeoOverride = Partial<{
+  title: string
+  description: string
+  /** The words part of the URL; the Pix ID always follows. */
+  slug: string
+  image: string
+  categories: string[]
+  keywords: string[]
+  altKeywords: string[]
+}>
+
+type SeoMap = Record<string, StorySeoOverride>
+
+let lastSeo: SeoMap | null = null
+
+/**
+ * Every story's CMS SEO, by pix_posts.id. Unlike the hidden list, a failed read only costs
+ * the custom SEO (the last good copy, else none), never the news itself.
+ */
+async function getStorySeoMap(): Promise<SeoMap> {
+  const prisma = getPrisma()
+  if (!prisma) return {}
+  try {
+    const rows = await prisma.newsSeo.findMany()
+    lastSeo = Object.fromEntries(
+      rows.map((row) => [
+        row.postId,
+        Object.fromEntries(
+          Object.entries({
+            title: row.title,
+            description: row.description,
+            slug: row.slug,
+            image: row.image,
+            categories: row.categories,
+            keywords: row.keywords,
+            altKeywords: row.altKeywords,
+          }).filter(([, value]) => value != null && !(Array.isArray(value) && value.length === 0))
+        ) as StorySeoOverride,
+      ])
+    )
+    return lastSeo
+  } catch (error) {
+    console.warn("[news] Couldn't read the stories' SEO from the CMS database:", error)
+    return lastSeo ?? {}
+  }
+}
+
+/** Hidden stories and story SEO, read together. */
+const getCmsNews = () => Promise.all([getHiddenIds(), getStorySeoMap()])
+
 /** The latest stories, newest first (see LIST_SIZE). */
 export async function getStories(): Promise<Story[]> {
   "use cache"
@@ -106,7 +158,7 @@ export async function getStories(): Promise<Story[]> {
   const pool = getPixPool()
   if (!pool) return []
   try {
-    const hidden = await getHiddenIds()
+    const [hidden, seo] = await getCmsNews()
     const { rows } = await pool.query<PixRow>(
       `select ${LIST_COLUMNS} from pix_posts
         where ${LIVE} and not (id = any($1::uuid[]))
@@ -114,7 +166,7 @@ export async function getStories(): Promise<Story[]> {
         limit $2`,
       [hidden, LIST_SIZE]
     )
-    lastStories = rows.map(toStory)
+    lastStories = rows.map((row) => toStory(row, seo))
     return lastStories
   } catch (error) {
     console.warn(`[news] Couldn't read the stories, ${lastStories ? "using the last copy" : "showing none"}:`, error)
@@ -146,7 +198,7 @@ export async function getNewsPage({
   const pool = getPixPool()
   if (!pool) return { stories: [], total: 0 }
   try {
-    const hidden = await getHiddenIds()
+    const [hidden, seo] = await getCmsNews()
     const params: unknown[] = [hidden]
     const clauses = [LIVE, "not (id = any($1::uuid[]))"]
     if (category) {
@@ -169,7 +221,7 @@ export async function getNewsPage({
         params
       ),
     ])
-    return { stories: list.rows.map(toStory), total: count.rows[0]?.n ?? 0 }
+    return { stories: list.rows.map((row) => toStory(row, seo)), total: count.rows[0]?.n ?? 0 }
   } catch (error) {
     console.warn("[news] Couldn't read a page of stories:", error)
     return { stories: [], total: 0 }
@@ -198,7 +250,7 @@ export async function getPixShowcase(): Promise<PixShowcaseItem[]> {
   const pool = getPixPool()
   if (!pool) return []
   try {
-    const hidden = await getHiddenIds()
+    const [hidden, seo] = await getCmsNews()
     const { rows } = await pool.query<PixStoryRow & { web_pages: unknown }>(
       `select distinct on (category_id) ${LIST_COLUMNS}, detail_body, summary, source_url, web_pages
          from pix_posts
@@ -210,7 +262,7 @@ export async function getPixShowcase(): Promise<PixShowcaseItem[]> {
       [hidden, SHOWCASE_SECTIONS.flatMap(pixCategoriesFor)]
     )
     return rows
-      .map(toShowcaseItem)
+      .map((row) => toShowcaseItem(row, seo))
       .filter((item) => item.slides.length > 0)
       .sort((a, b) => SHOWCASE_SECTIONS.indexOf(a.story.category ?? "") - SHOWCASE_SECTIONS.indexOf(b.story.category ?? ""))
   } catch (error) {
@@ -235,7 +287,7 @@ export async function getLatestPix(): Promise<PixShowcaseItem[]> {
   const pool = getPixPool()
   if (!pool) return []
   try {
-    const hidden = await getHiddenIds()
+    const [hidden, seo] = await getCmsNews()
     // A few spare rows, in case some stories' slides aren't in the Pix media bucket.
     const { rows } = await pool.query<PixStoryRow & { web_pages: unknown }>(
       `select ${LIST_COLUMNS}, detail_body, summary, source_url, web_pages
@@ -247,7 +299,7 @@ export async function getLatestPix(): Promise<PixShowcaseItem[]> {
       [hidden, LATEST_PIX + 8]
     )
     return rows
-      .map(toShowcaseItem)
+      .map((row) => toShowcaseItem(row, seo))
       .filter((item) => item.slides.length > 0)
       .slice(0, LATEST_PIX)
   } catch (error) {
@@ -256,8 +308,8 @@ export async function getLatestPix(): Promise<PixShowcaseItem[]> {
   }
 }
 
-function toShowcaseItem(row: PixStoryRow & { web_pages: unknown }): PixShowcaseItem {
-  const story = toStory(row)
+function toShowcaseItem(row: PixStoryRow & { web_pages: unknown }, seo: SeoMap): PixShowcaseItem {
+  const story = toStory(row, seo)
   return { story, slides: toSlides(row.web_pages, story.headline, toBody(row).points) }
 }
 
@@ -298,7 +350,9 @@ export type StoryArticle = {
 }
 
 /** One story with its key points, by Pix ID; null when it doesn't exist or is hidden. */
-export async function getStory(id: string): Promise<{ story: Story; body: StoryBody; article: StoryArticle } | null> {
+export async function getStory(
+  id: string
+): Promise<{ story: Story; body: StoryBody; article: StoryArticle; seo: StorySeoOverride } | null> {
   "use cache"
   cacheTag(CMS_NEWS_TAG)
   cacheLife("minutes")
@@ -306,8 +360,8 @@ export async function getStory(id: string): Promise<{ story: Story; body: StoryB
   const pool = getPixPool()
   if (!pool || !/^\d+$/.test(id)) return null
   try {
-    const [hidden, { rows }] = await Promise.all([
-      getHiddenIds(),
+    const [[hidden, seo], { rows }] = await Promise.all([
+      getCmsNews(),
       pool.query<PixStoryRow & { updated_at: Date | null; web_pages: unknown }>(
         `select ${LIST_COLUMNS}, detail_body, summary, source_url, updated_at, web_pages
            from pix_posts where published_id = $1 and ${LIVE} limit 1`,
@@ -316,7 +370,7 @@ export async function getStory(id: string): Promise<{ story: Story; body: StoryB
     ])
     const row = rows[0]
     if (!row || hidden.includes(row.id)) return null
-    return { story: toStory(row), body: toBody(row), article: toArticle(row) }
+    return { story: toStory(row, seo), body: toBody(row), article: toArticle(row), seo: seo[row.id] ?? {} }
   } catch (error) {
     console.warn(`[news] Couldn't read story ${id}:`, error)
     return null
@@ -330,8 +384,8 @@ export type SitemapStory = { slug: string; headline: string; publishedAt: string
 
 type SitemapRow = Pick<PixRow, "id" | "published_id" | "headline" | "published_at"> & { updated_at: Date | null }
 
-const toSitemapStory = (row: SitemapRow): SitemapStory => ({
-  slug: storySlug(row.headline ?? "", row.published_id),
+const toSitemapStory = (row: SitemapRow, seo: SeoMap): SitemapStory => ({
+  slug: slugOf(row, seo),
   headline: plain(row.headline ?? ""),
   publishedAt: new Date(row.published_at).toISOString(),
   modifiedAt: modifiedAt(row),
@@ -351,7 +405,7 @@ export async function getNewsSitemapStories(): Promise<SitemapStory[]> {
 
   const pool = getPixPool()
   if (!pool) return []
-  const hidden = await getHiddenIds()
+  const [hidden, seo] = await getCmsNews()
   const { rows } = await pool.query<SitemapRow>(
     `select id, published_id, headline, published_at, updated_at from pix_posts
       where ${LIVE} and not (id = any($1::uuid[])) and published_at >= now() - interval '48 hours'
@@ -359,7 +413,7 @@ export async function getNewsSitemapStories(): Promise<SitemapStory[]> {
       limit 1000`,
     [hidden]
   )
-  return rows.map(toSitemapStory)
+  return rows.map((row) => toSitemapStory(row, seo))
 }
 
 /**
@@ -377,7 +431,7 @@ export async function getMonthSitemapStories(year: number, month: number): Promi
 
   const pool = getPixPool()
   if (!pool) return []
-  const hidden = await getHiddenIds()
+  const [hidden, seo] = await getCmsNews()
   const start = new Date(Date.UTC(year, month - 1, 1)).toISOString()
   const end = new Date(Date.UTC(year, month, 1)).toISOString()
   const { rows } = await pool.query<SitemapRow>(
@@ -386,7 +440,7 @@ export async function getMonthSitemapStories(year: number, month: number): Promi
       order by greatest(published_at, coalesce(updated_at, published_at)) desc, published_at desc, id desc`,
     [hidden, start, end]
   )
-  return rows.map(toSitemapStory)
+  return rows.map((row) => toSitemapStory(row, seo))
 }
 
 /* ---------- Pix row → story ---------- */
@@ -412,7 +466,8 @@ const MARKERS = /[[\](){}]/g
  * "percent", quotes dropped, accents removed, lower case, everything else between words a
  * hyphen, cut back to a whole word when longer than 80 characters, then "-<Pix ID>". A column
  * tag stays in ("[#dailymattrwrites]" -> "dailymattrwrites-..."), as it did on the old site.
- * Pages look stories up by the ID alone and redirect any other slug to this one.
+ * Pages look stories up by the ID alone and redirect any other slug to this one (or to the
+ * slug set in the CMS, see slugOf).
  */
 export function storySlug(headline: string, id: string) {
   let slug = headline
@@ -438,12 +493,18 @@ export function storySlug(headline: string, id: string) {
 
 const INDIA = "Asia/Kolkata"
 
-function toStory(row: PixRow): Story {
+/** The story's slug: the one set in the CMS, else the old site's from its headline. */
+function slugOf(row: Pick<PixRow, "id" | "published_id" | "headline">, seo: SeoMap) {
+  const custom = seo[row.id]?.slug
+  return custom ? `${custom}-${row.published_id}` : storySlug(row.headline ?? "", row.published_id)
+}
+
+function toStory(row: PixRow, seo: SeoMap): Story {
   const headline = plain(row.headline ?? "") || "Untitled story"
   const at = new Date(row.published_at)
   return {
     id: row.published_id,
-    slug: storySlug(row.headline ?? "", row.published_id),
+    slug: slugOf(row, seo),
     headline,
     category: row.category_id != null ? sectionByPixCategory[row.category_id] : undefined,
     date: at.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: INDIA }),

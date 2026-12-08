@@ -1,6 +1,6 @@
 import "server-only"
 
-import type { StoryArticle } from "@/lib/news"
+import type { StoryArticle, StorySeoOverride } from "@/lib/news"
 import { breadcrumbLd, getPageSeo, seoMetadata, type PageSeo } from "@/lib/seo"
 import { getSiteSeo } from "@/lib/site-seo"
 import { absoluteUrl, organizationId, organizationLd, site, websiteId } from "@/lib/site"
@@ -103,31 +103,46 @@ export function truncateAtWord(text: string, max: number) {
   return (end > max * 0.6 ? cut.slice(0, end) : cut).replace(/[\s,;:\-\u2013\u2014]+$/, "") + "…"
 }
 
-type FoundStory = { story: Story; body: StoryBody; article: StoryArticle }
-
-/** The story's meta description: its key points, cut at a word to about 155 characters. */
-const storyDescription = ({ story, body }: FoundStory) => truncateAtWord(body.points.join(" "), 155) || story.headline
+type FoundStory = { story: Story; body: StoryBody; article: StoryArticle; seo: StorySeoOverride }
 
 /**
- * A story page's SEO defaults (the CMS can still override them): "<headline> | dailymattr"
- * as the title, the bare headline on share cards, the key points as the description, the
- * first Pix slide as the share image, and the article dates and section.
+ * The story's meta description: the one set in the CMS, else its key points, cut at a word to
+ * about 155 characters.
+ */
+const storyDescription = ({ story, body, seo }: FoundStory) =>
+  seo.description ?? (truncateAtWord(body.points.join(" "), 155) || story.headline)
+
+/** Focus keywords, then the alternative ones, without repeats. */
+const storyKeywords = ({ seo }: FoundStory) => [...new Set([...(seo.keywords ?? []), ...(seo.altKeywords ?? [])])]
+
+/**
+ * A story page's SEO: "<headline> | dailymattr" as the title, the bare headline on share
+ * cards, the key points as the description, the first Pix slide as the share image, and the
+ * article dates and section. The story's SEO from the CMS's Customize dialog (title,
+ * description, share image, categories and keywords) replaces those it sets; its URL slug is
+ * already in story.slug.
  */
 export async function storySeo(found: FoundStory): Promise<PageSeo> {
-  const { story, article } = found
+  const { story, article, seo } = found
   const siteSeo = await getSiteSeo()
   const section = story.category ? getNewsCategory(story.category) : undefined
+  const title = seo.title ?? story.headline
+  const keywords = storyKeywords(found)
   return {
-    title: `${story.headline} | ${siteSeo.name}`,
+    title: `${title} | ${siteSeo.name}`,
     absoluteTitle: true,
-    ogTitle: story.headline,
+    ogTitle: title,
     description: storyDescription(found),
-    ...(article.shareImage && {
-      image: article.shareImage.url,
-      imageWidth: article.shareImage.width,
-      imageHeight: article.shareImage.height,
-      imageAlt: story.headline,
-    }),
+    ...(seo.image
+      ? { image: seo.image, imageAlt: title }
+      : article.shareImage && {
+          image: article.shareImage.url,
+          imageWidth: article.shareImage.width,
+          imageHeight: article.shareImage.height,
+          imageAlt: story.headline,
+        }),
+    ...(keywords.length && { keywords }),
+    ...(seo.categories?.length && { categories: seo.categories }),
     ogType: "article",
     article: { publishedTime: article.publishedAt, modifiedTime: article.modifiedAt, section: section?.label },
   }
@@ -140,10 +155,12 @@ export async function storySeo(found: FoundStory): Promise<PageSeo> {
  * (Home > News > Section > headline).
  */
 export function storyJsonLd(found: FoundStory) {
-  const { story, body, article } = found
+  const { story, body, article, seo } = found
   const url = absoluteUrl(`/news/${story.slug}`)
   const section = story.category ? getNewsCategory(story.category) : undefined
   const description = storyDescription(found)
+  const keywords = storyKeywords(found)
+  const images = seo.image ? [seo.image, ...article.images.filter((image) => image !== seo.image)] : article.images
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -170,7 +187,8 @@ export function storyJsonLd(found: FoundStory) {
         dateModified: article.modifiedAt,
         inLanguage: site.language,
         isAccessibleForFree: true,
-        ...(article.images.length > 0 && { image: article.images }),
+        ...(images.length > 0 && { image: images }),
+        ...(keywords.length > 0 && { keywords: keywords.join(", ") }),
         publisher: organizationLd(),
         author: { "@type": "Organization", name: site.editorialTeam.name },
         ...(section && { articleSection: section.label }),

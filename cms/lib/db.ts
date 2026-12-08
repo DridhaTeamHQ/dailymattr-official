@@ -14,6 +14,11 @@ function createClient() {
   return new PrismaClient({ adapter })
 }
 
-export const prisma = globalForPrisma.prisma ?? createClient()
+// instanceof: after `prisma generate` in dev (e.g. a new table), a client made from the old
+// generated code lacks the new models, so it's remade instead of crashing the page.
+const cached = globalForPrisma.prisma
+if (cached && !(cached instanceof PrismaClient)) (cached as PrismaClient).$disconnect().catch(() => {})
+
+export const prisma = cached instanceof PrismaClient ? cached : createClient()
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma
