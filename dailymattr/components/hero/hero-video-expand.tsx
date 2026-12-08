@@ -10,7 +10,7 @@ import { ScrubVideo } from "@/components/shared/scrub-video"
 import type { VideoAsset } from "@/lib/videos"
 import { SCRUB_IMAGE } from "@/lib/hero-tour.mjs"
 
-import { CHAPTERS, CLIP_END, ChapterCaptions, HOME_Y, TOUR_LENGTH, TOUR_STOPS, tourOffset, tourTime } from "./hero-chapters"
+import { CHAPTERS, CLIP_END, ChapterCaptions, type CaptionLayout, HOME_Y, TOUR_LENGTH, TOUR_STOPS, tourOffset, tourTime } from "./hero-chapters"
 import { HeroShowcase } from "./hero-showcase"
 import { PhoneTurn, phoneTopAt } from "./phone-turn"
 import { ChapterFrames } from "./chapter-frames"
@@ -94,6 +94,10 @@ const REVEAL_DISTANCE = 96
 const FIRST_HOME_FRAME_DISTANCE = HOME_Y
 const PHONE_TOP = 585 / 1080
 const PEEK = 10
+// The phone's top and bottom edges once it rests upright in the hand for the tour, as rows of
+// the 1080-row frame (top from phone-turn's TOP table; bottom measured on screen).
+const PHONE_REST_TOP = 161 / 1080
+const PHONE_REST_BOTTOM = 856 / 1080
 
 // A discrete gesture plays the opening on a display clock. Native scrollbar
 // movement selects an exact position, including during the turn.
@@ -519,6 +523,17 @@ function PinnedExpand({
   const frameY = useTransform(() => frameAt(grow.get()).y)
   const frameScale = useTransform(() => frameAt(grow.get()).width / native.width)
 
+  // Where the phone rests on screen during the tour (full screen, so the box sits at 0,0), for
+  // the captions around it. Beside it on wide screens and on any landscape one, where the
+  // phone leaves the sides free but little room above and below.
+  const rest = frameAt(1)
+  const captionLayout: CaptionLayout = {
+    side: stage.w >= 1024 || stage.w > stage.h,
+    height: h,
+    phoneTop: rest.y + PHONE_REST_TOP * rest.height,
+    phoneBottom: rest.y + PHONE_REST_BOTTOM * rest.height,
+  }
+
   // The phone's top within the card on load, and the pull-up that puts it PEEK px above the
   // bottom of the first screen (the copy above fills that screen exactly).
   const first = frameAt(0)
@@ -571,7 +586,7 @@ function PinnedExpand({
             <ChapterFrames time={time} target={targetTime} covered={chapterCovered} presented={painted} buffering={buffering} splashPace={splashPace} gestureTarget={gestureTarget} preview={preview} />
           </motion.div>
         </motion.div>
-        <ChapterCaptions first={tourStart} scrollY={captionPosition} />
+        <ChapterCaptions first={tourStart} scrollY={captionPosition} layout={captionLayout} />
       </motion.div>
     </div>
   )

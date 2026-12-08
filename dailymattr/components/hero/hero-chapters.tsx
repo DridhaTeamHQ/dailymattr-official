@@ -1,6 +1,8 @@
 "use client"
 
+import { useLayoutEffect, useState } from "react"
 import { motion, useTransform, type MotionValue } from "motion/react"
+import { cn } from "@/lib/utils"
 import { TOUR_STOPS } from "@/lib/hero-tour.mjs"
 export { TOUR_STOPS }
 
@@ -66,21 +68,76 @@ const visibility = (p: Phase) => p.in * (1 - p.out)
 const offset = (p: Phase) => (1 - p.in - p.out) * CAPTION.RISE
 
 /**
+ * Where the captions go, in px within the stage (the pinned, full-screen video): `side` puts
+ * them beside the phone (wide and landscape screens); otherwise they go in the gaps above and
+ * below it, worked out from where the phone actually rests on this screen.
+ */
+export type CaptionLayout = {
+  side: boolean
+  /** The stage's height. */
+  height: number
+  /** The resting phone's top and bottom edges. */
+  phoneTop: number
+  phoneBottom: number
+}
+
+// The download bar at the bottom of the screen (FloatingActions): the lower line has to sit
+// between it and the phone. Measured, since its size follows the rem scale.
+function useActionsTop(height: number) {
+  const [top, setTop] = useState(height)
+  useLayoutEffect(() => {
+    const bar = document.querySelector<HTMLElement>("[data-hero-actions]")
+    if (!bar) return setTop(height)
+    const measure = () => setTop(height - bar.offsetHeight - parseFloat(getComputedStyle(bar).bottom || "0"))
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(bar)
+    return () => observer.disconnect()
+  }, [height])
+  return top
+}
+
+/** Least room (px) the lower line needs between the phone and the download bar. */
+const BOTTOM_ROOM = 52
+
+/**
  * The lines either side of the phone for the chapter playing (CHAPTERS' `left` and `right`),
  * moved by the scroll like the clip, so they run backwards on scrolling back. Beside the phone
- * on wide screens; above and below it on narrow ones, where the phone fills the width.
+ * on wide screens; above and below it on narrow ones, each centred in the gap between the phone
+ * and the navbar or the download bar. Where there is no room below the phone (short phones),
+ * the lower line takes the upper one's place: the two never show at once.
  */
-export function ChapterCaptions({ first, scrollY }: { first: number; scrollY: MotionValue<number> }) {
+export function ChapterCaptions({ first, scrollY, layout }: { first: number; scrollY: MotionValue<number>; layout: CaptionLayout }) {
+  const actionsTop = useActionsTop(layout.height)
+  const above = { top: 0, height: Math.max(0, layout.phoneTop) }
+  const belowRoom = actionsTop - layout.phoneBottom
+  const below = belowRoom >= BOTTOM_ROOM ? { top: layout.phoneBottom, height: belowRoom } : null
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
       {CHAPTERS.map((c, k) => (
-        <ChapterCaption key={c.label} index={k} first={first} scrollY={scrollY} />
+        <ChapterCaption key={c.label} index={k} first={first} scrollY={scrollY} side={layout.side} above={above} below={below} />
       ))}
     </div>
   )
 }
 
-function ChapterCaption({ index, first, scrollY }: { index: number; first: number; scrollY: MotionValue<number> }) {
+type Slot = { top: number; height: number }
+
+function ChapterCaption({
+  index,
+  first,
+  scrollY,
+  side,
+  above,
+  below,
+}: {
+  index: number
+  first: number
+  scrollY: MotionValue<number>
+  side: boolean
+  above: Slot
+  below: Slot | null
+}) {
   const { left, right } = CHAPTERS[index]
   // The chapter's stretch of the page's scroll.
   const from = first + tourOffset(CHAPTERS[index].start)
@@ -99,20 +156,54 @@ function ChapterCaption({ index, first, scrollY }: { index: number; first: numbe
   const leftY = useTransform(() => offset(phase(0)))
   const rightOpacity = useTransform(() => visibility(phase(1)))
   const rightY = useTransform(() => offset(phase(1)))
+  if (side) {
+    return (
+      <>
+        <div className="absolute top-1/2 left-[6%] w-[28%] -translate-y-1/2 text-left">
+          <motion.p
+            className="text-2xl leading-tight font-bold tracking-[-0.04em] text-balance text-[#3f3f42] lg:text-5xl"
+            style={{ opacity: leftOpacity, y: leftY }}
+          >
+            {left}
+          </motion.p>
+        </div>
+        <div className="absolute top-1/2 right-[6%] w-[24%] -translate-y-1/2 text-left">
+          <motion.p
+            className="text-lg leading-snug font-medium tracking-[-0.01em] text-balance text-muted-foreground lg:text-3xl"
+            style={{ opacity: rightOpacity, y: rightY }}
+          >
+            {right}
+          </motion.p>
+        </div>
+      </>
+    )
+  }
+
+  // Above the phone the line sits on the white backdrop; below it, over the hand, a frosted pill
+  // keeps it legible. Short gaps get a smaller size so two lines still fit.
+  const slot = "absolute inset-x-5 flex items-center justify-center text-center"
+  const heading = cn(
+    "leading-tight font-bold tracking-[-0.04em] text-balance text-[#3f3f42]",
+    above.height < 84 ? "text-xl" : "text-2xl sm:text-3xl",
+  )
   return (
     <>
-      <div className="absolute inset-x-6 top-16 text-center sm:top-20 lg:inset-x-auto lg:top-1/2 lg:left-[6%] lg:w-[28%] lg:-translate-y-1/2 lg:text-left">
-        <motion.p
-          className="text-2xl leading-tight font-bold tracking-[-0.04em] text-balance text-[#3f3f42] sm:text-3xl lg:text-5xl"
-          style={{ opacity: leftOpacity, y: leftY }}
-        >
+      <div className={slot} style={above}>
+        <motion.p className={heading} style={{ opacity: leftOpacity, y: leftY }}>
           {left}
         </motion.p>
       </div>
-      <div className="absolute inset-x-6 bottom-24 text-center sm:bottom-28 lg:inset-x-auto lg:top-1/2 lg:right-[6%] lg:bottom-auto lg:w-[24%] lg:-translate-y-1/2 lg:text-left">
+      <div className={slot} style={below ?? above}>
         <motion.p
-          // Below the phone on narrow screens it sits over the hand: a frosted pill keeps it legible.
-          className="inline-block rounded-2xl bg-background/85 px-4 py-2 text-base leading-snug font-medium tracking-[-0.01em] text-balance text-[#3f3f42] shadow-sm ring-1 ring-foreground/5 backdrop-blur-md sm:text-lg lg:block lg:rounded-none lg:bg-transparent lg:p-0 lg:text-3xl lg:text-muted-foreground lg:shadow-none lg:ring-0 lg:backdrop-blur-none"
+          className={
+            below
+              ? "rounded-2xl bg-background/85 px-4 py-2 text-base leading-snug font-medium tracking-[-0.01em] text-balance text-[#3f3f42] shadow-sm ring-1 ring-foreground/5 backdrop-blur-md sm:text-lg"
+              : // In the top spot it stays the lighter, secondary line, as beside the phone on desktop.
+                cn(
+                  "leading-snug font-medium tracking-[-0.01em] text-balance text-muted-foreground",
+                  above.height < 84 ? "text-lg" : "text-xl sm:text-2xl",
+                )
+          }
           style={{ opacity: rightOpacity, y: rightY }}
         >
           {right}

@@ -24,7 +24,7 @@ export function FloatingActions() {
   return (
     // Zero height, so it adds no space below the video; the bar hangs above it.
     <div className="pointer-events-none sticky bottom-[env(safe-area-inset-bottom)] z-40 h-0">
-      <div className="absolute inset-x-0 bottom-6 flex justify-center px-4 sm:bottom-8">
+      <div data-hero-actions className="absolute inset-x-0 bottom-6 flex justify-center px-4 sm:bottom-8">
         {/* The fade sits on the blurred box itself: an ancestor's opacity would switch its
             backdrop blur off until the fade finished. */}
         <motion.div
