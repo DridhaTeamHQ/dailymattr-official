@@ -17,7 +17,7 @@ export type UploadSetup = { ready: boolean; problem: string | null }
 const ICON = { image: ImageIcon, video: FileVideo, audio: FileAudio }
 
 /**
- * A media slot on a Qix or Trax form: a preview of the current file, and Upload / Replace
+ * A media slot on a Qix, Trax or SEO form: a preview of the current file, and Upload / Replace
  * (or drop a file on the preview), or paste a link instead. Uploads go straight from the
  * browser to Supabase Storage with a one-time link from the CMS (lib/media/storage.ts).
  * For a video it also grabs the first frame as its thumbnail and reads its size
@@ -38,6 +38,8 @@ export function MediaField({
   previewClassName,
   imageStyle,
   optional,
+  fallback,
+  accept,
 }: {
   label: string
   hint?: string
@@ -54,6 +56,10 @@ export function MediaField({
   previewClassName?: string
   imageStyle?: React.CSSProperties
   optional?: boolean
+  /** What the website uses while the field is empty, shown faded with a "Default" tag. */
+  fallback?: string
+  /** Narrower file types than the kind allows, e.g. "image/png,image/jpeg". */
+  accept?: string
 }) {
   const id = useId()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -64,6 +70,7 @@ export function MediaField({
   const [dragging, setDragging] = useState(false)
   const uploading = progress !== null
   const src = mediaSrc(value, websiteUrl)
+  const fallbackSrc = !value && fallback ? mediaSrc(fallback, websiteUrl) : ""
   const Icon = ICON[kind]
 
   function setUploading(on: boolean) {
@@ -74,6 +81,9 @@ export function MediaField({
     setProblem(null)
     if (!uploads.ready) return setProblem(uploads.problem)
     if (!file.type.startsWith(`${kind}/`)) return setProblem(`Choose ${kind === "image" ? "an image" : `a${kind === "audio" ? "n" : ""} ${kind}`} file.`)
+    if (accept && !accept.split(",").includes(file.type)) {
+      return setProblem(`Use a ${accept.split(",").map((t) => t.split("/")[1].toUpperCase()).join(", ")} file.`)
+    }
     if (file.size > MAX_MB[kind] * 1024 * 1024) return setProblem(`That file is over ${MAX_MB[kind]} MB.`)
 
     setProgress(0)
@@ -147,7 +157,16 @@ export function MediaField({
             <video key={src} src={src} muted loop playsInline preload="metadata" className="absolute inset-0 size-full object-cover" onMouseEnter={(e) => e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} />
           )}
           {value && kind === "audio" && <audio key={src} src={src} controls preload="metadata" className="h-9 w-full" />}
-          {!value && (
+          {fallbackSrc && kind === "image" && (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element -- previews come from any host */}
+              <img src={fallbackSrc} alt="" className="absolute inset-0 size-full object-cover opacity-50" />
+              <span className="absolute top-1.5 left-1.5 rounded-full bg-background/90 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                Default
+              </span>
+            </>
+          )}
+          {!value && !(fallbackSrc && kind === "image") && (
             <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-2 text-center text-xs text-muted-foreground">
               <Icon className="size-5" aria-hidden />
               {kind === "audio" ? "No audio yet" : "Drop a file"}
@@ -169,7 +188,7 @@ export function MediaField({
               ref={inputRef}
               id={id}
               type="file"
-              accept={ACCEPT[kind]}
+              accept={accept ?? ACCEPT[kind]}
               className="sr-only"
               onChange={(e) => {
                 const file = e.target.files?.[0]

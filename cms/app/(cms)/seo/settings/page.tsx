@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 
 import { WebsiteUnavailable } from "@/components/cms/seo/website-unavailable"
 import { requireApprovedUser } from "@/lib/dal"
+import { uploadSetup } from "@/lib/media/storage"
 import { toSiteOverrides } from "@/lib/seo/data"
 
 import { EditorSkeleton } from "../editor-skeleton"
@@ -32,6 +33,7 @@ async function Settings() {
       overrides={toSiteOverrides(base.settings)}
       previewOrigin={base.websiteUrl}
       updated={base.settings ? { at: formatEdited(base.settings.updatedAt), by: base.settings.updatedBy } : null}
+      uploads={uploadSetup()}
     />
   )
 }

@@ -4,7 +4,7 @@ import { requireApprovedUser } from "@/lib/dal"
 import { signUpload, UploadError, type SignedUpload } from "@/lib/media/storage"
 import type { MediaKind } from "@/lib/media/url"
 
-const FOLDERS = ["qix/stories", "qix/experience", "trax/art", "trax/audio"] as const
+const FOLDERS = ["qix/stories", "qix/experience", "trax/art", "trax/audio", "seo/share"] as const
 export type MediaFolder = (typeof FOLDERS)[number]
 
 /**

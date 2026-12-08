@@ -48,6 +48,10 @@ export type PageSeo = {
   // Set from the CMS only:
   /** Focus keywords (the first is the main one); without them the site keywords apply. */
   keywords?: string[]
+  /** Secondary keywords, added after the focus keywords in the keywords meta tag. */
+  altKeywords?: string[]
+  /** The page's topics, sent as <meta name="category">. */
+  categories?: string[]
   /** Canonical URL when another address is the main copy; defaults to the page's own URL. */
   canonical?: string
   /** Share-card title and description when they should differ from the page's. */
@@ -280,11 +284,13 @@ export async function seoMetadata(
       : { url: site.shareImage.url, width: site.shareImage.width, height: site.shareImage.height },
   ]
   const article = seo.ogType === "article" ? seo.article : undefined
+  const keywords = [...new Set([...(seo.keywords ?? []), ...(seo.altKeywords ?? [])])]
 
   return {
     title: { absolute: fullTitle },
     description: seo.description,
-    ...(seo.keywords?.length && { keywords: seo.keywords }),
+    ...(keywords.length && { keywords }),
+    ...(seo.categories?.length && { category: seo.categories.join(", ") }),
     alternates: { canonical },
     // The old site's robots: "noindex,follow" for hidden pages, the full snippet set for stories;
     // other pages keep the layout's "index, follow, max-image-preview:large".

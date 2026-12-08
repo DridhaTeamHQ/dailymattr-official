@@ -3,11 +3,15 @@
 import { refresh } from "next/cache"
 
 import { requireApprovedUser } from "@/lib/dal"
+import { deleteUnusedMedia } from "@/lib/media/storage"
 import {
   deletePageOverrides,
   getSeoPage,
+  getSeoSettings,
   savePageOverrides,
   saveSiteOverrides,
+  toPageOverrides,
+  toSiteOverrides,
 } from "@/lib/seo/data"
 import {
   changeFrequencies,
@@ -49,6 +53,11 @@ const tri = (value: string) => (value === "yes" ? true : value === "no" ? false 
 function parsePageForm(form: PageForm, errors: Errors): PageOverrides {
   const keywords = parseKeywords(form.keywords)
   if (keywords && keywords.length > 20) errors.keywords = "Use 20 keywords at most."
+  const altKeywords = parseKeywords(form.altKeywords)
+  if (altKeywords && altKeywords.length > 30) errors.altKeywords = "Use 30 alternative keywords at most."
+  const categories = parseKeywords(form.categories)
+  if (categories && categories.length > 10) errors.categories = "Use 10 categories at most."
+  if (categories?.some((category) => category.length > 60)) errors.categories = "Keep each category under 60 characters."
 
   const priority = form.priority === "default" ? null : Number(form.priority)
   if (priority != null && !(priority >= 0 && priority <= 1)) errors.priority = "Pick a value from 0 to 1."
@@ -74,6 +83,8 @@ function parsePageForm(form: PageForm, errors: Errors): PageOverrides {
     title: text(form.title, 120, "title", errors),
     description: text(form.description, 400, "description", errors),
     keywords,
+    altKeywords,
+    categories,
     canonical: urlOrPath(form.canonical, "canonical", errors),
     ogTitle: text(form.ogTitle, 120, "ogTitle", errors),
     ogDescription: text(form.ogDescription, 400, "ogDescription", errors),
@@ -116,9 +127,46 @@ export async function savePageSeo(
     return { ok: false, error: "Check the highlighted fields.", fieldErrors: errors }
   }
 
+  const before = await getSeoPage(path)
   await savePageOverrides(path, overrides, user.email)
+  // A share image uploaded earlier and now replaced or cleared leaves storage.
+  if (before?.image && before.image !== overrides.image) await deleteUnusedMedia([before.image])
   const live = await notifyWebsite()
   refresh()
+  return { ok: true, live }
+}
+
+/**
+ * Saves only a page's share image, straight after it's uploaded or removed, so it stays
+ * without pressing Save. Other fields keep what's stored; the editor's unsaved changes are
+ * left alone (no refresh, so the form isn't reloaded).
+ */
+export async function savePageImage(rawPath: string, image: string): Promise<SaveResult> {
+  const user = await requireApprovedUser()
+  const path = normalizePath(rawPath)
+  if (!path) return { ok: false, error: "Unknown page." }
+  const errors: Errors = {}
+  const url = urlOrPath(image, "image", errors)
+  if (errors.image) return { ok: false, error: errors.image, fieldErrors: errors }
+
+  const before = await getSeoPage(path)
+  await savePageOverrides(path, { ...toPageOverrides(before), image: url }, user.email)
+  if (before?.image && before.image !== url) await deleteUnusedMedia([before.image])
+  const live = await notifyWebsite()
+  return { ok: true, live }
+}
+
+/** The site's default share image, saved the same way as savePageImage. */
+export async function saveSiteImage(image: string): Promise<SaveResult> {
+  const user = await requireApprovedUser()
+  const errors: Errors = {}
+  const url = urlOrPath(image, "defaultImage", errors)
+  if (errors.defaultImage) return { ok: false, error: errors.defaultImage, fieldErrors: errors }
+
+  const before = await getSeoSettings()
+  await saveSiteOverrides({ ...toSiteOverrides(before), defaultImage: url }, user.email)
+  if (before?.defaultImage && before.defaultImage !== url) await deleteUnusedMedia([before.defaultImage])
+  const live = await notifyWebsite()
   return { ok: true, live }
 }
 
@@ -127,7 +175,9 @@ export async function resetPageSeo(rawPath: string): Promise<SaveResult> {
   await requireApprovedUser()
   const path = normalizePath(rawPath)
   if (!path) return { ok: false, error: "Unknown page." }
+  const before = await getSeoPage(path)
   await deletePageOverrides(path)
+  await deleteUnusedMedia([before?.image])
   const live = await notifyWebsite()
   refresh()
   return { ok: true, live }
@@ -176,7 +226,11 @@ export async function saveSiteSettings(form: SiteForm): Promise<SaveResult> {
     return { ok: false, error: "Check the highlighted fields.", fieldErrors: errors }
   }
 
+  const before = await getSeoSettings()
   await saveSiteOverrides(overrides, user.email)
+  if (before?.defaultImage && before.defaultImage !== overrides.defaultImage) {
+    await deleteUnusedMedia([before.defaultImage])
+  }
   const live = await notifyWebsite()
   refresh()
   return { ok: true, live }

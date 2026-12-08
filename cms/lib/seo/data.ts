@@ -18,6 +18,8 @@ export function toPageOverrides(row: SeoPage | null): PageOverrides {
     title: row.title,
     description: row.description,
     keywords: row.keywords.length ? row.keywords : null,
+    altKeywords: row.altKeywords.length ? row.altKeywords : null,
+    categories: row.categories.length ? row.categories : null,
     canonical: row.canonical,
     ogTitle: row.ogTitle,
     ogDescription: row.ogDescription,
@@ -65,6 +67,8 @@ export async function savePageOverrides(path: string, overrides: PageOverrides, 
   const data = {
     ...overrides,
     keywords: overrides.keywords ?? [],
+    altKeywords: overrides.altKeywords ?? [],
+    categories: overrides.categories ?? [],
     jsonLd: overrides.jsonLd == null ? Prisma.DbNull : (overrides.jsonLd as Prisma.InputJsonValue),
     updatedBy: editorEmail,
   }

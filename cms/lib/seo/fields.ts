@@ -49,6 +49,10 @@ export type PageOverrides = {
   title: string | null
   description: string | null
   keywords: string[] | null
+  /** Secondary keywords, after the focus keywords in the keywords meta tag. */
+  altKeywords: string[] | null
+  /** The page's topics, sent as <meta name="category">. */
+  categories: string[] | null
   canonical: string | null
   ogTitle: string | null
   ogDescription: string | null
@@ -64,6 +68,8 @@ export const emptyPageOverrides: PageOverrides = {
   title: null,
   description: null,
   keywords: null,
+  altKeywords: null,
+  categories: null,
   canonical: null,
   ogTitle: null,
   ogDescription: null,
@@ -133,6 +139,8 @@ export function effectivePage(
     fullTitle,
     description,
     keywords: overrides.keywords ?? [],
+    altKeywords: overrides.altKeywords ?? [],
+    categories: overrides.categories ?? [],
     canonical: overrides.canonical ?? path,
     ogTitle: overrides.ogTitle ?? fullTitle,
     ogDescription: overrides.ogDescription ?? description,

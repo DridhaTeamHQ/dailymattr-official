@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 
 import { WebsiteUnavailable } from "@/components/cms/seo/website-unavailable"
 import { requireApprovedUser } from "@/lib/dal"
+import { uploadSetup } from "@/lib/media/storage"
 import { getSeoPage, toPageOverrides } from "@/lib/seo/data"
 import { normalizePath } from "@/lib/seo/fields"
 import { ancestry, lastSegment } from "@/lib/seo/tree"
@@ -48,6 +49,7 @@ async function Editor({ searchParams }: Pick<PageProps<"/seo/edit">, "searchPara
       site={base.site}
       previewOrigin={base.websiteUrl}
       updated={row ? { at: formatEdited(row.updatedAt), by: row.updatedBy } : null}
+      uploads={uploadSetup()}
       crumbs={ancestry(path)
         .slice(0, -1)
         .map((folder) => ({

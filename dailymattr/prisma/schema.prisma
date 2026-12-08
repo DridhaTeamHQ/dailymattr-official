@@ -33,6 +33,8 @@ model SeoPage {
   title           String?
   description     String?
   keywords        String[]
+  altKeywords     String[]         @map("alt_keywords")
+  categories      String[]
   canonical       String?
   ogTitle         String?          @map("og_title")
   ogDescription   String?          @map("og_description")

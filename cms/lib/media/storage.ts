@@ -34,6 +34,12 @@ export function uploadSetupProblem(): string | null {
   return null
 }
 
+/** Upload readiness in the shape the media fields take. */
+export function uploadSetup() {
+  const problem = uploadSetupProblem()
+  return { ready: !problem, problem }
+}
+
 const TYPES: Record<MediaKind, Record<string, string>> = {
   image: { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/avif": "avif", "image/gif": "gif" },
   video: { "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" },
@@ -115,8 +121,8 @@ export class UploadError extends Error {}
 /**
  * Deletes uploaded files that a save has just replaced (or a delete removed), so storage
  * only holds what the website uses. Only files in the cms-media bucket are touched (never the
- * website's own files like "/stories/mrf.mp4"), and only once no Qix story, Qix step or Trax
- * episode uses them any more. Best effort: a failure is logged and the save still counts.
+ * website's own files like "/stories/mrf.mp4"), and only once no Qix story, Qix step, Trax
+ * episode or SEO share image uses them any more. Best effort: a failure is logged and the save still counts.
  */
 export async function deleteUnusedMedia(urls: (string | null | undefined)[]) {
   const base = projectUrl()
@@ -129,7 +135,7 @@ export async function deleteUnusedMedia(urls: (string | null | undefined)[]) {
   try {
     const { prisma } = await import("@/lib/db")
     const any = { in: candidates }
-    const [stories, steps, episodes] = await Promise.all([
+    const [stories, steps, episodes, seoPages, seoSettings] = await Promise.all([
       prisma.qixStory.findMany({
         where: { OR: [{ coverUrl: any }, { videoUrl: any }, { videoWebmUrl: any }, { posterUrl: any }] },
         select: { coverUrl: true, videoUrl: true, videoWebmUrl: true, posterUrl: true },
@@ -142,8 +148,12 @@ export async function deleteUnusedMedia(urls: (string | null | undefined)[]) {
         where: { OR: [{ artUrl: any }, { audioUrl: any }] },
         select: { artUrl: true, audioUrl: true },
       }),
+      prisma.seoPage.findMany({ where: { image: any }, select: { image: true } }),
+      prisma.seoSettings.findMany({ where: { defaultImage: any }, select: { defaultImage: true } }),
     ])
-    const inUse = new Set([...stories, ...steps, ...episodes].flatMap((row) => Object.values(row)))
+    const inUse = new Set(
+      [...stories, ...steps, ...episodes, ...seoPages, ...seoSettings].flatMap((row) => Object.values(row))
+    )
     const paths = candidates.filter((u) => !inUse.has(u)).map((u) => decodeURIComponent(u.slice(prefix.length)))
     if (!paths.length) return
 

@@ -22,6 +22,8 @@ export type CmsPageSeo = Partial<{
   title: string
   description: string
   keywords: string[]
+  altKeywords: string[]
+  categories: string[]
   canonical: string
   ogTitle: string
   ogDescription: string
@@ -88,6 +90,8 @@ function pageOverrides(page: SeoPage): CmsPageSeo {
     title: page.title,
     description: page.description,
     keywords: page.keywords,
+    altKeywords: page.altKeywords,
+    categories: page.categories,
     canonical: page.canonical,
     ogTitle: page.ogTitle,
     ogDescription: page.ogDescription,

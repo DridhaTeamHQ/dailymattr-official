@@ -1,5 +1,8 @@
 import { parseKeywords, type ChangeFrequency, type PageOverrides, type SiteOverrides } from "./fields"
 
+/** Share images WhatsApp, LinkedIn, X and Facebook all show (no AVIF or GIF). */
+export const SHARE_IMAGE_TYPES = "image/jpeg,image/png,image/webp"
+
 /**
  * The editors' form values: plain strings, where "" means "use the website's default".
  * Tri-state choices use "default" for the same thing.
@@ -8,6 +11,8 @@ export type PageForm = {
   title: string
   description: string
   keywords: string
+  altKeywords: string
+  categories: string
   canonical: string
   ogTitle: string
   ogDescription: string
@@ -42,6 +47,8 @@ export function toPageForm(overrides: PageOverrides): PageForm {
     title: overrides.title ?? "",
     description: overrides.description ?? "",
     keywords: overrides.keywords?.join(", ") ?? "",
+    altKeywords: overrides.altKeywords?.join(", ") ?? "",
+    categories: overrides.categories?.join(", ") ?? "",
     canonical: overrides.canonical ?? "",
     ogTitle: overrides.ogTitle ?? "",
     ogDescription: overrides.ogDescription ?? "",
@@ -66,6 +73,8 @@ export function previewOverrides(form: PageForm): PageOverrides {
     title: blank(form.title),
     description: blank(form.description),
     keywords: parseKeywords(form.keywords),
+    altKeywords: parseKeywords(form.altKeywords),
+    categories: parseKeywords(form.categories),
     canonical: blank(form.canonical),
     ogTitle: blank(form.ogTitle),
     ogDescription: blank(form.ogDescription),

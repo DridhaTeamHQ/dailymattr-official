@@ -4,6 +4,7 @@ import { useState, useTransition } from "react"
 import Link from "next/link"
 import { ArrowLeft, BadgeCheck, Globe, ImageIcon, RotateCcw, Search } from "lucide-react"
 
+import { MediaField, type UploadSetup } from "@/components/cms/media/media-field"
 import { SectionTitle } from "@/components/cms/section-title"
 import { Field, showSaveToast } from "@/components/cms/seo/form-parts"
 import { GooglePreview, SocialPreview } from "@/components/cms/seo/previews"
@@ -36,19 +37,21 @@ import {
   type SiteDefaults,
   type SiteOverrides,
 } from "@/lib/seo/fields"
-import { previewSiteOverrides, toSiteForm, type SiteForm } from "@/lib/seo/forms"
+import { previewSiteOverrides, SHARE_IMAGE_TYPES, toSiteForm, type SiteForm } from "@/lib/seo/forms"
 
-import { saveSiteSettings } from "../actions"
+import { saveSiteImage, saveSiteSettings } from "../actions"
 
 type Props = {
   defaults: SiteDefaults
   overrides: SiteOverrides
   previewOrigin: string
   updated: { at: string; by: string | null } | null
+  /** Whether share images can be uploaded to Supabase Storage. */
+  uploads: UploadSetup
 }
 
-export function SettingsForm({ defaults, overrides, previewOrigin, updated }: Props) {
-  const [initial] = useState(() => toSiteForm(overrides))
+export function SettingsForm({ defaults, overrides, previewOrigin, updated, uploads }: Props) {
+  const [initial, setInitial] = useState(() => toSiteForm(overrides))
   const [form, setForm] = useState(initial)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, startSaving] = useTransition()
@@ -66,6 +69,22 @@ export function SettingsForm({ defaults, overrides, previewOrigin, updated }: Pr
       const result = await saveSiteSettings(values)
       setErrors(result.ok ? {} : (result.fieldErrors ?? {}))
       showSaveToast(result, title)
+    })
+  }
+
+  /** An uploaded or removed default share image is stored at once, so it stays until removed. */
+  function changeImage(image: string) {
+    set("defaultImage")(image)
+    const previous = initial.defaultImage
+    setInitial((current) => ({ ...current, defaultImage: image }))
+    startSaving(async () => {
+      const result = await saveSiteImage(image)
+      showSaveToast(result, image ? "Default share image saved" : "Default share image removed")
+      setErrors((current) => ({ ...current, defaultImage: result.ok ? "" : (result.fieldErrors?.defaultImage ?? "") }))
+      if (!result.ok) {
+        set("defaultImage")(previous)
+        setInitial((current) => ({ ...current, defaultImage: previous }))
+      }
     })
   }
 
@@ -206,22 +225,22 @@ export function SettingsForm({ defaults, overrides, previewOrigin, updated }: Pr
                   aria-invalid={!!errors.defaultKeywords}
                 />
               </Field>
+              <MediaField
+                label="Default share image"
+                hint="JPG, PNG or WebP, 1200 × 630 px. Used on every page without a share image of its own."
+                kind="image"
+                folder="seo/share"
+                accept={SHARE_IMAGE_TYPES}
+                value={form.defaultImage}
+                onChange={changeImage}
+                fallback={defaults.image}
+                websiteUrl={previewOrigin}
+                uploads={uploads}
+                error={errors.defaultImage}
+                previewClassName="aspect-[1200/630] w-48"
+                optional
+              />
               <div className="grid gap-5 sm:grid-cols-2">
-                <Field
-                  id="defaultImage"
-                  label="Default share image"
-                  custom={isCustom("defaultImage")}
-                  hint="A full https:// image URL, 1200 × 630 px."
-                  error={errors.defaultImage}
-                >
-                  <Input
-                    id="defaultImage"
-                    value={form.defaultImage}
-                    onChange={(event) => set("defaultImage")(event.target.value)}
-                    placeholder={defaults.image}
-                    aria-invalid={!!errors.defaultImage}
-                  />
-                </Field>
                 <Field
                   id="twitterHandle"
                   label="X (Twitter) handle"

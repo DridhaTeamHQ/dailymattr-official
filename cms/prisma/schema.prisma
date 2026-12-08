@@ -70,6 +70,10 @@ model SeoPage {
   description     String?
   /// Focus keywords; the first is the main one.
   keywords        String[]
+  /// Secondary keywords, added after the focus keywords in the keywords meta tag.
+  altKeywords     String[]         @map("alt_keywords")
+  /// The page's topics, e.g. "Business", sent as <meta name="category">.
+  categories      String[]
   canonical       String?
   ogTitle         String?          @map("og_title")
   ogDescription   String?          @map("og_description")

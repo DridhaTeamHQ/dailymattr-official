@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Braces, Globe, ImageIcon, RotateCcw, ScanSearch, Search, Share2 } from "lucide-react"
 
+import { MediaField, type UploadSetup } from "@/components/cms/media/media-field"
 import { SectionTitle } from "@/components/cms/section-title"
 import { ChecksCard } from "@/components/cms/seo/checks-card"
 import { ChoiceSelect, Field, showSaveToast } from "@/components/cms/seo/form-parts"
@@ -51,10 +52,10 @@ import {
   type PageDefaults,
   type PageOverrides,
 } from "@/lib/seo/fields"
-import { previewOverrides, toPageForm, type PageForm } from "@/lib/seo/forms"
+import { previewOverrides, SHARE_IMAGE_TYPES, toPageForm, type PageForm } from "@/lib/seo/forms"
 import { folderHref, parentOf } from "@/lib/seo/tree"
 
-import { resetPageSeo, savePageSeo } from "./actions"
+import { resetPageSeo, savePageImage, savePageSeo } from "./actions"
 
 type Props = {
   /** "new" adds a page the website has no defaults for. */
@@ -68,6 +69,8 @@ type Props = {
   updated: { at: string; by: string | null } | null
   /** The folders this page sits in, top down, e.g. /news then /news/india. */
   crumbs: { path: string; label: string }[]
+  /** Whether share images can be uploaded to Supabase Storage. */
+  uploads: UploadSetup
 }
 
 export function PageEditor({
@@ -79,9 +82,10 @@ export function PageEditor({
   previewOrigin,
   updated,
   crumbs,
+  uploads,
 }: Props) {
   const router = useRouter()
-  const [initial] = useState(() => toPageForm(overrides))
+  const [initial, setInitial] = useState(() => toPageForm(overrides))
   const [form, setForm] = useState(initial)
   const [newPath, setNewPath] = useState("")
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -106,6 +110,23 @@ export function PageEditor({
       showSaveToast(result)
       if (result.ok && mode === "new") {
         router.push(`/seo/edit?path=${encodeURIComponent(normalizePath(newPath) ?? "/")}`)
+      }
+    })
+  }
+
+  /** An uploaded or removed share image is stored at once, so it stays until removed. */
+  function changeImage(image: string) {
+    set("image")(image)
+    if (mode === "new") return
+    const previous = initial.image
+    setInitial((current) => ({ ...current, image }))
+    startSaving(async () => {
+      const result = await savePageImage(savedPath, image)
+      showSaveToast(result, image ? "Share image saved" : "Share image removed")
+      setErrors((current) => ({ ...current, image: result.ok ? "" : (result.fieldErrors?.image ?? "") }))
+      if (!result.ok) {
+        set("image")(previous)
+        setInitial((current) => ({ ...current, image: previous }))
       }
     })
   }
@@ -319,6 +340,36 @@ export function PageEditor({
                   aria-invalid={!!errors.canonical}
                 />
               </Field>
+              <Field
+                id="altKeywords"
+                label="Alternative keywords"
+                custom={isCustom("altKeywords")}
+                hint="Comma separated. Synonyms and related searches, added after the focus keywords."
+                error={errors.altKeywords}
+              >
+                <Input
+                  id="altKeywords"
+                  value={form.altKeywords}
+                  onChange={(event) => set("altKeywords")(event.target.value)}
+                  placeholder="e.g. fact-checked news, short news app"
+                  aria-invalid={!!errors.altKeywords}
+                />
+              </Field>
+              <Field
+                id="categories"
+                label="Categories"
+                custom={isCustom("categories")}
+                hint="Comma separated. What the page is about, e.g. News, Technology. Sent to search engines as the page's category."
+                error={errors.categories}
+              >
+                <Input
+                  id="categories"
+                  value={form.categories}
+                  onChange={(event) => set("categories")(event.target.value)}
+                  placeholder="e.g. News, India, Technology"
+                  aria-invalid={!!errors.categories}
+                />
+              </Field>
             </CardContent>
           </Card>
 
@@ -353,21 +404,21 @@ export function PageEditor({
                   aria-invalid={!!errors.ogDescription}
                 />
               </Field>
-              <Field
-                id="image"
+              <MediaField
                 label="Share image"
-                custom={isCustom("image")}
-                hint="A full https:// image URL, 1200 × 630 px. Leave blank to use the page's or the site's default image."
+                hint="JPG, PNG or WebP, 1200 × 630 px. Without one, the page's or the site's default image is used."
+                kind="image"
+                folder="seo/share"
+                accept={SHARE_IMAGE_TYPES}
+                value={form.image}
+                onChange={changeImage}
+                fallback={defaults?.image ?? site.image}
+                websiteUrl={previewOrigin}
+                uploads={uploads}
                 error={errors.image}
-              >
-                <Input
-                  id="image"
-                  value={form.image}
-                  onChange={(event) => set("image")(event.target.value)}
-                  placeholder={defaults?.image ?? site.image}
-                  aria-invalid={!!errors.image}
-                />
-              </Field>
+                previewClassName="aspect-[1200/630] w-48"
+                optional
+              />
             </CardContent>
           </Card>
 
