@@ -69,7 +69,7 @@ export function Footer() {
 
               {/* Company details: CIN and GSTIN, then the registered and corporate addresses, one
                   line each where the column has room. */}
-              <address className="mt-6 flex flex-col gap-1 text-base leading-6 not-italic text-muted-foreground max-sm:mt-4 [.theme-nia_&]:text-white/50">
+              <address className="mt-6 flex flex-col gap-1 text-[12px] leading-5 not-italic text-muted-foreground max-sm:mt-4 [.theme-nia_&]:text-white/50">
                 <p>CIN: U72200AP2012PTC079042 · GSTIN: 36AAECD1503G1Z6</p>
                 <p className="min-[1800px]:whitespace-nowrap">
                   <span className="text-foreground [.theme-nia_&]:text-white/70">Registered address:</span> Dridha
@@ -109,7 +109,7 @@ export function Footer() {
               badges' bottom edge is level with the "Subscribe to newsletter" button's slot on the
               left (the button itself is nudged 6px lower, top-1.5).
               Below lg the block is in the flow, where top has no effect. */}
-          <div className="flex flex-col gap-6 lg:absolute lg:right-0 lg:bottom-0" style={{ top: appLabelTop }}>
+          <div className="flex flex-col gap-6 lg:absolute lg:right-0 lg:bottom-0">
           <FooterSocialLinks className="lg:hidden" />
           <div className="flex flex-col gap-3 lg:gap-2">
             {/* On the same line as the longest column's second-last link ("Entertainment"), the

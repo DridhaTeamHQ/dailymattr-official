@@ -1,7 +1,7 @@
 "use client"
 
 import { useLayoutEffect, useState } from "react"
-import { motion, useTransform, type MotionValue } from "motion/react"
+import { motion, motionValue, useTransform, type MotionValue } from "motion/react"
 import { cn } from "@/lib/utils"
 import { TOUR_STOPS } from "@/lib/hero-tour.mjs"
 export { TOUR_STOPS }
@@ -45,6 +45,8 @@ const SPLASH_DISTANCE = 48
 export const LAST_CUE_Y = HOME_Y + (TOUR_STOPS.length - 1) * CUE_DISTANCE
 export const TOUR_LENGTH = SPLASH_DISTANCE + (TOUR_STOPS.length - 1) * CUE_DISTANCE
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
+/** Zero motion value for hooks that need a fallback when the star isn't active. */
+const fallbackMV = motionValue(0)
 
 export function tourTime(px: number) {
   if (px < SPLASH_DISTANCE) return TOUR_START + (4 - TOUR_START) * clamp(px / SPLASH_DISTANCE, 0, 1)
@@ -170,7 +172,7 @@ function ChapterCaption({
 }) {
   const chapter: (typeof CHAPTERS)[number] = CHAPTERS[index]
   const { right } = chapter
-  const left = <Marked text={chapter.left} mark={chapter.mark} nia={"nia" in chapter && chapter.nia} />
+  const isNia = "nia" in chapter && chapter.nia
   // The chapter's stretch of the page's scroll.
   const from = first + tourOffset(CHAPTERS[index].start)
   const length = first + tourOffset(chapterEnd(index)) - from
@@ -188,6 +190,30 @@ function ChapterCaption({
   const leftY = useTransform(() => offset(phase(0)))
   const rightOpacity = useTransform(() => visibility(phase(1)))
   const rightY = useTransform(() => offset(phase(1)))
+  // NIA star: pops in after the text is fully visible, using the last 60% of the enter window.
+  // Goes from scale 0 → 1.5 (overshoot) → 1 as the star phase goes 0 → 0.6 → 1.
+  const starScale = useTransform(() => {
+    if (!isNia) return 1
+    const p = phase(0)
+    // Star starts at 60% of the text enter and fills the rest.
+    const t = clamp((p.in - 0.6) / 0.4, 0, 1)
+    // Cubic overshoot: peaks at ~1.5 around t=0.6, settles to 1.
+    if (t <= 0) return 0
+    if (t >= 1) return 1
+    const overshoot = t < 0.55 ? t * (1.5 / 0.55) : 1.5 - (t - 0.55) * (0.5 / 0.45)
+    return overshoot * (1 - p.out)
+  })
+  const starGlow = useTransform(() => {
+    if (!isNia) return 0
+    const p = phase(0)
+    const t = clamp((p.in - 0.6) / 0.4, 0, 1)
+    // Glow peaks at t=0.5, then dims to a soft ambient.
+    const glow = t < 0.5 ? t * 2 : 1 - (t - 0.5) * 1.2
+    return Math.max(0, glow) * (1 - p.out)
+  })
+  const left = (
+    <Marked text={chapter.left} mark={chapter.mark} nia={isNia} starScale={starScale} starGlow={starGlow} />
+  )
   if (side) {
     return (
       <>
@@ -199,7 +225,7 @@ function ChapterCaption({
             {left}
           </motion.p>
         </div>
-        <div className="absolute top-1/2 right-[6%] w-[28%] -translate-y-1/2 text-left">
+        <div className="absolute top-1/2 right-[6%] w-[22%] -translate-y-1/2 text-left">
           <motion.p
             // The same size as the left line; lighter, as the second line.
             className="text-2xl leading-tight font-semibold tracking-[-0.04em] text-balance text-muted-foreground lg:text-5xl"
@@ -246,16 +272,74 @@ function ChapterCaption({
 
 /** NIA's brand gradient, as on the NIA title in the bento, About and the app preview tabs. */
 const NIA_GRADIENT = "bg-[linear-gradient(246.16deg,#af75ff_3.11%,#4d90fd_93.93%)] bg-clip-text text-transparent"
+/** The same gradient as a CSS value for the glow's box-shadow / background. */
+const NIA_GLOW_FROM = "#4d90fd"
+const NIA_GLOW_TO = "#af75ff"
 
-/** A line with `mark` in it picked out: dailymattr blue, or NIA's gradient. */
-function Marked({ text, mark, nia }: { text: string; mark: string; nia: boolean }) {
+/**
+ * The 4-pointed sparkle star used on NIA in the format-tabs bar, inlined so there is no image
+ * import and it can take a gradient fill.
+ */
+function NiaStar({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return (
+    <svg
+      aria-hidden
+      className={className}
+      style={style}
+      viewBox="0 0 7.023 7.023"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <defs>
+        <linearGradient id="nia-star-grad" x1="0" y1="0" x2="7" y2="7" gradientUnits="userSpaceOnUse">
+          <stop offset="3.11%" stopColor="#4d90fd" />
+          <stop offset="93.93%" stopColor="#af75ff" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M3.405.089a.112.112 0 01.213 0l.502 2.727a.112.112 0 00.087.087l2.727.502a.112.112 0 010 .213l-2.727.502a.112.112 0 00-.087.087l-.502 2.727a.112.112 0 01-.213 0l-.502-2.727a.112.112 0 00-.087-.087L.089 3.618a.112.112 0 010-.213l2.727-.502a.112.112 0 00.087-.087L3.405.089z"
+        fill="url(#nia-star-grad)"
+      />
+    </svg>
+  )
+}
+
+/** A line with `mark` in it picked out: dailymattr blue, or NIA's gradient with a sparkle star. */
+function Marked({
+  text,
+  mark,
+  nia,
+  starScale,
+  starGlow,
+}: {
+  text: string
+  mark: string
+  nia: boolean
+  starScale?: MotionValue<number>
+  starGlow?: MotionValue<number>
+}) {
+  // Star glow as a CSS filter: driven by scroll, peaks bright then settles.
+  const starFilter = useTransform(
+    starGlow ?? fallbackMV,
+    (g) => `drop-shadow(0 0 ${6 + g * 10}px ${NIA_GLOW_FROM}) drop-shadow(0 0 ${g * 20}px ${NIA_GLOW_TO})`
+  )
   const at = text.indexOf(mark)
   if (at < 0) return text
   return (
     <>
       {text.slice(0, at)}
       {/* box-decoration-clone: a gradient that wraps onto a second line starts afresh there. */}
-      <span className={nia ? cn(NIA_GRADIENT, "box-decoration-clone") : "text-brand-blue"}>{mark}</span>
+      <span className={cn("relative", nia ? cn(NIA_GRADIENT, "box-decoration-clone") : "text-brand-blue")}>
+        {mark}
+        {nia && starScale && (
+          <motion.span
+            className="absolute -top-[0.35em] -right-[0.55em] block size-[0.45em] origin-center"
+            style={{ scale: starScale, filter: starFilter }}
+          >
+            <NiaStar className="size-full" />
+          </motion.span>
+        )}
+      </span>
       {text.slice(at + mark.length)}
     </>
   )
