@@ -11,14 +11,28 @@ export { TOUR_STOPS }
  * frames before the tap that opens it. Home starts where the scrolled opening ends: the phone
  * rising into the hand and turning upright, which only comes to rest at 2 s (measured frame to
  * frame with ffmpeg). Re-time these if the clip changes. `left` and `right` are the lines shown
- * either side of the phone while the chapter plays (see ChapterCaptions).
+ * either side of the phone while the chapter plays (see ChapterCaptions). `mark` is the part of
+ * the left line picked out in dailymattr blue, or in NIA's gradient where `nia` is set.
  */
 export const CHAPTERS = [
-  { label: "Home", start: 2, left: "Scroll. Roll. Streak.", right: "Keep your daily habit going." },
-  { label: "Pix", start: 8.4, left: "100 daily handpicked stories.", right: "Clear, brief, and simple." },
-  { label: "Nia", start: 14.4, left: "Dive in with AI. Meet NIA.", right: "Bring context to the conversation." },
-  { label: "Qix", start: 20.4, left: "No wait. Just watch.", right: "Short explainers and episodes." },
-  { label: "Trax", start: 33.5, left: "Be all ears.", right: "Audio stories and explainers on the go." },
+  { label: "Home", start: 2, left: "Scroll. Roll. Streak.", mark: "Streak.", right: "Keep your daily habit going." },
+  { label: "Pix", start: 8.4, left: "100 daily handpicked stories.", mark: "100", right: "Clear, brief, and simple." },
+  {
+    label: "Nia",
+    start: 14.4,
+    left: "Dive in with AI. Meet NIA.",
+    mark: "Meet NIA.",
+    nia: true,
+    right: "Bring context to the conversation.",
+  },
+  { label: "Qix", start: 20.4, left: "No wait. Just watch.", mark: "watch.", right: "Short explainers and episodes." },
+  {
+    label: "Trax",
+    start: 33.5,
+    left: "Be all ears.",
+    mark: "all ears.",
+    right: "Audio stories and explainers on the go.",
+  },
 ] as const
 /** Where the tour ends, leaving a small margin before the clip's end. */
 export const CLIP_END = TOUR_STOPS[TOUR_STOPS.length - 1]
@@ -43,7 +57,7 @@ export function tourTime(px: number) {
 // so captions follow the image that is actually being presented.
 export function tourOffset(time: number) {
   if (time <= 4) return SPLASH_DISTANCE * clamp((time - TOUR_START) / (4 - TOUR_START), 0, 1)
-  const upper = TOUR_STOPS.findIndex(stop => stop >= time)
+  const upper = TOUR_STOPS.findIndex((stop) => stop >= time)
   if (upper < 1) return TOUR_LENGTH
   const lower = TOUR_STOPS[upper - 1]
   return SPLASH_DISTANCE + CUE_DISTANCE * (upper - 1 + (time - lower) / (TOUR_STOPS[upper] - lower))
@@ -107,7 +121,15 @@ const BOTTOM_ROOM = 52
  * and the navbar or the download bar. Where there is no room below the phone (short phones),
  * the lower line takes the upper one's place: the two never show at once.
  */
-export function ChapterCaptions({ first, scrollY, layout }: { first: number; scrollY: MotionValue<number>; layout: CaptionLayout }) {
+export function ChapterCaptions({
+  first,
+  scrollY,
+  layout,
+}: {
+  first: number
+  scrollY: MotionValue<number>
+  layout: CaptionLayout
+}) {
   const actionsTop = useActionsTop(layout.height)
   const above = { top: 0, height: Math.max(0, layout.phoneTop) }
   const belowRoom = actionsTop - layout.phoneBottom
@@ -115,7 +137,15 @@ export function ChapterCaptions({ first, scrollY, layout }: { first: number; scr
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
       {CHAPTERS.map((c, k) => (
-        <ChapterCaption key={c.label} index={k} first={first} scrollY={scrollY} side={layout.side} above={above} below={below} />
+        <ChapterCaption
+          key={c.label}
+          index={k}
+          first={first}
+          scrollY={scrollY}
+          side={layout.side}
+          above={above}
+          below={below}
+        />
       ))}
     </div>
   )
@@ -138,7 +168,9 @@ function ChapterCaption({
   above: Slot
   below: Slot | null
 }) {
-  const { left, right } = CHAPTERS[index]
+  const chapter: (typeof CHAPTERS)[number] = CHAPTERS[index]
+  const { right } = chapter
+  const left = <Marked text={chapter.left} mark={chapter.mark} nia={"nia" in chapter && chapter.nia} />
   // The chapter's stretch of the page's scroll.
   const from = first + tourOffset(CHAPTERS[index].start)
   const length = first + tourOffset(chapterEnd(index)) - from
@@ -167,9 +199,10 @@ function ChapterCaption({
             {left}
           </motion.p>
         </div>
-        <div className="absolute top-1/2 right-[6%] w-[24%] -translate-y-1/2 text-left">
+        <div className="absolute top-1/2 right-[6%] w-[28%] -translate-y-1/2 text-left">
           <motion.p
-            className="text-lg leading-snug font-medium tracking-[-0.01em] text-balance text-muted-foreground lg:text-3xl"
+            // The same size as the left line; lighter, as the second line.
+            className="text-2xl leading-tight font-semibold tracking-[-0.04em] text-balance text-muted-foreground lg:text-5xl"
             style={{ opacity: rightOpacity, y: rightY }}
           >
             {right}
@@ -182,10 +215,8 @@ function ChapterCaption({
   // Above the phone the line sits on the white backdrop; below it, over the hand, a frosted pill
   // keeps it legible. Short gaps get a smaller size so two lines still fit.
   const slot = "absolute inset-x-5 flex items-center justify-center text-center"
-  const heading = cn(
-    "leading-tight font-bold tracking-[-0.04em] text-balance text-[#3f3f42]",
-    above.height < 84 ? "text-xl" : "text-2xl sm:text-3xl",
-  )
+  const size = above.height < 84 ? "text-xl" : "text-2xl sm:text-3xl"
+  const heading = cn("leading-tight font-bold tracking-[-0.04em] text-balance text-[#3f3f42]", size)
   return (
     <>
       <div className={slot} style={above}>
@@ -197,18 +228,35 @@ function ChapterCaption({
         <motion.p
           className={
             below
-              ? "rounded-2xl bg-background/85 px-4 py-2 text-base leading-snug font-medium tracking-[-0.01em] text-balance text-[#3f3f42] shadow-sm ring-1 ring-foreground/5 backdrop-blur-md sm:text-lg"
-              : // In the top spot it stays the lighter, secondary line, as beside the phone on desktop.
-                cn(
-                  "leading-snug font-medium tracking-[-0.01em] text-balance text-muted-foreground",
-                  above.height < 84 ? "text-lg" : "text-xl sm:text-2xl",
+              ? cn(
+                  "rounded-2xl bg-background/85 px-4 py-2 leading-tight font-semibold tracking-[-0.04em] text-balance text-[#3f3f42] shadow-sm ring-1 ring-foreground/5 backdrop-blur-md",
+                  size,
                 )
+              : // In the top spot it stays the lighter, secondary line, as beside the phone on desktop.
+                cn("leading-tight font-semibold tracking-[-0.04em] text-balance text-muted-foreground", size)
           }
           style={{ opacity: rightOpacity, y: rightY }}
         >
           {right}
         </motion.p>
       </div>
+    </>
+  )
+}
+
+/** NIA's brand gradient, as on the NIA title in the bento, About and the app preview tabs. */
+const NIA_GRADIENT = "bg-[linear-gradient(246.16deg,#af75ff_3.11%,#4d90fd_93.93%)] bg-clip-text text-transparent"
+
+/** A line with `mark` in it picked out: dailymattr blue, or NIA's gradient. */
+function Marked({ text, mark, nia }: { text: string; mark: string; nia: boolean }) {
+  const at = text.indexOf(mark)
+  if (at < 0) return text
+  return (
+    <>
+      {text.slice(0, at)}
+      {/* box-decoration-clone: a gradient that wraps onto a second line starts afresh there. */}
+      <span className={nia ? cn(NIA_GRADIENT, "box-decoration-clone") : "text-brand-blue"}>{mark}</span>
+      {text.slice(at + mark.length)}
     </>
   )
 }
