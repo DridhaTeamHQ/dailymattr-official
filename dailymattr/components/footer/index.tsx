@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { PANEL_WIDTH } from "@/components/shared/layout"
 import { appStoreLinks, footerGroups, type FooterGroup } from "./footer-links"
 import { FooterSocialLinks } from "./social-links"
+import { SummarizeWithAI } from "./summarize-with-ai"
 
 /**
  * Site footer, from the landing-page Figma frame: brand + newsletter sign-up on the left,
@@ -111,6 +112,7 @@ export function Footer() {
               Below lg the block is in the flow, where top has no effect. */}
           <div className="flex flex-col gap-6 lg:absolute lg:right-0 lg:bottom-0">
           <FooterSocialLinks className="lg:hidden" />
+          <SummarizeWithAI />
           <div className="flex flex-col gap-3 lg:gap-2">
             {/* On the same line as the longest column's second-last link ("Entertainment"), the
                 badges straight under it. */}
