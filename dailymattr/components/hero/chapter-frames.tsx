@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import type { MotionValue } from "motion/react"
-import { SCREEN_CROP, SCREEN_DIR, SCRUB_FRAMES } from "@/lib/hero-tour.mjs"
+import { SCREEN_CROP, SCREEN_DIR, SCRUB_FRAMES, tourMediaUrl } from "@/lib/hero-tour.mjs"
 import { CHAPTERS, TOUR_STOPS } from "./hero-chapters"
 import { drawScrubPreview } from "./scrub-preview"
 
@@ -146,7 +146,7 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
     function loadPlate() {
       if (!plateReady) {
         const image = new Image()
-        image.src = SCREEN_DIR + "/plate.webp"
+        image.src = tourMediaUrl(`${SCREEN_DIR}/plate.webp`)
         plateReady = image.decode().then(() => {
           if (!disposed) plate = image
           return plate
@@ -168,7 +168,7 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
       const imageStrip = strips
       const fullUrl = imageStrip ? `/videos/home-hero-frames/${id}.webp` : `/videos/home-hero-chapters/${id}.ivf`
       const read = async (url: string, mode: RequestCache) => {
-        const response = await fetch(url, { signal: abort.signal, cache: mode })
+        const response = await fetch(tourMediaUrl(url), { signal: abort.signal, cache: mode })
         if (!response.ok) throw new Error("Chapter frames unavailable")
         return response.arrayBuffer()
       }
@@ -227,7 +227,7 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
         boundaryGroups.set(id, group)
         void loadPlate().then(async image => {
           if (!image || disposed) return
-          const response = await fetch(`${SCREEN_DIR}/${id}.webp`, { signal: group.abort.signal, cache: "force-cache" })
+          const response = await fetch(tourMediaUrl(`${SCREEN_DIR}/${id}.webp`), { signal: group.abort.signal, cache: "force-cache" })
           if (!response.ok) return
           await decodeStrip(await response.arrayBuffer(), group)
           if (scrubbing) schedule()
@@ -254,7 +254,7 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
             } catch (error) {
               if (!compact || group.abort.signal.aborted) throw error
               // Retry a corrupt compact sheet from its full-frame original.
-              const response = await fetch(`/videos/home-hero-frames/${id}.webp`, {
+              const response = await fetch(tourMediaUrl(`/videos/home-hero-frames/${id}.webp`), {
                 signal: group.abort.signal, cache: "force-cache",
               })
               if (!response.ok) throw error

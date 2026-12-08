@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import type { MotionValue } from "motion/react"
+import { tourMediaUrl } from "@/lib/hero-tour.mjs"
 import { drawScrubPreview } from "./scrub-preview"
 
 // The encoder packs six cropped, native-resolution RGB frames into each 3×2 sheet.
@@ -91,7 +92,7 @@ export function PhoneTurn({ time, covered, waiting, gestureTarget, preview }: {
     function packet(index: number) {
       let blob = encoded.get(index)
       if (!blob) {
-        blob = fetch(`/videos/home-hero-turn/${index}.webp`, { signal: batch.signal, cache: "force-cache" }).then(response => {
+        blob = fetch(tourMediaUrl(`/videos/home-hero-turn/${index}.webp`), { signal: batch.signal, cache: "force-cache" }).then(response => {
           if (!response.ok) throw new Error("Phone turn frames unavailable")
           return response.blob()
         })

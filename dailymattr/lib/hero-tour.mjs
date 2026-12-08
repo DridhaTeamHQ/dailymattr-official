@@ -16,3 +16,8 @@ export const SCRUB_IMAGE = "/videos/home-hero-scrub.webp"
 // Coordinates relative to the upright 640 × 928 phone-and-hand crop.
 export const SCREEN_CROP = { x: 88, y: 12, width: 348, height: 698 }
 export const SCREEN_DIR = "/videos/home-hero-screen"
+
+// The first production deployment served Git LFS pointers at the original URLs.
+export function tourMediaUrl(path) {
+  return `${path}?v=6.1`
+}
