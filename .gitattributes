@@ -1,0 +1,5 @@
+dailymattr/public/videos/home-hero.lossless.webm filter=lfs diff=lfs merge=lfs -text
+dailymattr/public/videos/home-hero-chapters/** filter=lfs diff=lfs merge=lfs -text
+dailymattr/public/videos/home-hero-frames/** filter=lfs diff=lfs merge=lfs -text
+dailymattr/public/videos/home-hero-screen/** filter=lfs diff=lfs merge=lfs -text
+dailymattr/public/videos/home-hero-turn/** filter=lfs diff=lfs merge=lfs -text

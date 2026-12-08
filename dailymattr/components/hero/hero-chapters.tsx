@@ -1,9 +1,11 @@
 "use client"
 
 import { motion, useTransform, type MotionValue } from "motion/react"
+import { TOUR_STOPS } from "@/lib/hero-tour.mjs"
+export { TOUR_STOPS }
 
 /**
- * The phone tour's chapters, and where each starts in the hero clip (v3), in seconds: a few
+ * The phone tour's chapters, and where each starts in the hero clip (v6), in seconds: a few
  * frames before the tap that opens it. Home starts where the scrolled opening ends: the phone
  * rising into the hand and turning upright, which only comes to rest at 2 s (measured frame to
  * frame with ffmpeg). Re-time these if the clip changes. `left` and `right` are the lines shown
@@ -11,87 +13,38 @@ import { motion, useTransform, type MotionValue } from "motion/react"
  */
 export const CHAPTERS = [
   { label: "Home", start: 2, left: "Scroll. Roll. Streak.", right: "Keep your daily habit going." },
-  { label: "Pix", start: 13.4, left: "100 daily handpicked stories.", right: "Clear, brief, and simple." },
-  { label: "Nia", start: 20.7, left: "Dive in with AI. Meet NIA.", right: "Bring context to the conversation." },
-  { label: "Qix", start: 30.9, left: "No wait. Just watch.", right: "Short explainers and episodes." },
-  { label: "Trax", start: 45.4, left: "Be all ears.", right: "Audio stories and explainers on the go." },
+  { label: "Pix", start: 8.4, left: "100 daily handpicked stories.", right: "Clear, brief, and simple." },
+  { label: "Nia", start: 14.4, left: "Dive in with AI. Meet NIA.", right: "Bring context to the conversation." },
+  { label: "Qix", start: 20.4, left: "No wait. Just watch.", right: "Short explainers and episodes." },
+  { label: "Trax", start: 33.5, left: "Be all ears.", right: "Audio stories and explainers on the go." },
 ] as const
-/** Where the tour ends: the clip's last frame (51.68 s, less ScrubVideo's margin). */
-export const CLIP_END = 51.62
+/** Where the tour ends, leaving a small margin before the clip's end. */
+export const CLIP_END = TOUR_STOPS[TOUR_STOPS.length - 1]
 const LAST = CHAPTERS.length - 1
 const TOUR_START = CHAPTERS[0].start
 
-/**
- * How much the picture changes in each half second of the tour, from TOUR_START on: the mean
- * difference between successive frames (ffmpeg: fps=30, scale=480, tblend difference,
- * signalstats YAVG), so ~0.03 is the phone holding still on a screen and 1–2 is a swipe or a
- * screen change. Re-measure if the clip changes.
- */
-const MOTION = [
-  0.15, 0.07, 0.04, 0.73, 0.04, 0.04, 0.04, 0.03, 0.03, 0.12, 0.05, 0.74, 0.41, 0.03, 0.03, 0.91, 0.35, 0.02, 0.03,
-  0.95, 0.65, 0.09, 0.03, 0.03, 0.48, 0.02, 0.99, 0.19, 0.03, 2.01, 0.07, 2.0, 0.32, 1.85, 0.69, 1.43, 1.2, 0.03, 0.47,
-  0.16, 0.02, 0.04, 0.02, 0.02, 0.07, 0.04, 0.02, 0.02, 0.53, 0.46, 0.02, 0.02, 0.06, 0.41, 0.03, 0.02, 0.36, 0.86,
-  0.03, 0.39, 0.03, 1.56, 0.57, 2.36, 1.63, 0.51, 0.03, 0.43, 1.04, 0.19, 0.1, 0.14, 0.22, 0.25, 1.02, 0.38, 1.36, 0.11,
-  0.45, 1.45, 0.45, 0.48, 0.58, 0.55, 0.55, 1.26, 0.37, 0.14, 0.21, 0.76, 1.84, 0.41, 0.89, 1.73, 0.24, 0.03, 1.44,
-  0.02, 0.02, 0.02,
-]
-const BIN = 0.5 // seconds per MOTION entry
-
-/**
- * The scroll each moment of the tour gets: px per second of the clip, for a moment that moves
- * this much (MOTION, smoothed over a second either way so the pace never changes abruptly).
- * A still screen still gets STILL × PX_PER_SECOND, so it shows for a moment before the next
- * thing happens; a screen change gets several times that, so a wheel notch (65 px, see
- * smooth-scroll.tsx) moves it on by a fraction of a second, the way Apple's product pages
- * scrub their videos.
- */
-const STILL = 0.25
-const PX_PER_SECOND = 110
-
-const smoothed = MOTION.map((_, i) => {
-  let sum = 0
-  let weights = 0
-  for (let d = -2; d <= 2; d++) {
-    const m = MOTION[i + d]
-    if (m === undefined) continue
-    const w = 3 - Math.abs(d)
-    sum += m * w
-    weights += w
-  }
-  return sum / weights
-})
-/** Each bin of the clip: where it starts in the clip (s) and on the tour's scroll (px). */
-const BINS = (() => {
-  const bins: { time: number; seconds: number; px: number; at: number }[] = []
-  let at = 0
-  for (let i = 0; TOUR_START + i * BIN < CLIP_END; i++) {
-    const time = TOUR_START + i * BIN
-    const seconds = Math.min(BIN, CLIP_END - time)
-    const px = seconds * PX_PER_SECOND * (STILL + (smoothed[i] ?? STILL))
-    bins.push({ time, seconds, px, at })
-    at += px
-  }
-  return bins
-})()
-/** The tour's scroll length (px): the page pins the stage this far. */
-export const TOUR_LENGTH = Math.round(BINS.reduce((sum, b) => sum + b.px, 0))
-
+export const HOME_Y = 144
+export const CUE_DISTANCE = 88
+const SPLASH_DISTANCE = 48
+export const LAST_CUE_Y = HOME_Y + (TOUR_STOPS.length - 1) * CUE_DISTANCE
+export const TOUR_LENGTH = SPLASH_DISTANCE + (TOUR_STOPS.length - 1) * CUE_DISTANCE
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
 
-/** The clip's time (s) at a scroll distance (px) into the tour. */
 export function tourTime(px: number) {
-  const d = clamp(px, 0, TOUR_LENGTH)
-  let k = BINS.length - 1
-  while (k > 0 && BINS[k].at > d) k--
-  const b = BINS[k]
-  return Math.min(b.time + (b.px ? ((d - b.at) / b.px) * b.seconds : 0), CLIP_END)
+  if (px < SPLASH_DISTANCE) return TOUR_START + (4 - TOUR_START) * clamp(px / SPLASH_DISTANCE, 0, 1)
+  const cue = clamp((px - SPLASH_DISTANCE) / CUE_DISTANCE, 0, TOUR_STOPS.length - 1)
+  const lower = Math.floor(cue)
+  return TOUR_STOPS[lower] + (TOUR_STOPS[Math.ceil(cue)] - TOUR_STOPS[lower]) * (cue - lower)
 }
 
-/** The scroll distance (px) into the tour that shows a time of the clip (the inverse). */
-function tourOffset(time: number) {
-  const t = clamp(time, TOUR_START, CLIP_END)
-  const b = BINS[clamp(Math.floor((t - TOUR_START) / BIN), 0, BINS.length - 1)]
-  return b.at + ((t - b.time) / b.seconds) * b.px
+// Inverse of the timeline, including the frames *between* resting screens,
+// so captions follow the image that is actually being presented.
+export function tourOffset(time: number) {
+  if (time <= 4) return SPLASH_DISTANCE * clamp((time - TOUR_START) / (4 - TOUR_START), 0, 1)
+  const upper = TOUR_STOPS.findIndex(stop => stop >= time)
+  if (upper < 1) return TOUR_LENGTH
+  const lower = TOUR_STOPS[upper - 1]
+  return SPLASH_DISTANCE + CUE_DISTANCE * (upper - 1 + (time - lower) / (TOUR_STOPS[upper] - lower))
 }
 
 const chapterEnd = (k: number) => (k < LAST ? CHAPTERS[k + 1].start : CLIP_END)

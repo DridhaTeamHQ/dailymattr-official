@@ -1,14 +1,21 @@
 "use client"
 
 import { useLayoutEffect, useRef, useState } from "react"
-import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react"
+import { preload } from "react-dom"
+import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react"
+import { useLenis } from "lenis/react"
 
 import { useNavHeight } from "@/components/navbar/nav-height"
 import { ScrubVideo } from "@/components/shared/scrub-video"
 import type { VideoAsset } from "@/lib/videos"
+import { SCRUB_IMAGE } from "@/lib/hero-tour.mjs"
 
-import { CHAPTERS, CLIP_END, ChapterCaptions, TOUR_LENGTH, tourTime } from "./hero-chapters"
+import { CHAPTERS, CLIP_END, ChapterCaptions, HOME_Y, TOUR_LENGTH, TOUR_STOPS, tourOffset, tourTime } from "./hero-chapters"
 import { HeroShowcase } from "./hero-showcase"
+import { PhoneTurn, phoneTopAt } from "./phone-turn"
+import { ChapterFrames } from "./chapter-frames"
+import { useTourInput } from "./tour-input"
+import { useScrubPreview } from "./scrub-preview"
 
 // r = root font size / 16: the rem scale, which shrinks on laptops (see app/globals.css).
 // d = devicePixelRatio: screen pixels per CSS pixel (1.5 on Windows at 150%).
@@ -68,7 +75,7 @@ const snapBox = ({ x, y, width, height }: Box, d: number): Box => {
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const clamp01 = (t: number) => Math.min(Math.max(t, 0), 1)
 // Ease in-out, so each stage starts and settles gently rather than at constant speed.
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+const ease = (t: number) => t * t * (3 - 2 * t)
 const mixBox = (a: Box, b: Box, t: number): Box => ({
   x: mix(a.x, b.x, t),
   y: mix(a.y, b.y, t),
@@ -76,26 +83,185 @@ const mixBox = (a: Box, b: Box, t: number): Box => ({
   height: mix(a.height, b.height, t),
 })
 
-// The clip (v3, the phone tour) opens on 0.4 s of empty white, then the phone rises in fast;
+// The clip opens on 0.4 s of empty white, then the phone rises in fast;
 // the scroll starts it at frame 31 (0.517 s), so the phone is already in frame on load. At that
-// moment the phone's top edge sits at row 586 of 1080 (PHONE_TOP, a share of the frame's
+// moment the phone's top edge sits at row 585 of 1080 (PHONE_TOP, a share of the frame's
 // height); PEEK is how much of it shows above the bottom of the first screen on load.
 // The grow scrubs it on to where the tour's first chapter starts (the phone at rest, upright in the
 // hand); from there the tour scrubs it on to the end (see hero-chapters.tsx).
 const START = 31 / 60
-const PHONE_TOP = 586 / 1080
+const REVEAL_DISTANCE = 96
+const FIRST_HOME_FRAME_DISTANCE = HOME_Y
+const PHONE_TOP = 585 / 1080
 const PEEK = 10
 
-/**
- * The phone's top edge in the opening, as a share of the frame's height, every 0.1 s from 0.5 s
- * (measured with ffmpeg: the first row from the top with dark pixels across the frame's middle).
- * The phone rises fast and has come to rest by 1.3 s.
- */
-const PHONE_RISE = [0.5815, 0.4111, 0.3093, 0.2444, 0.2019, 0.1741, 0.1574, 0.1481, 0.1463, 0.1481, 0.15]
-function phoneTopAt(time: number) {
-  const i = Math.min(Math.max((time - 0.5) / 0.1, 0), PHONE_RISE.length - 1)
-  const k = Math.min(Math.floor(i), PHONE_RISE.length - 2)
-  return PHONE_RISE[k] + (PHONE_RISE[k + 1] - PHONE_RISE[k]) * (i - k)
+// A discrete gesture plays the opening on a display clock. Native scrollbar
+// movement selects an exact position, including during the turn.
+const clampReveal = (y: number) => Math.max(0, Math.min(FIRST_HOME_FRAME_DISTANCE, y))
+
+function useRevealPosition(scroll: MotionValue<number>, gestureTarget: MotionValue<number | null>, turnWaiting: MotionValue<boolean>, splashPace: MotionValue<number>, painted: MotionValue<number>) {
+  const position = useMotionValue(clampReveal(scroll.get()))
+  useLayoutEffect(() => {
+    const destination = () => clampReveal(scroll.get())
+    position.set(destination())
+    let raf = 0
+    let previous = 0
+    let velocity = 0
+    const step = (now: number) => {
+      const dt = Math.min((now - previous) / 1000, 1 / 30)
+      previous = now
+      if (turnWaiting.get() || splashPace.get() === 0) {
+        raf = requestAnimationFrame(step)
+        return
+      }
+      const goal = destination()
+      // Keep the phone upright while the chapter clock returns to Home.
+      if (goal < HOME_Y && position.get() === HOME_Y && painted.get() > 4 + 1 / 120) {
+        raf = requestAnimationFrame(step)
+        return
+      }
+      const distance = goal - position.get()
+      // The rise and the splash span different amounts of footage per scroll pixel.
+      // A single gesture should play both at a pace close to the source.
+      const speed = position.get() < REVEAL_DISTANCE ? 72 : 24 * splashPace.get()
+      const desired = Math.max(-speed, Math.min(speed, distance * 16))
+      velocity += (desired - velocity) * (1 - Math.exp(-dt * 26))
+      const advance = velocity * dt
+      if (Math.abs(distance) < 0.015 || (Math.sign(advance) === Math.sign(distance) && Math.abs(advance) >= Math.abs(distance))) {
+        position.set(goal)
+        velocity = 0
+        raf = 0
+        return
+      }
+      position.set(clampReveal(position.get() + advance))
+      raf = requestAnimationFrame(step)
+    }
+    const unsubscribe = scroll.on("change", y => {
+      const expected = gestureTarget.get()
+      if (expected === null) {
+        cancelAnimationFrame(raf)
+        raf = velocity = 0
+        position.set(clampReveal(y))
+        return
+      }
+      if (raf || destination() === position.get()) return
+      previous = performance.now()
+      raf = requestAnimationFrame(step)
+    })
+    return () => {
+      unsubscribe()
+      cancelAnimationFrame(raf)
+    }
+  }, [scroll, position, gestureTarget, turnWaiting, splashPace, painted])
+  return useTransform(() => {
+    const opening = position.get()
+    const overflow = Math.max(0, scroll.get() - FIRST_HOME_FRAME_DISTANCE)
+    return opening + (opening >= FIRST_HOME_FRAME_DISTANCE ? overflow : 0)
+  })
+}
+
+// Measured intervals where the source holds on the same screen. Keep the
+// actual feed scrolls, video opens and page slides at the previewed 1.25x pace.
+const STILL_INTERVALS = [
+  [4.03, 4.42], [4.58, 5.27], [5.53, 5.92], [8.54, 8.9],
+  [10.11, 10.64], [11.21, 11.74], [12.31, 12.84], [13.41, 14.24],
+  [14.78, 16.56], [17.63, 18.99], [23.08, 23.42], [27.26, 27.59],
+  [28.13, 28.89], [32.89, 33.42], [33.59, 34.32], [35.39, 35.82],
+  [36.76, 37.49], [37.89, 39.14],
+]
+const SCREEN_DWELL_MS = 180
+const FRAME = 1 / 60
+
+function useTourPlayback(target: MotionValue<number>, painted: MotionValue<number>, covered: MotionValue<boolean>, buffering: MotionValue<boolean>, gestureTarget: MotionValue<number | null>, mediaPace: MotionValue<number>) {
+  const time = useMotionValue(target.get())
+  useLayoutEffect(() => {
+    let raf = 0
+    let last = 0
+    let direction = 0
+    let resting: number | undefined
+    let arrived = 0
+
+    function cancel() {
+      cancelAnimationFrame(raf)
+      raf = last = direction = 0
+      resting = undefined
+    }
+    function schedule() {
+      if (!raf) raf = requestAnimationFrame(step)
+    }
+    function step(now: number) {
+      raf = 0
+      const at = time.get()
+      const goal = target.get()
+      const travel = Math.sign(goal - at)
+      const dt = Math.min(last ? (now - last) / 1000 : FRAME, 2 * FRAME)
+      last = now
+      if (!travel) {
+        last = 0
+        return
+      }
+
+      // A reversal starts at the rendered picture even when an older request
+      // is still decoding. Setting a new time also reprioritizes the loader.
+      if (direction && travel !== direction) {
+        resting = undefined
+        if (covered.get()) time.set(painted.get())
+        direction = travel
+        schedule()
+        return
+      }
+      direction = travel
+      if (buffering.get() || (covered.get() && (at - painted.get()) * travel > FRAME)) {
+        schedule()
+        return
+      }
+
+      if (resting === at) {
+        if (!arrived) arrived = now
+        if (now - arrived < SCREEN_DWELL_MS) {
+          schedule()
+          return
+        }
+      }
+      const stop = travel > 0
+        ? TOUR_STOPS.find(t => t > at && t <= goal)
+        : TOUR_STOPS.findLast(t => t < at && t >= goal)
+      const end = stop ?? goal
+      const still = STILL_INTERVALS.find(([from, to]) => at >= from && at <= to)
+      const distance = Math.abs(end - at)
+      const speed = Math.min(still ? 3 : 1.25, mediaPace.get())
+      const next = distance <= dt * speed ? end : at + travel * dt * speed
+      if (stop !== undefined && next === stop) {
+        resting = stop
+        arrived = 0
+      }
+      time.set(next)
+      if (next !== goal) schedule()
+      else {
+        // Let an isolated gesture count its time at rest toward a later flick.
+        arrived = now
+        last = 0
+      }
+    }
+    function update(goal: number) {
+      if (gestureTarget.get() === null || (goal <= 4 && time.get() <= 4)) {
+        cancel()
+        time.set(goal)
+        return
+      }
+      if (goal !== time.get()) schedule()
+    }
+    const offTarget = target.on("change", update)
+    let direct = gestureTarget.get() === null
+    const offGesture = gestureTarget.on("change", value => {
+      if (value === null) update(target.get())
+      else if (direct && covered.get()) time.set(painted.get())
+      direct = value === null
+    })
+    update(target.get())
+    return () => { offTarget(); offGesture(); cancel() }
+  }, [target, time, painted, covered, buffering, gestureTarget, mediaPace])
+  return time
 }
 // The headline keeps this far (px) above the rising phone, and fades out over FADE px of being
 // pushed up by it.
@@ -125,9 +291,9 @@ function stableViewportHeight() {
  * hero copy's own box fills the first screen, with its text centred in it.
  */
 function textBottom(box: Element | null) {
-  let bottom = 0
+  let bottom = -Infinity
   for (const child of box?.children ?? []) bottom = Math.max(bottom, child.getBoundingClientRect().bottom)
-  return bottom && bottom + window.scrollY
+  return Number.isFinite(bottom) ? bottom + window.scrollY : null
 }
 
 /**
@@ -139,6 +305,7 @@ function textBottom(box: Element | null) {
  * and phone stand.
  */
 export function HeroVideoExpand({ video: asset }: { video: VideoAsset }) {
+  preload(SCRUB_IMAGE, { as: "image", media: "(prefers-reduced-motion: no-preference)" })
   const reduceMotion = useReducedMotion()
   const [size, setSize] = useState<Size | null>(null)
 
@@ -172,6 +339,7 @@ export function HeroVideoExpand({ video: asset }: { video: VideoAsset }) {
     <ScrubVideo
       video={source}
       progress={progress}
+      preload="metadata"
       whole={whole}
       fps={whole ? MOBILE_FPS : 60}
       start={START}
@@ -240,59 +408,86 @@ function PinnedExpand({
   // The card's first-frame geometry (worked out below) decides how far the section is pulled
   // up under the centred copy: just enough that the phone's top shows PEEK px above the bottom
   // of the first screen.
-  const [layout, setLayout] = useState<{ pageTop: number; copyBottom: number } | null>(null)
+  const [layout, setLayout] = useState<{ pageTop: number; copyBottom: number; copyHeight: number } | null>(null)
   // How far (px) the copy is pushed up just now, so measuring it can undo that.
   const pushed = useRef(0)
   // Where the section starts on the page (measured before the first paint), and where the copy
   // above it ends, re-measured as the copy settles (fonts).
   useLayoutEffect(() => {
     const el = ref.current
-    if (!el) return
     const copy = document.querySelector("[data-hero-copy]")
+    if (!el || !copy) return
     const measure = () => {
+      const bottom = textBottom(copy)
       // Measured where the copy sits unpushed (see `push` below).
       const next = {
-        pageTop: el.getBoundingClientRect().top + window.scrollY,
-        copyBottom: textBottom(copy) && textBottom(copy) + pushed.current,
+        pageTop: copy.getBoundingClientRect().top + window.scrollY + pushed.current,
+        copyHeight: copy.getBoundingClientRect().height,
+        copyBottom: bottom === null ? 0 : bottom + pushed.current,
       }
-      setLayout((prev) => (prev && prev.pageTop === next.pageTop && prev.copyBottom === next.copyBottom ? prev : next))
+      setLayout((prev) => (prev && prev.pageTop === next.pageTop && prev.copyBottom === next.copyBottom && prev.copyHeight === next.copyHeight ? prev : next))
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(document.body)
+    observer.observe(copy)
     for (const line of copy?.children ?? []) observer.observe(line)
     return () => observer.disconnect()
   }, [])
-  // From the page top (the card as it starts) to the section reaching the navbar (the pin).
-  const growDistance = Math.max((layout?.pageTop ?? size.h) - top, 1)
-  // The tour starts once the copy has gone under the navbar too. On a short landscape screen (a
-  // laptop) the card fills the screen while the headline's last line is still on it, and the
-  // headline would then sit over the phone for as long as Home plays. Till then the stage
-  // stays pinned on the grow's last frame and the copy scrolls away over it, as it always did.
-  const tourStart = Math.max(growDistance, (layout?.copyBottom ?? 0) - top)
+  // Start the sticky container behind the headline. Once the phone is upright the
+  // browser alone holds it at the navbar, even between scroll and animation callbacks.
+  const pinDistance = Math.max(0, (layout?.pageTop ?? top) - top)
+  const copyHeight = layout?.copyHeight ?? size.h
+  const tourStart = REVEAL_DISTANCE
   // The tour's scroll while pinned: more for the moments where the phone moves (see TOUR_LENGTH).
   const tourLength = TOUR_LENGTH
 
-  // The grow follows the page scroll: 0 at the top of the page (the card as it starts, the
-  // phone peeking up), 1 once the card reaches the navbar, full screen, and the stage pins.
-  const { scrollY } = useScroll()
-  const grow = useTransform(() => clamp01(scrollY.get() / growDistance))
+  // The card and the clip reach their upright, full-screen pose together.
+  const { scrollY: nativeScroll } = useScroll()
+  const lenis = useLenis()
+  const gestureTarget = useMotionValue<number | null>(null)
+  const turnWaiting = useMotionValue(false)
+  const splashPace = useMotionValue(1)
+  const painted = useMotionValue<number>(CHAPTERS[0].start)
+  const scrollY = useRevealPosition(nativeScroll, gestureTarget, turnWaiting, splashPace, painted)
+  const preview = useScrubPreview()
+  const grow = useTransform(() => clamp01(scrollY.get() / tourStart))
 
-  // The clip's time at each scroll position: the opening while the card grows, the first
-  // chapter's first frame while the copy scrolls away over the pinned stage, then the tour.
-  const time = useTransform(() => {
+  // The clip follows the reveal first, then the chapter tour.
+  const targetTime = useTransform(() => {
     const y = scrollY.get()
-    if (y < tourStart) return START + grow.get() * (CHAPTERS[0].start - START)
+    if (y < tourStart) return mix(START, CHAPTERS[0].start, clamp01(y / tourStart))
     return tourTime(y - tourStart)
   })
-  const progress = useTransform(() => (time.get() - START) / (CLIP_END - START))
+  const turnCovered = useMotionValue(false)
+  const chapterCovered = useMotionValue(false)
+  const videoVisibility = useTransform(() => {
+    const turn = turnCovered.get()
+    const chapter = chapterCovered.get()
+    return turn || chapter ? "hidden" : "visible"
+  })
+  const buffering = useMotionValue(false)
+  const time = useTourPlayback(targetTime, painted, chapterCovered, buffering, gestureTarget, splashPace)
+  const visibleTime = useTransform(() => {
+    const frame = painted.get()
+    const clock = time.get()
+    return chapterCovered.get() ? frame : clock
+  })
+  useTourInput(ref, lenis, visibleTime, gestureTarget)
+  const captionPosition = useTransform(() => visibleTime.get() < CHAPTERS[0].start
+    ? scrollY.get() : tourStart + tourOffset(visibleTime.get()))
+  const progress = useTransform(() => {
+    const seconds = time.get()
+    // While the turn is drawn from memory, park the video at the handoff to Home.
+    return ((turnCovered.get() || chapterCovered.get() ? CHAPTERS[0].start : seconds) - START) / (CLIP_END - START)
+  })
 
   // No shrink: once full screen it stays full screen and, when the pin releases, scrolls up
   // with the page. Scrolling back to the top reverses the grow, back down to the card.
   // Snapped once here, so the one-to-one zoom below is worked out from the very box it fills.
   const full = snapBox(fullBox(stage), size.d)
   const boxAt = (g: number): Box =>
-    g >= 1 ? full : snapBox(mixBox(cardBox(stage, "top"), fullBox(stage), ease(g)), size.d)
+    g >= 1 ? full : mixBox(cardBox(stage, "top"), full, ease(g))
 
   // The video's size at one video pixel per screen pixel, and the scale (relative to that) at
   // which it just covers a box.
@@ -310,7 +505,9 @@ function PinnedExpand({
     const scale = Math.max(cover(box) * zoom, cover(bled(box)))
     const width = native.width * scale
     const height = native.height * scale
-    return { x: snap((box.width - width) / 2, size.d), y: snap((box.height - height) / 2, size.d), width, height }
+    const x = (box.width - width) / 2
+    const y = (box.height - height) / 2
+    return { x: g >= 1 ? snap(x, size.d) : x, y: g >= 1 ? snap(y, size.d) : y, width, height }
   }
 
   const x = useTransform(() => boxAt(grow.get()).x)
@@ -320,27 +517,27 @@ function PinnedExpand({
   const radius = useTransform(() => 12 * size.r * (1 - grow.get())) // a card's corners, square full screen
   const frameX = useTransform(() => frameAt(grow.get()).x)
   const frameY = useTransform(() => frameAt(grow.get()).y)
-  const frameWidth = useTransform(() => frameAt(grow.get()).width)
-  const frameHeight = useTransform(() => frameAt(grow.get()).height)
+  const frameScale = useTransform(() => frameAt(grow.get()).width / native.width)
 
   // The phone's top within the card on load, and the pull-up that puts it PEEK px above the
   // bottom of the first screen (the copy above fills that screen exactly).
   const first = frameAt(0)
   const pullUp = -(first.y + PHONE_TOP * first.height + PEEK)
+  const stageLift = useTransform(() => {
+    const desiredTop = Math.max(0, pinDistance + copyHeight + pullUp - scrollY.get()) * (1 - ease(grow.get()))
+    return desiredTop - Math.max(0, pinDistance - nativeScroll.get())
+  })
 
-  // On a short screen (a laptop with the bookmarks bar showing) the phone rises faster than the
-  // headline scrolls away and would run into it: the headline is pushed up ahead of the phone's
-  // top edge instead, fading as it goes. On taller screens the headline is gone first and this
-  // stays 0.
+  // Move the headline ahead of the rising phone and clear it by the time Home starts.
   const push = useTransform(() => {
     if (!layout?.copyBottom) return 0
     const y = scrollY.get()
-    if (y >= tourStart) return 0
     const g = grow.get()
-    const stageTop = Math.max(top, layout.pageTop - y)
+    const stageTop = Math.max(top, layout.pageTop - nativeScroll.get()) + stageLift.get()
     const frame = frameAt(g)
     const phoneTop = stageTop + boxAt(g).y + frame.y + phoneTopAt(time.get()) * frame.height
-    return Math.max(0, layout.copyBottom - y + COPY_GAP - phoneTop)
+    const clearHeadline = Math.max(0, layout.copyBottom - y - top) * ease(g)
+    return Math.max(clearHeadline, layout.copyBottom - y + COPY_GAP - phoneTop) + y - nativeScroll.get()
   })
   useMotionValueEvent(push, "change", (p) => {
     const copy = document.querySelector<HTMLElement>("[data-hero-copy]")
@@ -354,23 +551,28 @@ function PinnedExpand({
     // Pinned for the tour; the grow happens while the card rises to the navbar.
     <div
       ref={ref}
+      data-scroll-scrub-hero={FIRST_HOME_FRAME_DISTANCE}
       className="relative"
-      style={{ height: h + (tourStart - growDistance) + tourLength, marginTop: pullUp }}
+      style={{ height: h + (tourStart - pinDistance) + tourLength, marginTop: -copyHeight }}
     >
-      <div className="pointer-events-none sticky overflow-hidden" style={{ top, height: h }}>
+      <motion.div className="pointer-events-none sticky overflow-hidden" style={{ top, height: h, y: stageLift }}>
         <motion.div
           className="pointer-events-auto absolute top-0 left-0 overflow-hidden"
           style={{ x, y, width, height, borderRadius: radius }}
         >
           <motion.div
-            className="absolute top-0 left-0"
-            style={{ x: frameX, y: frameY, width: frameWidth, height: frameHeight }}
+            className="absolute top-0 left-0 origin-top-left"
+            style={{ x: frameX, y: frameY, scale: frameScale, width: native.width, height: native.height }}
           >
-            {video({ progress })}
+            <motion.div className="absolute inset-0" style={{ visibility: videoVisibility }}>
+              {video({ progress })}
+            </motion.div>
+            <PhoneTurn time={time} covered={turnCovered} waiting={turnWaiting} gestureTarget={gestureTarget} preview={preview} />
+            <ChapterFrames time={time} target={targetTime} covered={chapterCovered} presented={painted} buffering={buffering} splashPace={splashPace} gestureTarget={gestureTarget} preview={preview} />
           </motion.div>
         </motion.div>
-        <ChapterCaptions first={tourStart} scrollY={scrollY} />
-      </div>
+        <ChapterCaptions first={tourStart} scrollY={captionPosition} />
+      </motion.div>
     </div>
   )
 }

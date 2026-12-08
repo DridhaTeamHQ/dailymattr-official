@@ -7,7 +7,7 @@ import type { VideoAsset } from "@/lib/videos"
 
 type ScrubVideoProps = Omit<
   ComponentProps<"video">,
-  "src" | "poster" | "preload" | "autoPlay" | "muted" | "loop" | "ref" | "children"
+  "src" | "poster" | "autoPlay" | "muted" | "loop" | "ref" | "children"
 > & {
   video: VideoAsset
   /** 0 → first frame, 1 → last frame. Leave unset to hold the first frame (reduced motion). */
@@ -53,6 +53,7 @@ export function ScrubVideo({
   start = 0,
   end,
   onLoadedMetadata,
+  preload = progress ? "auto" : "metadata",
   ...props
 }: ScrubVideoProps) {
   const ref = useRef<HTMLVideoElement>(null)
@@ -176,7 +177,7 @@ export function ScrubVideo({
       playsInline
       // Without progress (reduced motion, or the server render the scrubbed video replaces),
       // only the first frame is ever shown, and the poster is that frame: don't fetch the clip.
-      preload={progress ? "auto" : "metadata"}
+      preload={preload}
       disablePictureInPicture
       {...props}
       onSeeked={(e) => {

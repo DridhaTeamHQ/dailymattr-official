@@ -28,36 +28,17 @@
 import { execFileSync } from "node:child_process"
 import { existsSync, mkdirSync, statSync } from "node:fs"
 import path from "node:path"
+import { SCREEN_CROP, SCREEN_DIR, SCRUB_COLUMNS, SCRUB_FRAMES, SCRUB_IMAGE, TURN_PREVIEWS } from "../lib/hero-tour.mjs"
 
 // Per-video settings. crf = quality (lower is sharper and bigger): h264 ~23-28, vp9 ~32-42.
 // Tune each clip so its .webm comes out smaller than its .mp4 (the script warns if not),
 // since browsers that support WebM pick it first. When VP9 gains nothing for a clip, set
 // webm: false here and pass { webm: false } to its localVideo() in lib/videos.ts.
 const VIDEOS = [
-  // Home hero, scrubbed by scroll rather than played. scrub: a keyframe every 4 frames so
-  // seeking to any scroll position is instant; VP9 seeks slower, so mp4 only. The master is a
-  // lossless QuickTime Animation (RGB) export on pure white (#ffffff, the page's --background,
-  // alpha fully opaque), so the hand sits straight on the page with no box around it. Kept at
-  // full quality on purpose: native 1920x1080, every one of its 60 fps frames (real 60 fps
-  // motion, not padded 24), near-lossless CRF. Its first frame is a stray all-black frame, which
-  // would show as a black box at the top of the page and as the poster: start: 1 drops it.
-  // av1Crf: the H.264 file is 4:2:0 (colour stored at half resolution, all that hardware H.264
-  // decoders take), which smears the phone screen's coloured text: its screen area only matches
-  // the master to ~34 dB, however low the CRF. The 4:4:4 AV1 keeps full-resolution colour and
-  // reaches ~42 dB there, the most Chrome's own pipeline gives, at about the same file size.
-  // Desktop scrubs that one where the browser can decode it; Safari uses the mp4.
-  // mobileCrf adds <name>.mobile.mp4 for phones and tablets (localVideo's mobile option): the
-  // near-lossless mp4 is ~27 MB, far too much to fetch over mobile data before the hero can
-  // show, and phones download the whole file up front (see ScrubVideo's `whole`). Same size,
-  // ordinary web quality, and mobileFps: 30 with a keyframe every 4 frames. A phone's seeks are
-  // its bottleneck (iOS Safari above all), so half the frames, each at most 3 frames from a
-  // keyframe, keep the scrub up with the finger at the same ~7 MB as a 60 fps cut.
+  // The scroll-scrubbed hero uses lossless RGB at the master's native resolution and frame rate.
   {
-    // v3 (phone tour, 51.7 s): a lossless QuickTime Animation with a transparent background, flattened
-    // onto the page's white. Its first frames are empty (the hand rises in from 0.4 s), so no
-    // start trim is needed.
-    name: "home-hero", input: "dailymattr phone tour v3 - MAIN.mov", h264Crf: 12, webm: false, scrub: true,
-    background: "#ffffff", posterAt: 0.517, posterQuality: 95, av1Crf: 10, mobileCrf: 22, mobileFps: 30,
+    name: "home-hero", input: "dailymattr phone tour v6  mini.mov", losslessRgb: true,
+    background: "#ffffff", posterAt: 31 / 60,
   },
   // Low-detail footage: H.264 already lands at ~0.7 MB and VP9 could not beat it.
   { name: "day-by-day", input: "Day_by_day_video.mp4", h264Crf: 26, webm: false },
@@ -118,7 +99,7 @@ const outputs = (outDir, name) => ({
 
 const ffmpeg = (args) => execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: "inherit" })
 
-for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp9Crf = 36, webm = true, audio = false, posterAt = 0, scrub = false, length, fps, background, choke = 0, skipFrames = [], start = 0, rgb = false, posterQuality = 70, av1Crf, mobileCrf, mobileFps } of VIDEOS) {
+for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp9Crf = 36, webm = true, audio = false, posterAt = 0, scrub = false, length, fps, background, choke = 0, skipFrames = [], start = 0, rgb = false, posterQuality = 70, av1Crf, mobileCrf, mobileFps, losslessRgb = false } of VIDEOS) {
   if (only && !only.includes(name)) continue
   const source = path.join(srcDir, input)
   if (!existsSync(source)) {
@@ -158,6 +139,102 @@ for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp
   const stale = (file) => force || !existsSync(file) || statSync(file).mtimeMs < statSync(source).mtimeMs
 
   console.log(`\n${name}  (${input}, ${kb(source)})`)
+
+  if (losslessRgb) {
+    const lossless = path.join(outDir, `${name}.lossless.webm`)
+    if (stale(lossless)) {
+      ffmpeg([
+        "-i", source, "-map", "0:v:0", "-vf", [...flatten, "format=gbrp"].join(","),
+        "-c:v", "libvpx-vp9", "-lossless", "1", "-b:v", "0", "-deadline", "good",
+        "-cpu-used", "4", "-row-mt", "1", "-pix_fmt", "gbrp", "-colorspace", "rgb",
+        "-color_range", "pc", "-g", "4", "-keyint_min", "4", lossless,
+      ])
+    }
+    if (stale(out.poster)) {
+      ffmpeg([
+        "-ss", String(posterAt), "-i", source, "-frames:v", "1", "-vf", [...flatten, "format=rgb24"].join(","),
+        "-c:v", "libwebp", "-lossless", "1", out.poster,
+      ])
+    }
+    if (name === "home-hero") {
+      const previews = path.join(publicDir, SCRUB_IMAGE.slice(1))
+      if (stale(previews) || statSync(previews).mtimeMs < statSync(path.join(root, "lib/hero-tour.mjs")).mtimeMs) {
+        const select = SCRUB_FRAMES.map(frame => `eq(n,${frame})`).join("+")
+        const crop = `crop=640:928:'if(lt(n,${TURN_PREVIEWS.length}),676,700)':152`
+        ffmpeg([
+          "-i", lossless, "-vf", `select='${select}',${crop},format=rgb24,tile=${SCRUB_COLUMNS}x${Math.ceil(SCRUB_FRAMES.length / SCRUB_COLUMNS)}`,
+          "-frames:v", "1", "-c:v", "libwebp", "-lossless", "1", previews,
+        ])
+      }
+      // Frames 31–120 cover the turn. Only this rectangle differs from the white background.
+      // Six native-resolution frames per sheet keep forward and reverse lookup inexpensive.
+      const turnDir = path.join(outDir, "home-hero-turn")
+      mkdirSync(turnDir, { recursive: true })
+      if (Array.from({ length: 15 }, (_, i) => path.join(turnDir, `${i}.webp`)).some(stale)) {
+        ffmpeg([
+          "-i", lossless, "-map", "0:v:0", "-vf",
+          "trim=start_frame=31:end_frame=121,crop=640:928:676:152,format=rgb24,tile=3x2",
+          "-frames:v", "15", "-c:v", "libwebp", "-lossless", "1", "-start_number", "0",
+          "-f", "image2", path.join(turnDir, "%d.webp"),
+        ])
+      }
+      // Independently decodable quarter-second groups for direct frame selection throughout
+      // the tour. Keep all 60 RGB frames per second and omit only the surrounding white.
+      const chapterDir = path.join(outDir, "home-hero-chapters")
+      mkdirSync(chapterDir, { recursive: true })
+      // Ordinary HTTP on a phone cannot use WebCodecs. These strips contain the
+      // same RGB pixels and allow random access in either direction there too.
+      const stripDir = path.join(outDir, "home-hero-frames")
+      mkdirSync(stripDir, { recursive: true })
+      const stripCount = Math.ceil((2353 - 121) / 6)
+      // Keep one full Home frame for the hand and phone. All six screen
+      // cells retain their source pixels, frame numbers and presentation rate.
+      const screenDir = path.join(publicDir, SCREEN_DIR.slice(1))
+      mkdirSync(screenDir, { recursive: true })
+      const plate = path.join(screenDir, "plate.webp")
+      if (stale(plate)) {
+        ffmpeg(["-ss", "4", "-i", lossless, "-frames:v", "1", "-vf", "crop=640:928:700:152,format=rgb24",
+          "-c:v", "libwebp", "-lossless", "1", plate])
+      }
+      // Group 19 ends at Home (frame 240). Earlier groups include a moving
+      // hand outside the screen, so the player uses the full strips there.
+      const firstScreenStrip = 20
+      const screenCount = stripCount - firstScreenStrip
+      const cropEdited = statSync(path.join(root, "lib/hero-tour.mjs")).mtimeMs
+      const screenStrips = Array.from({ length: screenCount }, (_, i) => path.join(screenDir, `${firstScreenStrip + i}.webp`))
+      if (screenStrips.some(file => stale(file) || statSync(file).mtimeMs < cropEdited)) {
+        const { x, y, width, height } = SCREEN_CROP
+        ffmpeg([
+          "-i", lossless, "-map", "0:v:0", "-vf",
+          `trim=start_frame=${121 + firstScreenStrip * 6}:end_frame=2353,crop=${width}:${height}:${700 + x}:${152 + y},format=rgb24,tile=3x2`,
+          "-frames:v", String(screenCount), "-c:v", "libwebp", "-lossless", "1", "-compression_level", "1",
+          "-start_number", String(firstScreenStrip), "-f", "image2", path.join(screenDir, "%d.webp"),
+        ])
+      }
+      if (Array.from({ length: stripCount }, (_, i) => path.join(stripDir, `${i}.webp`)).some(stale)) {
+        ffmpeg([
+          "-i", lossless, "-map", "0:v:0", "-vf",
+          "trim=start_frame=121,crop=640:928:700:152,format=rgb24,tile=3x2",
+          "-frames:v", String(stripCount), "-c:v", "libwebp", "-lossless", "1", "-compression_level", "1",
+          "-start_number", "0", "-f", "image2", path.join(stripDir, "%d.webp"),
+        ])
+      }
+      const groupSize = 15
+      const groupCount = Math.ceil((2353 - 121) / groupSize)
+      if (Array.from({ length: groupCount }, (_, i) => path.join(chapterDir, `${i}.ivf`)).some(stale)) {
+        ffmpeg([
+          "-i", lossless, "-map", "0:v:0", "-vf", "trim=start_frame=121,setpts=PTS-STARTPTS,crop=640:928:700:152",
+          "-c:v", "libvpx-vp9", "-lossless", "1", "-pix_fmt", "gbrp", "-colorspace", "rgb", "-color_range", "pc",
+          "-b:v", "0", "-cpu-used", "4", "-row-mt", "1", "-auto-alt-ref", "0",
+          "-g", String(groupSize), "-keyint_min", String(groupSize),
+          "-f", "segment", "-segment_time", "0.25", "-segment_format", "ivf", "-reset_timestamps", "1",
+          path.join(chapterDir, "%d.ivf"),
+        ])
+      }
+    }
+    console.log(`  webm    ${kb(lossless)}\n  poster  ${kb(out.poster)}`)
+    continue
+  }
 
   if (stale(out.mp4)) {
     ffmpeg([
