@@ -17,9 +17,9 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { requireAdmin } from "@/lib/dal"
 import type { User, UserStatus } from "@/lib/generated/prisma/client"
-import { listUsers } from "@/lib/users"
+import { isListedAdmin, listUsers } from "@/lib/users"
 
-import { UserActions } from "./user-actions"
+import { RoleMenu, UserActions } from "./user-actions"
 
 export const metadata: Metadata = { title: "Users" }
 
@@ -48,7 +48,7 @@ export default function UsersPage() {
 }
 
 async function UsersTabs() {
-  await requireAdmin()
+  const viewer = await requireAdmin()
   const all = await listUsers()
   const byStatus = (status: UserStatus) => all.filter((user) => user.status === status)
 
@@ -69,14 +69,24 @@ async function UsersTabs() {
       </TabsList>
       {tabs.map((tab) => (
         <TabsContent key={tab.status} value={tab.status}>
-          <UsersTable users={byStatus(tab.status)} status={tab.status} empty={tab.empty} />
+          <UsersTable users={byStatus(tab.status)} status={tab.status} empty={tab.empty} viewerId={viewer.id} />
         </TabsContent>
       ))}
     </Tabs>
   )
 }
 
-function UsersTable({ users, status, empty }: { users: User[]; status: UserStatus; empty: string }) {
+function UsersTable({
+  users,
+  status,
+  empty,
+  viewerId,
+}: {
+  users: User[]
+  status: UserStatus
+  empty: string
+  viewerId: string
+}) {
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
       <Table>
@@ -99,40 +109,50 @@ function UsersTable({ users, status, empty }: { users: User[]; status: UserStatu
               </TableCell>
             </TableRow>
           ) : (
-            users.map((user) => (
-              <TableRow key={user.id}>
-                <TableCell className="pl-4">
-                  <div className="flex items-center gap-3">
-                    <UserAvatar name={user.name} email={user.email} image={user.image} />
-                    <div className="max-w-48 min-w-0 sm:max-w-64">
-                      <p className="truncate font-medium" title={user.name ?? undefined}>
-                        {user.name ?? user.email}
-                      </p>
-                      <p className="truncate text-muted-foreground">{user.email}</p>
+            users.map((user) => {
+              // On AUTH_ADMIN_EMAILS: always an admin with access, so nothing to change here.
+              const listed = isListedAdmin(user.email)
+              const self = user.id === viewerId
+              const label = user.name ?? user.email
+              return (
+                <TableRow key={user.id}>
+                  <TableCell className="pl-4">
+                    <div className="flex items-center gap-3">
+                      <UserAvatar name={user.name} email={user.email} image={user.image} />
+                      <div className="max-w-48 min-w-0 sm:max-w-64">
+                        <p className="truncate font-medium" title={user.name ?? undefined}>
+                          {user.name ?? user.email}
+                        </p>
+                        <p className="truncate text-muted-foreground">{user.email}</p>
+                      </div>
                     </div>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <Badge variant={user.role === "admin" ? "info" : "outline"}>
-                    {user.role === "admin" ? "Admin" : "Member"}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  <ReviewCell user={user} status={status} />
-                </TableCell>
-                <TableCell className="hidden text-muted-foreground lg:table-cell">
-                  {user.lastLoginAt ? formatDate(user.lastLoginAt) : "-"}
-                </TableCell>
-                <TableCell className="pr-4 text-right">
-                  {user.role === "admin" ? (
-                    // Admins come from AUTH_ADMIN_EMAILS, so their access can't be changed here.
-                    <span className="text-xs text-muted-foreground">Always allowed</span>
-                  ) : (
-                    <UserActions userId={user.id} label={user.name ?? user.email} status={user.status} />
-                  )}
-                </TableCell>
-              </TableRow>
-            ))
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={user.role === "admin" ? "info" : "outline"}>
+                      {user.role === "admin" ? "Admin" : "Member"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    <ReviewCell user={user} status={status} />
+                  </TableCell>
+                  <TableCell className="hidden text-muted-foreground lg:table-cell">
+                    {user.lastLoginAt ? formatDate(user.lastLoginAt) : "-"}
+                  </TableCell>
+                  <TableCell className="pr-4 text-right">
+                    {listed ? (
+                      <span className="text-xs text-muted-foreground">Always allowed</span>
+                    ) : self ? (
+                      <span className="text-xs text-muted-foreground">You</span>
+                    ) : (
+                      <div className="flex items-center justify-end gap-1">
+                        <UserActions userId={user.id} label={label} status={user.status} />
+                        {status === "approved" && <RoleMenu userId={user.id} label={label} role={user.role} />}
+                      </div>
+                    )}
+                  </TableCell>
+                </TableRow>
+              )
+            })
           )}
         </TableBody>
       </Table>

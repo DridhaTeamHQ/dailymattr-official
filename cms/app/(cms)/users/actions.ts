@@ -3,8 +3,8 @@
 import { refresh } from "next/cache"
 
 import { requireAdmin } from "@/lib/dal"
-import type { UserStatus } from "@/lib/generated/prisma/client"
-import { setUserStatus } from "@/lib/users"
+import type { UserRole, UserStatus } from "@/lib/generated/prisma/client"
+import { setUserRole, setUserStatus } from "@/lib/users"
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -13,8 +13,22 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 async function review(userId: string, status: UserStatus) {
   const admin = await requireAdmin()
   if (!UUID.test(userId)) throw new Error("Invalid user id")
+  // Admins can't lock themselves out.
+  if (userId === admin.id) throw new Error("You can't change your own access")
   await setUserStatus(userId, status, admin.email)
   refresh()
+}
+
+/** Makes an approved user an admin or a member. Not for yourself or AUTH_ADMIN_EMAILS accounts. */
+export async function changeUserRole(userId: string, role: UserRole): Promise<{ ok: boolean; error?: string }> {
+  const admin = await requireAdmin()
+  if (!UUID.test(userId)) return { ok: false, error: "Invalid user id" }
+  if (role !== "admin" && role !== "member") return { ok: false, error: "Unknown role" }
+  if (userId === admin.id) return { ok: false, error: "You can't change your own role." }
+  const changed = await setUserRole(userId, role, admin)
+  if (!changed) return { ok: false, error: "This user's role can't be changed." }
+  refresh()
+  return { ok: true }
 }
 
 /** Lets the user sign in (from pending or rejected). */
