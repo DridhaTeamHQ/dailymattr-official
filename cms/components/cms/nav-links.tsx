@@ -56,9 +56,14 @@ export function NavLinks() {
 export function MobileNav() {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const [shownPath, setShownPath] = useState(pathname)
 
-  // Close whenever the page changes.
-  useEffect(() => setOpen(false), [pathname])
+  // Close whenever the page changes. Set during render, React's pattern for state that
+  // follows a prop.
+  if (pathname !== shownPath) {
+    setShownPath(pathname)
+    setOpen(false)
+  }
 
   useEffect(() => {
     if (!open) return
