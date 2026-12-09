@@ -1,7 +1,9 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { Menu, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -14,14 +16,21 @@ const links = [
   { href: "/trax", label: "Trax" },
 ]
 
-/** Page links as pills, like the website's news section pills: the current page in blue. */
+function isActive(href: string, pathname: string) {
+  return href === "/" ? pathname === "/" : pathname.startsWith(href)
+}
+
+/**
+ * Page links as pills, like the website's news section pills: the current page in blue.
+ * Shown from laptop width (1024px) up; phones and tablets get `MobileNav` instead.
+ */
 export function NavLinks() {
   const pathname = usePathname()
 
   return (
-    <nav className="-my-2 flex min-w-0 items-center gap-1 overflow-x-auto py-2">
+    <nav className="-my-2 hidden min-w-0 items-center gap-1 overflow-x-auto py-2 lg:flex">
       {links.map((link) => {
-        const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href)
+        const active = isActive(link.href, pathname)
         return (
           <Link
             key={link.href}
@@ -37,5 +46,71 @@ export function NavLinks() {
         )
       })}
     </nav>
+  )
+}
+
+/**
+ * Phones: a round menu button (matching the theme toggle) that drops the page links down
+ * under the header as full-width pills. Closes on navigation, Escape or a tap outside.
+ */
+export function MobileNav() {
+  const pathname = usePathname()
+  const [open, setOpen] = useState(false)
+
+  // Close whenever the page changes.
+  useEffect(() => setOpen(false), [pathname])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false)
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [open])
+
+  return (
+    <div className="lg:hidden">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls="cms-mobile-nav"
+        aria-label={open ? "Close menu" : "Open menu"}
+        className="flex size-9 shrink-0 items-center justify-center rounded-full border bg-card text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        {open ? <X className="size-4" aria-hidden /> : <Menu className="size-4" aria-hidden />}
+      </button>
+
+      {open && (
+        <>
+          {/* Tap outside to close; starts under the header so the header stays usable. */}
+          <div className="fixed inset-x-0 top-0 bottom-0 -z-10 bg-black/10" aria-hidden onClick={() => setOpen(false)} />
+          <nav
+            id="cms-mobile-nav"
+            className="absolute inset-x-0 top-full border-b bg-card px-4 py-3 shadow-lg"
+          >
+            <ul className="flex flex-col gap-1">
+              {links.map((link) => {
+                const active = isActive(link.href, pathname)
+                return (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      onClick={() => setOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex h-11 items-center rounded-full px-4 text-base font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                        active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      )}
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+        </>
+      )}
+    </div>
   )
 }
