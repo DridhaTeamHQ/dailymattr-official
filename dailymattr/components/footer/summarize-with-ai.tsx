@@ -3,29 +3,23 @@
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 
-const PROMPT = (page: string) => `Tell me about "${page}" — what is dailymattr and what does this page cover?`
+const PROMPT = (page: string) => `Tell me about ${page} — what is dailymattr and what does this page cover?`
 
 const AI_TOOLS = [
-  {
-    name: "ChatGPT",
-    url: (page: string) => `https://chatgpt.com/?q=${encodeURIComponent(PROMPT(page))}`,
-    icon: ChatGPTIcon,
-  },
-  {
-    name: "Claude",
-    url: (page: string) => `https://claude.ai/new?q=${encodeURIComponent(PROMPT(page))}`,
-    icon: ClaudeIcon,
-  },
+  { name: "ChatGPT", url: (p: string) => `https://chatgpt.com/?q=${encodeURIComponent(p)}`, icon: ChatGPTIcon },
+  { name: "Claude", url: (p: string) => `https://claude.ai/new?q=${encodeURIComponent(p)}`, icon: ClaudeIcon },
+  // gemini.google.com ignores every prompt parameter; Google's AI Mode (udm=50) runs on Gemini and does take one.
   {
     name: "Gemini",
-    url: (page: string) => `https://gemini.google.com/app?q=${encodeURIComponent(PROMPT(page))}`,
+    url: (p: string) => `https://www.google.com/search?udm=50&q=${encodeURIComponent(p)}`,
     icon: GeminiIcon,
   },
   {
     name: "Perplexity",
-    url: (page: string) => `https://www.perplexity.ai/search?q=${encodeURIComponent(PROMPT(page))}`,
+    url: (p: string) => `https://www.perplexity.ai/search?q=${encodeURIComponent(p)}`,
     icon: PerplexityIcon,
   },
+  { name: "Grok", url: (p: string) => `https://grok.com/?q=${encodeURIComponent(p)}`, icon: GrokIcon },
 ] as const
 
 const SITE = "https://dailymattr.com"
@@ -33,10 +27,11 @@ const SITE = "https://dailymattr.com"
 /** `spread`: the icons fill the row like the social icons above them, the label hanging off to their left. */
 export function SummarizeWithAI({ spread, className }: { spread?: boolean; className?: string }) {
   const pathname = usePathname()
-  const pageUrl = `${SITE}${pathname}`
+  const path = pathname.replace(/\/index(\.html)?$/, "/") || "/"
+  const prompt = PROMPT(`${SITE}${path}`)
 
   return (
-    <div className={cn("flex items-center", spread ? "relative" : "gap-4", className)}>
+    <div className={cn("flex items-center", spread ? "relative" : "flex-wrap gap-x-4 gap-y-3", className)}>
       <p
         className={cn(
           "text-base leading-6 tracking-[-0.01rem] whitespace-nowrap text-[#696969] [.theme-nia_&]:text-white/55",
@@ -49,7 +44,7 @@ export function SummarizeWithAI({ spread, className }: { spread?: boolean; class
         {AI_TOOLS.map((tool) => (
           <a
             key={tool.name}
-            href={tool.url(pageUrl)}
+            href={tool.url(prompt)}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Ask ${tool.name} about dailymattr`}
@@ -95,6 +90,15 @@ function PerplexityIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="78 78 355 355" fill="currentColor" fillRule="evenodd" clipRule="evenodd" aria-hidden className={className}>
       <path d="M348.851 128.063l-68.946 58.302h68.946v-58.302zm-83.908 48.709l100.931-85.349v94.942h32.244v143.421h-38.731v90.004l-94.442-86.662v83.946h-17.023v-83.906l-96.596 86.246v-89.628h-37.445V186.365h38.732V90.768l95.309 84.958v-83.16h17.023l-.002 84.206zm-29.209 26.616c-34.955.02-69.893 0-104.83 0v109.375h20.415v-27.121l84.415-82.254zm41.445 0l82.208 82.324v27.051h21.708V203.388c-34.617 0-69.274.02-103.916 0zm-42.874-17.023l-64.669-57.646v57.646h64.669zm13.617 124.076v-95.2l-79.573 77.516v88.731l79.573-71.047zm17.252-95.022v94.863l77.19 70.83c0-29.485-.012-58.943-.012-88.425l-77.178-77.268z" />
+    </svg>
+  )
+}
+
+/** xAI / Grok — official slash-and-arc mark, cropped to a square around the mark. */
+function GrokIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="53 52 406 406" fill="currentColor" aria-hidden className={className}>
+      <path d="M213.235 306.019l178.976-180.002v.169l51.695-51.763c-.924 1.32-1.86 2.605-2.785 3.89-39.281 54.164-58.46 80.649-43.07 146.922l-.09-.101c10.61 45.11-.744 95.137-37.398 131.836-46.216 46.306-120.167 56.611-181.063 14.928l42.462-19.675c38.863 15.278 81.392 8.57 111.947-22.03 30.566-30.6 37.432-75.159 22.065-112.252-2.92-7.025-11.67-8.795-17.792-4.263l-124.947 92.341zm-25.786 22.437l-.033.034L68.094 435.217c7.565-10.429 16.957-20.294 26.327-30.149 26.428-27.803 52.653-55.359 36.654-94.302-21.422-52.112-8.952-113.177 30.724-152.898 41.243-41.254 101.98-51.661 152.706-30.758 11.23 4.172 21.016 10.114 28.638 15.639l-42.359 19.584c-39.44-16.563-84.629-5.299-112.207 22.313-37.298 37.308-44.84 102.003-1.128 143.81z" />
     </svg>
   )
 }
