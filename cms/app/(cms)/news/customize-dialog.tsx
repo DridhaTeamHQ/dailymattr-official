@@ -11,6 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { NewsItem } from "@/lib/news/data"
 import { emptyStorySeo, toStorySeoForm } from "@/lib/news/seo-fields"
 import { cn } from "@/lib/utils"
@@ -42,6 +43,7 @@ export function CustomizeDialog({
   const [seo, setSeo] = useState(initialSeo)
   const [image, setImage] = useState(item?.seo.image ?? "")
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [tab, setTab] = useState<"story" | "seo">("story")
   const [saving, startSaving] = useTransition()
   const [savingImage, startSavingImage] = useTransition()
 
@@ -59,13 +61,17 @@ export function CustomizeDialog({
       setInitialSeo(form)
       setSeo(form)
     }
-    if (other) setErrors({})
+    if (other) {
+      setErrors({})
+      setTab("story")
+    }
   }
 
   const story = item ?? shown
   const visibilityChanged = story ? show !== story.show : false
   const seoChanged = JSON.stringify(seo) !== JSON.stringify(initialSeo)
   const changed = visibilityChanged || seoChanged
+  const seoHasErrors = Object.values(errors).some(Boolean)
 
   function save() {
     if (!story) return
@@ -74,7 +80,10 @@ export function CustomizeDialog({
       if (seoChanged) {
         const result = await saveStorySeoForm(ref, seo)
         setErrors(result.ok ? {} : (result.fieldErrors ?? {}))
-        if (!result.ok) return showSaveToast(result)
+        if (!result.ok) {
+          setTab("seo")
+          return showSaveToast(result)
+        }
         setInitialSeo(seo)
         if (!visibilityChanged) showSaveToast(result, "Story SEO saved")
       }
@@ -135,95 +144,120 @@ export function CustomizeDialog({
                     {story.section && <span className="font-semibold text-primary">{story.section.label}</span>}
                   </p>
                 </div>
-
-                <dl className="grid gap-3 rounded-2xl bg-background p-4 ring-1 ring-border sm:grid-cols-2 md:grid-cols-1">
-                  {story.source && (
-                    <Detail icon={Link2} label="Source">
-                      <a href={story.source.url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
-                        {story.source.label}
-                      </a>
-                    </Detail>
-                  )}
-                  {story.author && (
-                    <Detail icon={PenLine} label="Made in Pix by">
-                      {story.author}
-                    </Detail>
-                  )}
-                  {story.approvedBy && (
-                    <Detail icon={ShieldCheck} label="Approved by">
-                      {story.approvedBy}
-                    </Detail>
-                  )}
-                  <Detail icon={History} label="Website setting">
-                    {story.changed ? (
-                      <span>
-                        <Badge variant={story.show ? "success" : "warning"} className="mr-1.5">
-                          {story.show ? "Shown" : "Hidden"}
-                        </Badge>
-                        {story.changed.by ? `${story.changed.by}, ` : ""}
-                        {story.changed.at}
-                      </span>
-                    ) : (
-                      "Default (shown)"
-                    )}
-                  </Detail>
-                </dl>
               </div>
             </div>
 
             {/* Settings */}
-            <div className="flex min-w-0 flex-col gap-5 p-6">
-              <div className="pr-8">
-                <DialogTitle className="text-lg font-semibold tracking-tight">Customize story</DialogTitle>
-                <DialogDescription className="mt-1">
-                  Pix #{story.pixId} · Published {story.day}, {story.time}
-                </DialogDescription>
+            <Tabs
+              value={tab}
+              onValueChange={(value) => setTab(value as "story" | "seo")}
+              className="flex min-w-0 flex-col gap-5 p-6"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pr-8">
+                <div className="min-w-0">
+                  <DialogTitle className="text-lg font-semibold tracking-tight">Customize story</DialogTitle>
+                  <DialogDescription className="mt-1">
+                    Pix #{story.pixId} · Published {story.day}, {story.time}
+                  </DialogDescription>
+                </div>
+                <TabsList>
+                  <TabsTrigger value="story" className="px-3">
+                    Story
+                    {visibilityChanged && <TabDot />}
+                  </TabsTrigger>
+                  <TabsTrigger value="seo" className="px-3">
+                    SEO
+                    {seoHasErrors ? <TabDot className="bg-destructive" /> : seoChanged && <TabDot />}
+                  </TabsTrigger>
+                </TabsList>
               </div>
 
-              <label
-                className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-2xl p-4 ring-1 transition-colors",
-                  show ? "bg-success/8 ring-success/25" : "bg-warning/8 ring-warning/30"
-                )}
-              >
-                <IconChip icon={show ? Eye : EyeOff} tone={show ? "green" : "amber"} />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">Show in the website&apos;s news section</span>
-                  <span className="mt-0.5 block text-muted-foreground">
-                    {show
-                      ? `Visitors see it under Latest${story.section ? ` and ${story.section.label}` : ""}, and its story page is open.`
-                      : "It's left out of every news list, and its story page shows “not found”."}
+              <TabsContent value="story" keepMounted className="flex flex-col gap-5">
+                <label
+                  className={cn(
+                    "flex cursor-pointer items-start gap-3 rounded-2xl p-4 ring-1 transition-colors",
+                    show ? "bg-success/8 ring-success/25" : "bg-warning/8 ring-warning/30"
+                  )}
+                >
+                  <IconChip icon={show ? Eye : EyeOff} tone={show ? "green" : "amber"} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">Show in the website&apos;s news section</span>
+                    <span className="mt-0.5 block text-muted-foreground">
+                      {show
+                        ? `Visitors see it under Latest${story.section ? ` and ${story.section.label}` : ""}, and its story page is open.`
+                        : "It's left out of every news list, and its story page shows “not found”."}
+                    </span>
                   </span>
-                </span>
-                <Switch checked={show} onCheckedChange={setShow} aria-label="Show in the website's news section" className="mt-1" />
-              </label>
+                  <Switch checked={show} onCheckedChange={setShow} aria-label="Show in the website's news section" className="mt-1" />
+                </label>
 
-              {story.points.length > 0 && (
-                <section aria-labelledby="key-points">
-                  <h3 id="key-points" className="text-[0.6875rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-                    Key points
+                {story.points.length > 0 && (
+                  <section aria-labelledby="key-points">
+                    <h3 id="key-points" className="text-[0.6875rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                      Key points
+                    </h3>
+                    <ul className="mt-2 flex max-h-44 flex-col gap-2.5 overflow-y-auto pr-1">
+                      {story.points.map((point, i) => (
+                        <li key={i} className="flex gap-2.5 leading-relaxed">
+                          <span aria-hidden className="mt-[0.55em] size-1.5 shrink-0 rounded-full bg-brand-blue" />
+                          {point}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+
+                <section aria-labelledby="story-details">
+                  <h3 id="story-details" className="text-[0.6875rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                    Details
                   </h3>
-                  <ul className="mt-2 flex max-h-44 flex-col gap-2.5 overflow-y-auto pr-1">
-                    {story.points.map((point, i) => (
-                      <li key={i} className="flex gap-2.5 leading-relaxed">
-                        <span aria-hidden className="mt-[0.55em] size-1.5 shrink-0 rounded-full bg-brand-blue" />
-                        {point}
-                      </li>
-                    ))}
-                  </ul>
+                  <dl className="mt-2 grid gap-3 rounded-2xl bg-muted/60 p-4 ring-1 ring-border sm:grid-cols-2">
+                    {story.source && (
+                      <Detail icon={Link2} label="Source">
+                        <a href={story.source.url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
+                          {story.source.label}
+                        </a>
+                      </Detail>
+                    )}
+                    {story.author && (
+                      <Detail icon={PenLine} label="Made in Pix by">
+                        {story.author}
+                      </Detail>
+                    )}
+                    {story.approvedBy && (
+                      <Detail icon={ShieldCheck} label="Approved by">
+                        {story.approvedBy}
+                      </Detail>
+                    )}
+                    <Detail icon={History} label="Website setting">
+                      {story.changed ? (
+                        <span>
+                          <Badge variant={story.show ? "success" : "warning"} className="mr-1.5">
+                            {story.show ? "Shown" : "Hidden"}
+                          </Badge>
+                          {story.changed.by ? `${story.changed.by}, ` : ""}
+                          {story.changed.at}
+                        </span>
+                      ) : (
+                        "Default (shown)"
+                      )}
+                    </Detail>
+                  </dl>
                 </section>
-              )}
+              </TabsContent>
 
-              <StorySeoFields
-                story={story}
-                form={seo}
-                onChange={setSeo}
-                image={image}
-                onImageChange={changeImage}
-                errors={errors}
-                websiteUrl={websiteUrl}
-                uploads={uploads}
-              />
+              <TabsContent value="seo" keepMounted className="flex flex-col gap-5">
+                <StorySeoFields
+                  story={story}
+                  form={seo}
+                  onChange={setSeo}
+                  image={image}
+                  onImageChange={changeImage}
+                  errors={errors}
+                  websiteUrl={websiteUrl}
+                  uploads={uploads}
+                />
+              </TabsContent>
 
               <div className="mt-auto flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center">
                 {story.websiteHref && story.show && (
@@ -245,12 +279,17 @@ export function CustomizeDialog({
                   </Button>
                 </div>
               </div>
-            </div>
+            </Tabs>
           </div>
         )}
       </DialogContent>
     </Dialog>
   )
+}
+
+/** A small dot on a tab with unsaved changes (red: a field to fix). */
+function TabDot({ className }: { className?: string }) {
+  return <span aria-hidden className={cn("size-1.5 rounded-full bg-brand-blue", className)} />
 }
 
 function Detail({
