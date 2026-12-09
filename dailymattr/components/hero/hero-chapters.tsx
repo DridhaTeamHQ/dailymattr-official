@@ -20,12 +20,19 @@ export const CHAPTERS = [
   {
     label: "Nia",
     start: 14.4,
-    left: "Dive in with AI. Meet NIA.",
+    left: "Meet NIA. Dive in with AI.",
     mark: "Meet NIA.",
     nia: true,
     right: "Bring context to the conversation.",
   },
-  { label: "Qix", start: 20.4, left: "No wait. Just watch.", mark: "watch.", right: "Short explainers and episodes." },
+  {
+    label: "Qix",
+    start: 20.4,
+    left: "No wait. Just watch.",
+    mark: "watch.",
+    twoLine: true,
+    right: "Short explainers and episodes.",
+  },
   {
     label: "Trax",
     start: 33.5,
@@ -173,6 +180,7 @@ function ChapterCaption({
   const chapter: (typeof CHAPTERS)[number] = CHAPTERS[index]
   const { right } = chapter
   const isNia = "nia" in chapter && chapter.nia
+  const isTwoLine = "twoLine" in chapter && chapter.twoLine
   // The chapter's stretch of the page's scroll.
   const from = first + tourOffset(CHAPTERS[index].start)
   const length = first + tourOffset(chapterEnd(index)) - from
@@ -190,14 +198,12 @@ function ChapterCaption({
   const leftY = useTransform(() => offset(phase(0)))
   const rightOpacity = useTransform(() => visibility(phase(1)))
   const rightY = useTransform(() => offset(phase(1)))
-  // NIA star: pops in after the text is fully visible, using the last 60% of the enter window.
+  // NIA star: pops in with the text, using the last 40% of the enter window.
   // Goes from scale 0 → 1.5 (overshoot) → 1 as the star phase goes 0 → 0.6 → 1.
   const starScale = useTransform(() => {
     if (!isNia) return 1
     const p = phase(0)
-    // Star starts at 60% of the text enter and fills the rest.
     const t = clamp((p.in - 0.6) / 0.4, 0, 1)
-    // Cubic overshoot: peaks at ~1.5 around t=0.6, settles to 1.
     if (t <= 0) return 0
     if (t >= 1) return 1
     const overshoot = t < 0.55 ? t * (1.5 / 0.55) : 1.5 - (t - 0.55) * (0.5 / 0.45)
@@ -207,12 +213,11 @@ function ChapterCaption({
     if (!isNia) return 0
     const p = phase(0)
     const t = clamp((p.in - 0.6) / 0.4, 0, 1)
-    // Glow peaks at t=0.5, then dims to a soft ambient.
     const glow = t < 0.5 ? t * 2 : 1 - (t - 0.5) * 1.2
     return Math.max(0, glow) * (1 - p.out)
   })
   const left = (
-    <Marked text={chapter.left} mark={chapter.mark} nia={isNia} starScale={starScale} starGlow={starGlow} />
+    <Marked text={chapter.left} mark={chapter.mark} nia={isNia} twoLine={isTwoLine} starScale={starScale} starGlow={starGlow} />
   )
   if (side) {
     return (
@@ -309,38 +314,51 @@ function Marked({
   text,
   mark,
   nia,
+  twoLine,
   starScale,
   starGlow,
 }: {
   text: string
   mark: string
   nia: boolean
+  twoLine?: boolean
   starScale?: MotionValue<number>
   starGlow?: MotionValue<number>
 }) {
-  // Star glow as a CSS filter: driven by scroll, peaks bright then settles.
   const starFilter = useTransform(
     starGlow ?? fallbackMV,
     (g) => `drop-shadow(0 0 ${6 + g * 10}px ${NIA_GLOW_FROM}) drop-shadow(0 0 ${g * 20}px ${NIA_GLOW_TO})`
   )
   const at = text.indexOf(mark)
   if (at < 0) return text
+  const before = text.slice(0, at)
+  const after = text.slice(at + mark.length)
+  const splitAt = twoLine && !nia ? before.lastIndexOf(". ") : -1
+  const beforeLine1 = splitAt >= 0 ? before.slice(0, splitAt + 1) : ""
+  const beforeLine2 = splitAt >= 0 ? before.slice(splitAt + 2) : before
   return (
     <>
-      {text.slice(0, at)}
+      {splitAt >= 0 && (
+        <>
+          {beforeLine1}
+          <br />
+        </>
+      )}
+      {beforeLine2}
       {/* box-decoration-clone: a gradient that wraps onto a second line starts afresh there. */}
       <span className={cn("relative", nia ? cn(NIA_GRADIENT, "box-decoration-clone") : "text-brand-blue")}>
         {mark}
         {nia && starScale && (
           <motion.span
-            className="absolute -top-[0.35em] -right-[0.55em] block size-[0.45em] origin-center"
+            className="absolute -top-[0.15em] -right-[0.6em] block size-[0.5em] origin-center"
             style={{ scale: starScale, filter: starFilter }}
           >
             <NiaStar className="size-full" />
           </motion.span>
         )}
       </span>
-      {text.slice(at + mark.length)}
+      {nia && <br />}
+      {after.trimStart()}
     </>
   )
 }
