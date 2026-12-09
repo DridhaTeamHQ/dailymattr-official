@@ -1,7 +1,7 @@
 "use client"
 
 import { useLayoutEffect, useState } from "react"
-import { motion, motionValue, useTransform, type MotionValue } from "motion/react"
+import { motion, useMotionValueEvent, useTransform, type MotionValue, type Variants } from "motion/react"
 import { cn } from "@/lib/utils"
 import { TOUR_STOPS } from "@/lib/hero-tour.mjs"
 export { TOUR_STOPS }
@@ -52,8 +52,6 @@ const SPLASH_DISTANCE = 48
 export const LAST_CUE_Y = HOME_Y + (TOUR_STOPS.length - 1) * CUE_DISTANCE
 export const TOUR_LENGTH = SPLASH_DISTANCE + (TOUR_STOPS.length - 1) * CUE_DISTANCE
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
-/** Zero motion value for hooks that need a fallback when the star isn't active. */
-const fallbackMV = motionValue(0)
 
 export function tourTime(px: number) {
   if (px < SPLASH_DISTANCE) return TOUR_START + (4 - TOUR_START) * clamp(px / SPLASH_DISTANCE, 0, 1)
@@ -198,34 +196,25 @@ function ChapterCaption({
   const leftY = useTransform(() => offset(phase(0)))
   const rightOpacity = useTransform(() => visibility(phase(1)))
   const rightY = useTransform(() => offset(phase(1)))
-  // NIA star: pops in with the text, using the last 40% of the enter window.
-  // Goes from scale 0 → 1.5 (overshoot) → 1 as the star phase goes 0 → 0.6 → 1.
-  const starScale = useTransform(() => {
-    if (!isNia) return 1
+  // "Meet NIA." is hidden until its chapter is reached, then pops in as a timed animation (not tied to
+  // the scroll's pace); the star follows once it has landed. The rest of the line moves with the scroll.
+  const niaReached = () => {
     const p = phase(0)
-    const t = clamp((p.in - 0.6) / 0.4, 0, 1)
-    if (t <= 0) return 0
-    if (t >= 1) return 1
-    const overshoot = t < 0.55 ? t * (1.5 / 0.55) : 1.5 - (t - 0.55) * (0.5 / 0.45)
-    return overshoot * (1 - p.out)
+    return p.in > 0.05 && p.out < 1
+  }
+  const [niaShown, setNiaShown] = useState(() => isNia && niaReached())
+  useMotionValueEvent(scrollY, "change", () => {
+    if (isNia) setNiaShown(niaReached())
   })
-  const starGlow = useTransform(() => {
-    if (!isNia) return 0
-    const p = phase(0)
-    const t = clamp((p.in - 0.6) / 0.4, 0, 1)
-    const glow = t < 0.5 ? t * 2 : 1 - (t - 0.5) * 1.2
-    return Math.max(0, glow) * (1 - p.out)
-  })
-  const left = (
-    <Marked text={chapter.left} mark={chapter.mark} nia={isNia} twoLine={isTwoLine} starScale={starScale} starGlow={starGlow} />
-  )
+  const leftStyle = { opacity: leftOpacity, y: leftY }
+  const left = <Marked text={chapter.left} mark={chapter.mark} nia={isNia} twoLine={isTwoLine} popped={niaShown} />
   if (side) {
     return (
       <>
         <div className="absolute top-1/2 left-[6%] w-[28%] -translate-y-1/2 text-left">
           <motion.p
             className="text-2xl leading-tight font-bold tracking-[-0.04em] text-balance text-[#3f3f42] lg:text-5xl"
-            style={{ opacity: leftOpacity, y: leftY }}
+            style={leftStyle}
           >
             {left}
           </motion.p>
@@ -251,7 +240,7 @@ function ChapterCaption({
   return (
     <>
       <div className={slot} style={above}>
-        <motion.p className={heading} style={{ opacity: leftOpacity, y: leftY }}>
+        <motion.p className={heading} style={leftStyle}>
           {left}
         </motion.p>
       </div>
@@ -280,6 +269,26 @@ const NIA_GRADIENT = "bg-[linear-gradient(246.16deg,#af75ff_3.11%,#4d90fd_93.93%
 /** The same gradient as a CSS value for the glow's box-shadow / background. */
 const NIA_GLOW_FROM = "#4d90fd"
 const NIA_GLOW_TO = "#af75ff"
+const glow = (g: number) => `drop-shadow(0 0 ${6 + g * 10}px ${NIA_GLOW_FROM}) drop-shadow(0 0 ${g * 20}px ${NIA_GLOW_TO})`
+
+/** "Meet NIA.": from nothing to a bounce past full size, settling at 1. Gone at once on the way back. */
+const NIA_POP: Variants = {
+  hidden: { scale: 0, opacity: 0, transition: { duration: 0.15 } },
+  shown: {
+    scale: 1,
+    opacity: 1,
+    transition: { scale: { type: "spring", bounce: 0.5, visualDuration: 0.45 }, opacity: { duration: 0.12 } },
+  },
+}
+/** NIA's star: pops (0 → 1.5 → 1) once the line has landed, with a glow that flares and settles. */
+const STAR_POP: Variants = {
+  hidden: { scale: 0, filter: glow(0), transition: { duration: 0.1 } },
+  shown: {
+    scale: [0, 1.5, 1],
+    filter: [glow(0), glow(1), glow(0.4)],
+    transition: { delay: 0.85, duration: 0.5, times: [0, 0.55, 1], ease: "easeOut" },
+  },
+}
 
 /**
  * The 4-pointed sparkle star used on NIA in the format-tabs bar, inlined so there is no image
@@ -315,24 +324,20 @@ function Marked({
   mark,
   nia,
   twoLine,
-  starScale,
-  starGlow,
+  popped,
 }: {
   text: string
   mark: string
   nia: boolean
   twoLine?: boolean
-  starScale?: MotionValue<number>
-  starGlow?: MotionValue<number>
+  /** NIA only: whether the line has popped in, which brings the star in after it. */
+  popped?: boolean
 }) {
-  const starFilter = useTransform(
-    starGlow ?? fallbackMV,
-    (g) => `drop-shadow(0 0 ${6 + g * 10}px ${NIA_GLOW_FROM}) drop-shadow(0 0 ${g * 20}px ${NIA_GLOW_TO})`
-  )
   const at = text.indexOf(mark)
   if (at < 0) return text
   const before = text.slice(0, at)
   const after = text.slice(at + mark.length)
+  // For twoLine chapters (not NIA), split the pre-mark text at the last ". " boundary.
   const splitAt = twoLine && !nia ? before.lastIndexOf(". ") : -1
   const beforeLine1 = splitAt >= 0 ? before.slice(0, splitAt + 1) : ""
   const beforeLine2 = splitAt >= 0 ? before.slice(splitAt + 2) : before
@@ -346,17 +351,26 @@ function Marked({
       )}
       {beforeLine2}
       {/* box-decoration-clone: a gradient that wraps onto a second line starts afresh there. */}
-      <span className={cn("relative", nia ? cn(NIA_GRADIENT, "box-decoration-clone") : "text-brand-blue")}>
-        {mark}
-        {nia && starScale && (
+      {nia ? (
+        <motion.span
+          className={cn("relative inline-block origin-center", NIA_GRADIENT)}
+          initial={false}
+          animate={popped ? "shown" : "hidden"}
+          variants={NIA_POP}
+        >
+          {mark}
           <motion.span
             className="absolute -top-[0.15em] -right-[0.6em] block size-[0.5em] origin-center"
-            style={{ scale: starScale, filter: starFilter }}
+            initial={false}
+            animate={popped ? "shown" : "hidden"}
+            variants={STAR_POP}
           >
             <NiaStar className="size-full" />
           </motion.span>
-        )}
-      </span>
+        </motion.span>
+      ) : (
+        <span className="relative text-brand-blue">{mark}</span>
+      )}
       {nia && <br />}
       {after.trimStart()}
     </>
