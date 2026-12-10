@@ -3,31 +3,35 @@
 import { useEffect, type RefObject } from "react"
 import type Lenis from "lenis"
 import type { MotionValue } from "motion/react"
-import { CHAPTERS, CUE_DISTANCE, HOME_Y, LAST_CUE_Y, TOUR_STOPS } from "./hero-chapters"
+import { CHAPTERS, LAST_CUE_Y, OPENING_STOP, START, TOUR_STOPS, yAtTime } from "./hero-chapters"
 
-const FIRST_PIX = TOUR_STOPS.findIndex(stop => stop >= CHAPTERS[1].start)
-const LAST_PIX = TOUR_STOPS.findIndex(stop => stop >= CHAPTERS[2].start) - 1
-const LAST = TOUR_STOPS.length - 1
+const STOPS = [START, OPENING_STOP, ...TOUR_STOPS.slice(1)]
+const OFFSETS = STOPS.map(yAtTime)
+const FIRST_PIX = STOPS.findIndex(stop => stop >= CHAPTERS[1].start)
+const LAST_PIX = STOPS.findIndex(stop => stop >= CHAPTERS[2].start) - 1
+const LAST = STOPS.length - 1
 const TOUCH_DISTANCE = 120
 const MAX_AHEAD = 2
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
-const cueAtY = (y: number) => y <= HOME_Y ? y / HOME_Y - 1 : (y - HOME_Y) / CUE_DISTANCE
+function cueAtY(y: number) {
+  const upper = OFFSETS.findIndex(end => y <= end)
+  if (upper < 0) return LAST
+  if (upper === 0) return 0
+  const start = OFFSETS[upper - 1]
+  return upper - 1 + (y - start) / (OFFSETS[upper] - start)
+}
 
-// -1 is the opening pose. Snap timestamps by source frame so that rounded
-// chapter times (e.g. 6.68 s at 60 fps) resolve to the exact stop.
+// A decoded timestamp can be a fraction of one frame off the authored cue.
 function cueAtTime(seconds: number) {
   const frame = Math.round(seconds * 60)
-  const upper = TOUR_STOPS.findIndex(stop => Math.round(stop * 60) >= frame)
-  if (upper < 0) return LAST
-  const end = Math.round(TOUR_STOPS[upper] * 60)
-  const start = upper === 0 ? 31 : Math.round(TOUR_STOPS[upper - 1] * 60)
-  return upper - 1 + clamp((frame - start) / (end - start), 0, 1)
+  const exact = STOPS.findIndex(stop => Math.round(stop * 60) === frame)
+  return exact >= 0 ? exact : cueAtY(yAtTime(seconds))
 }
 
 type Drag = {
   x: number; y: number; since: number; pix: boolean
   axis?: "x" | "y"; direction: number; origin: number; pending: number
-  anchor: number; peak: number; travel: number; opening: boolean
+  anchor: number; peak: number; travel: number; homeStep: number | null
 }
 
 /** Gestures express a destination. The playback clock owns every displayed frame. */
@@ -40,9 +44,16 @@ export function useTourInput(root: RefObject<HTMLDivElement | null>, lenis: Leni
     let lastDelta = 0
     let inTail = false
     let wheelAxis: "x" | "y" = "y"
+    let homeWheel: { step: number; y: number; discrete: boolean; travel: number; peak: number } | null = null
+    let wheelEnd = 0
     let touch: Drag | null = null
     let verifyScroll = 0
     let nativeReturnUntil = 0
+
+    function clearHomeWheel() {
+      window.clearTimeout(wheelEnd)
+      homeWheel = null
+    }
 
     function trackNativeReturn() {
       nativeReturnUntil = performance.now() + 200
@@ -51,6 +62,7 @@ export function useTourInput(root: RefObject<HTMLDivElement | null>, lenis: Leni
     function pointerDown(event: PointerEvent) {
       const page = document.documentElement
       if (event.button === 0 && (event.clientX >= page.clientWidth + page.clientLeft || event.clientX < page.clientLeft)) {
+        clearHomeWheel()
         nativeReturnUntil = 0
         gestureTarget.set(null)
       }
@@ -105,10 +117,11 @@ export function useTourInput(root: RefObject<HTMLDivElement | null>, lenis: Leni
       nativeReturnUntil = 0
       // Initial turn and queued chapters share one target. Rapid gestures can
       // ask for two stops ahead; reversing discards the old forward request.
-      const lower = Math.max(horizontal ? FIRST_PIX : -1, Math.ceil(at) - MAX_AHEAD)
-      const upper = Math.min(horizontal ? LAST_PIX : LAST, Math.max(0, Math.floor(at)) + MAX_AHEAD)
+      const lower = Math.max(horizontal ? FIRST_PIX : 0, Math.ceil(at) - MAX_AHEAD)
+      const upper = Math.min(horizontal ? LAST_PIX : LAST, Math.floor(at) + MAX_AHEAD)
       const dest = clamp(cue, lower, upper)
-      const y = Math.round(dest < 0 ? (dest + 1) * HOME_Y : HOME_Y + dest * CUE_DISTANCE)
+      const index = Math.floor(dest)
+      const y = Math.round(OFFSETS[index] + (OFFSETS[Math.ceil(dest)] - OFFSETS[index]) * (dest - index))
       if (gestureTarget.get() === y && window.scrollY === y) return
       gestureTarget.set(y)
       if (lenis) lenis.scrollTo(y, { immediate: true })
@@ -122,8 +135,14 @@ export function useTourInput(root: RefObject<HTMLDivElement | null>, lenis: Leni
       const ahead = current === null ? at : cueAtY(current)
       const from = direction > 0 ? Math.floor(at) : Math.ceil(at)
       const next = (direction * (ahead - at) > 0.01 ? Math.round(ahead) : from) + direction
-      request(direction > 0 && window.scrollY <= 0 && at < 0 ? 0 : next, horizontal)
+      request(next, horizontal)
       return true
+    }
+
+    function homeStep(direction: number, from = cueAtY(gestureTarget.get() ?? window.scrollY)) {
+      const step = direction > 0 ? Math.floor(from) : Math.ceil(from) - 1
+      // Include the calendar-to-cover interval so a single swipe stops on the Pix cover.
+      return step >= 0 && step < FIRST_PIX ? step : null
     }
 
     function wheel(event: WheelEvent) {
@@ -139,6 +158,49 @@ export function useTourInput(root: RefObject<HTMLDivElement | null>, lenis: Leni
       const gap = now - lastWheel
       const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1
       const delta = Math.abs(movement * scale)
+      const discrete = event.deltaMode !== 0 || (Number.isInteger(delta) && delta >= 48)
+      // A trackpad sends distance and momentum in many events. Keep its whole
+      // gesture inside its two poses, including the inertial tail.
+      const newTick = homeWheel?.discrete && discrete && delta === lastDelta && gap > 65
+      const nextFlick = homeWheel !== null && inTail && direction === wheelDirection && axis === wheelAxis && delta >= 6 && delta > lastDelta * 2
+      if (nextFlick && homeWheel) request(homeWheel.step + (direction > 0 ? 1 : 0), false)
+      if (newTick || nextFlick || direction !== wheelDirection || axis !== wheelAxis) {
+        clearHomeWheel()
+        lastStep = -Infinity
+        inTail = false
+      }
+      const step = homeWheel?.step ?? homeStep(direction)
+      if (axis === "y" && step !== null) {
+        event.preventDefault()
+        event.stopPropagation()
+        const startY = OFFSETS[step]
+        const endY = OFFSETS[step + 1]
+        if (!homeWheel) {
+          inTail = false
+          homeWheel = { step, y: clamp(yAtTime(shown.get()), startY, endY), discrete, travel: 0, peak: 0 }
+        }
+        const gesture = homeWheel
+        gesture.travel += delta
+        gesture.peak = Math.max(gesture.peak, delta)
+        gesture.y = clamp(gesture.y + direction * delta, startY, endY)
+        const end = direction > 0 ? step + 1 : step
+        if (gesture.discrete) request(end, false)
+        else request(cueAtY(gesture.y), false)
+        wheelAxis = axis
+        wheelDirection = direction
+        if (gesture.peak >= 12 && gesture.travel >= 52 && lastDelta <= 4 && delta <= 3) inTail = true
+        lastDelta = delta
+        lastWheel = lastStep = now
+        accumulated = 0
+        window.clearTimeout(wheelEnd)
+        wheelEnd = window.setTimeout(() => {
+          if (gesture.travel >= 6 && gestureTarget.get() !== null) request(end, false)
+          else if (gestureTarget.get() !== null) request(Math.round(cueAtY(gesture.y)), false)
+          clearHomeWheel()
+          lastStep = -Infinity
+        }, 180)
+        return
+      }
       const wheelTick = delta >= 40 && delta === lastDelta && direction === wheelDirection
       const freshFlick = inTail && delta >= 5 && delta > lastDelta * 1.25 && now - lastStep > 120
       if (gap > 130 || direction !== wheelDirection || axis !== wheelAxis || freshFlick) {
@@ -164,6 +226,7 @@ export function useTourInput(root: RefObject<HTMLDivElement | null>, lenis: Leni
     }
 
     function key(event: KeyboardEvent) {
+      if (["Home", "End", "ArrowDown", "ArrowUp", "PageDown", "PageUp", " "].includes(event.key)) clearHomeWheel()
       if (!event.defaultPrevented && (event.key === "Home" || event.key === "End")) {
         nativeReturnUntil = 0
         if (event.target instanceof Element && event.target.closest("input,textarea,select,[contenteditable=true]")) return
@@ -188,11 +251,12 @@ export function useTourInput(root: RefObject<HTMLDivElement | null>, lenis: Leni
     }
 
     function touchStart(event: TouchEvent) {
+      clearHomeWheel()
       const point = event.touches[0]
       const cue = inputCue()
       touch = event.touches.length === 1 && inTour(event.target, true)
         ? { x: point.clientX, y: point.clientY, since: event.timeStamp, pix: overPix(event.target), direction: 0,
-            origin: cue, pending: cueAtY(gestureTarget.get() ?? window.scrollY), anchor: 0, peak: 0, travel: 0, opening: false }
+            origin: cue, pending: cueAtY(gestureTarget.get() ?? window.scrollY), anchor: 0, peak: 0, travel: 0, homeStep: null }
         : null
     }
 
@@ -212,8 +276,8 @@ export function useTourInput(root: RefObject<HTMLDivElement | null>, lenis: Leni
         touch.axis = axis
         touch.direction = Math.sign(movement)
         touch.origin = inputCue()
-        touch.opening = touch.origin <= 0 && (touch.direction < 0 || window.scrollY === 0)
-        if (touch.origin < 0 && !touch.opening) touch.origin = 0
+        touch.homeStep = axis === "y" ? homeStep(touch.direction) : null
+        if (touch.homeStep !== null) touch.origin = clamp(touch.origin, touch.homeStep, touch.homeStep + 1)
       }
       event.preventDefault()
       event.stopPropagation()
@@ -226,12 +290,12 @@ export function useTourInput(root: RefObject<HTMLDivElement | null>, lenis: Leni
         touch.anchor = touch.peak
         touch.peak = movement
         touch.since = event.timeStamp
-        touch.opening = touch.origin < 0 || (touch.origin === 0 && touch.direction < 0)
+        if (axis === "y") touch.homeStep ??= homeStep(touch.direction, touch.origin)
       }
       if ((movement - touch.peak) * touch.direction > 0) touch.peak = movement
       touch.travel = touch.peak - touch.anchor
-      if (touch.opening) {
-        request(touch.direction > 0 ? 0 : -1, false)
+      if (touch.homeStep !== null) {
+        request(clamp(touch.origin + touch.travel / TOUCH_DISTANCE, touch.homeStep, touch.homeStep + 1), false)
         return
       }
       const target = touch.origin + touch.travel / TOUCH_DISTANCE
@@ -242,12 +306,16 @@ export function useTourInput(root: RefObject<HTMLDivElement | null>, lenis: Leni
     function touchEnd(event: TouchEvent) {
       const drag = touch
       touch = null
-      if (!drag?.axis || drag.opening) return
+      if (!drag?.axis) return
       if (event.type === "touchcancel") {
         request(Math.round(cueAtTime(shown.get())), drag.axis === "x")
         return
       }
       const direction = drag.direction
+      if (drag.homeStep !== null) {
+        request(drag.homeStep + (direction > 0 ? 1 : 0), false)
+        return
+      }
       const speed = drag.travel / Math.max(1, event.timeStamp - drag.since)
       const coast = Math.abs(drag.travel) > 96 ? clamp(speed * 130, -85, 85) : 0
       const adjacent = direction > 0 ? Math.floor(drag.origin) + 1 : Math.ceil(drag.origin) - 1
@@ -273,6 +341,7 @@ export function useTourInput(root: RefObject<HTMLDivElement | null>, lenis: Leni
     window.addEventListener("touchend", touchEnd, true)
     window.addEventListener("touchcancel", touchEnd, true)
     return () => {
+      clearHomeWheel()
       cancelAnimationFrame(verifyScroll)
       window.removeEventListener("pointerdown", pointerDown, true)
       window.removeEventListener("scroll", scroll, true)

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react"
 import { useMotionValue } from "motion/react"
-import { SCRUB_COLUMNS, SCRUB_FRAMES, SCRUB_IMAGE } from "@/lib/hero-tour.mjs"
+import { SCRUB_COLUMNS, SCRUB_FRAMES, SCRUB_IMAGE, tourMediaUrl } from "@/lib/hero-tour.mjs"
 
 function drawCell(ctx: CanvasRenderingContext2D, image: HTMLImageElement, cell: number) {
   const { width, height } = ctx.canvas
@@ -14,7 +14,7 @@ export function useScrubPreview() {
   useEffect(() => {
     let active = true
     const sheet = new Image()
-    sheet.src = SCRUB_IMAGE
+    sheet.src = tourMediaUrl(SCRUB_IMAGE)
     void sheet.decode().then(() => { if (active) preview.set(sheet) }).catch(() => {})
     return () => { active = false; preview.set(null) }
   }, [preview])

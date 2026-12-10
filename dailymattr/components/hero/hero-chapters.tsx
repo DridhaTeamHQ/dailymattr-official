@@ -1,13 +1,13 @@
 "use client"
 
 import { useLayoutEffect, useState } from "react"
-import { motion, useMotionValueEvent, useTransform, type MotionValue, type Variants } from "motion/react"
+import { motion, transform, useMotionValueEvent, useTransform, type MotionValue, type Variants } from "motion/react"
 import { cn } from "@/lib/utils"
-import { TOUR_STOPS } from "@/lib/hero-tour.mjs"
+import { TOUR_SCROLL_ANCHORS, TOUR_STOPS, TURN_FIRST_FRAME } from "@/lib/hero-tour.mjs"
 export { TOUR_STOPS }
 
 /**
- * The phone tour's chapters, and where each starts in the hero clip (v6), in seconds: a few
+ * The phone tour's chapters, and where each starts in the 30-second clip, in seconds: a few
  * frames before the tap that opens it. Home starts where the scrolled opening ends: the phone
  * rising into the hand and turning upright, which only comes to rest at 2 s (measured frame to
  * frame with ffmpeg). Re-time these if the clip changes. `left` and `right` are the lines shown
@@ -16,10 +16,10 @@ export { TOUR_STOPS }
  */
 export const CHAPTERS = [
   { label: "Home", start: 2, left: "Scroll. Roll. Streak.", mark: "Streak.", right: "Keep your daily habit going." },
-  { label: "Pix", start: 8.4, left: "100 daily handpicked stories.", mark: "100", right: "Clear, brief, and simple." },
+  { label: "Pix", start: 8.9, left: "100 daily handpicked stories.", mark: "100", right: "Clear, brief, and simple." },
   {
     label: "Nia",
-    start: 14.4,
+    start: 13.45,
     left: "Meet NIA. Dive in with AI.",
     mark: "Meet NIA.",
     nia: true,
@@ -27,7 +27,7 @@ export const CHAPTERS = [
   },
   {
     label: "Qix",
-    start: 20.4,
+    start: 21.65,
     left: "No wait. Just watch.",
     mark: "watch.",
     twoLine: true,
@@ -35,7 +35,7 @@ export const CHAPTERS = [
   },
   {
     label: "Trax",
-    start: 33.5,
+    start: 25.94,
     left: "Be all ears.",
     mark: "all ears.",
     right: "Audio stories and explainers on the go.",
@@ -49,25 +49,36 @@ const TOUR_START = CHAPTERS[0].start
 export const HOME_Y = 144
 export const CUE_DISTANCE = 88
 const SPLASH_DISTANCE = 48
-export const LAST_CUE_Y = HOME_Y + (TOUR_STOPS.length - 1) * CUE_DISTANCE
-export const TOUR_LENGTH = SPLASH_DISTANCE + (TOUR_STOPS.length - 1) * CUE_DISTANCE
+export const REVEAL_DISTANCE = HOME_Y - SPLASH_DISTANCE
+// Frame 199 of the master matches the upright blue phone in the first scroll reference.
+export const OPENING_STOP = 199 / 60
+export const OPENING_Y = 128
+// Scroll 2 passes the initial dashboard and settles when its counters finish.
+export const SECOND_SCROLL_STOP = TOUR_STOPS[1]
+export const SECOND_SCROLL_Y = HOME_Y + CUE_DISTANCE
+export const START = TURN_FIRST_FRAME / 60
+
+// Insert intermediate stops on whole scroll pixels. All the established screen
+// and caption positions keep their places, and each new stop selects an exact frame.
+const anchorOffsets = TOUR_SCROLL_ANCHORS.map((_, i) => SPLASH_DISTANCE + i * CUE_DISTANCE)
+const offsetAtTime = transform(TOUR_SCROLL_ANCHORS, anchorOffsets)
+const offsets = [0, OPENING_Y - REVEAL_DISTANCE, ...TOUR_STOPS.map(time => Math.round(offsetAtTime(time)))]
+const times = [TOUR_START, OPENING_STOP, ...TOUR_STOPS]
+export const tourTime = transform(offsets, times)
+export const tourOffset = transform(times, offsets)
+
+export const TOUR_LENGTH = offsets[offsets.length - 1]
+export const LAST_CUE_Y = REVEAL_DISTANCE + TOUR_LENGTH
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
 
-export function tourTime(px: number) {
-  if (px < SPLASH_DISTANCE) return TOUR_START + (4 - TOUR_START) * clamp(px / SPLASH_DISTANCE, 0, 1)
-  const cue = clamp((px - SPLASH_DISTANCE) / CUE_DISTANCE, 0, TOUR_STOPS.length - 1)
-  const lower = Math.floor(cue)
-  return TOUR_STOPS[lower] + (TOUR_STOPS[Math.ceil(cue)] - TOUR_STOPS[lower]) * (cue - lower)
+export function timeAtY(y: number) {
+  if (y < REVEAL_DISTANCE) return START + (TOUR_START - START) * clamp(y / REVEAL_DISTANCE, 0, 1)
+  return tourTime(y - REVEAL_DISTANCE)
 }
 
-// Inverse of the timeline, including the frames *between* resting screens,
-// so captions follow the image that is actually being presented.
-export function tourOffset(time: number) {
-  if (time <= 4) return SPLASH_DISTANCE * clamp((time - TOUR_START) / (4 - TOUR_START), 0, 1)
-  const upper = TOUR_STOPS.findIndex((stop) => stop >= time)
-  if (upper < 1) return TOUR_LENGTH
-  const lower = TOUR_STOPS[upper - 1]
-  return SPLASH_DISTANCE + CUE_DISTANCE * (upper - 1 + (time - lower) / (TOUR_STOPS[upper] - lower))
+export function yAtTime(time: number) {
+  if (time < TOUR_START) return REVEAL_DISTANCE * clamp((time - START) / (TOUR_START - START), 0, 1)
+  return REVEAL_DISTANCE + tourOffset(time)
 }
 
 const chapterEnd = (k: number) => (k < LAST ? CHAPTERS[k + 1].start : CLIP_END)

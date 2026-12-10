@@ -2,12 +2,11 @@
 
 import { useEffect, useRef } from "react"
 import type { MotionValue } from "motion/react"
-import { SCREEN_CROP, SCREEN_DIR, SCRUB_FRAMES, tourMediaUrl } from "@/lib/hero-tour.mjs"
+import { SCRUB_FRAMES, TOUR_FIRST_FRAME as FIRST, TOUR_FRAME_COUNT, tourMediaUrl } from "@/lib/hero-tour.mjs"
 import { CHAPTERS, TOUR_STOPS } from "./hero-chapters"
 import { drawScrubPreview } from "./scrub-preview"
 
-const FIRST = 121
-const LAST = 2352
+const LAST = TOUR_FRAME_COUNT - 1
 const FPS = 60
 const GROUP = 15
 const WIDTH = 640
@@ -20,8 +19,7 @@ const CONFIG: VideoDecoderConfig = {
   colorSpace: { matrix: "rgb", fullRange: true, primaries: "bt709", transfer: "iec61966-2-1" },
 }
 
-type FrameGroup = { frames: VideoFrame[]; strip?: ImageBitmap | HTMLImageElement; compact: boolean; abort: AbortController; failed: boolean }
-type Packet = { data: ArrayBuffer; compact: boolean }
+type FrameGroup = { frames: VideoFrame[]; strip?: ImageBitmap | HTMLImageElement; abort: AbortController; failed: boolean }
 
 // Each IVF group starts with a keyframe. Publish frames as they decode so the
 // first visible frame doesn't have to wait for all fifteen.
@@ -111,11 +109,8 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
     const element = container
     const context = ctx
     const cache = new Map<number, FrameGroup>()
-    const packets = new Map<number, { bytes: Promise<Packet>; abort: AbortController }>()
+    const packets = new Map<number, { bytes: Promise<ArrayBuffer>; abort: AbortController }>()
     const boundaryGroups = new Map<number, FrameGroup>()
-    let plate: HTMLImageElement | null = null
-    let plateReady: Promise<HTMLImageElement | null> | undefined
-    let platePainted = false
     let center = -1
     let direction = 1
     let painted = -1
@@ -143,18 +138,6 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
       if (!disposed && !raf) raf = requestAnimationFrame(draw)
     }
 
-    function loadPlate() {
-      if (!plateReady) {
-        const image = new Image()
-        image.src = tourMediaUrl(`${SCREEN_DIR}/plate.webp`)
-        plateReady = image.decode().then(() => {
-          if (!disposed) plate = image
-          return plate
-        }).catch(() => null)
-      }
-      return plateReady
-    }
-
     function packetFor(id: number) {
       const existing = packets.get(id)
       if (existing) return existing.bytes
@@ -165,28 +148,16 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
         deliveredSeconds = 0
       }
       inFlight++
-      const imageStrip = strips
-      const fullUrl = imageStrip ? `/videos/home-hero-frames/${id}.webp` : `/videos/home-hero-chapters/${id}.ivf`
-      const read = async (url: string, mode: RequestCache) => {
+      const url = strips ? `/videos/home-hero-frames/${id}.webp` : `/videos/home-hero-chapters/${id}.ivf`
+      const read = async (mode: RequestCache) => {
         const response = await fetch(tourMediaUrl(url), { signal: abort.signal, cache: mode })
         if (!response.ok) throw new Error("Chapter frames unavailable")
         return response.arrayBuffer()
       }
-      const fetchPacket = async () => {
-        if (imageStrip && id * 6 >= SPLASH_END && await loadPlate()) {
-          try {
-            return { data: await read(`${SCREEN_DIR}/${id}.webp`, "force-cache"), compact: true }
-          } catch (error) {
-            if (abort.signal.aborted) throw error
-          }
-        }
-        const data = await read(fullUrl, "force-cache").catch(error => {
-          if (abort.signal.aborted) throw error
-          return read(fullUrl, "reload")
-        })
-        return { data, compact: false }
-      }
-      const bytes = fetchPacket().then(packet => {
+      const bytes = read("force-cache").catch(error => {
+        if (abort.signal.aborted) throw error
+        return read("reload")
+      }).then(data => {
         const now = performance.now()
         deliveredSeconds += packetSeconds
         const seconds = (now - sampleStarted) / 1000
@@ -198,7 +169,7 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
           deliveredSeconds = 0
           sampleStarted = now
         }
-        return packet
+        return data
       }).finally(() => {
         inFlight--
         prefetch()
@@ -217,17 +188,15 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
     }
 
     // The cue atlas has large gaps around chapter changes. A scrollbar can
-    // cross each gap in a single refresh. Four compact sheets supply actual
+    // cross each gap in a single refresh. Four frame sheets supply actual
     // upright frames on both sides without seeking to a future preview.
     function warmBoundaries() {
       if (boundaryGroups.size) return
       for (const chapter of CHAPTERS.slice(1)) {
         const id = Math.floor((Math.round(chapter.start * FPS) - FIRST) / 6)
-        const group: FrameGroup = { frames: [], compact: true, abort: new AbortController(), failed: false }
+        const group: FrameGroup = { frames: [], abort: new AbortController(), failed: false }
         boundaryGroups.set(id, group)
-        void loadPlate().then(async image => {
-          if (!image || disposed) return
-          const response = await fetch(tourMediaUrl(`${SCREEN_DIR}/${id}.webp`), { signal: group.abort.signal, cache: "force-cache" })
+        void fetch(tourMediaUrl(`/videos/home-hero-frames/${id}.webp`), { signal: group.abort.signal, cache: "force-cache" }).then(async response => {
           if (!response.ok) return
           await decodeStrip(await response.arrayBuffer(), group)
           if (scrubbing) schedule()
@@ -239,29 +208,16 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
       while (!disposed && loading < 4 && queue.length) {
         const id = queue.shift()!
         const bytes = packetFor(id)
-        const group: FrameGroup = { frames: [], compact: false, abort: new AbortController(), failed: false }
+        const group: FrameGroup = { frames: [], abort: new AbortController(), failed: false }
         cache.set(id, group)
         loading++
         const ready = () => {
           if (id === center || buffering.get() || scrubbing) schedule()
         }
-        void bytes.then(async ({ data, compact }) => {
+        void bytes.then(async data => {
           if (group.abort.signal.aborted) return
-          group.compact = compact
-          if (strips) {
-            try {
-              await decodeStrip(data, group)
-            } catch (error) {
-              if (!compact || group.abort.signal.aborted) throw error
-              // Retry a corrupt compact sheet from its full-frame original.
-              const response = await fetch(tourMediaUrl(`/videos/home-hero-frames/${id}.webp`), {
-                signal: group.abort.signal, cache: "force-cache",
-              })
-              if (!response.ok) throw error
-              group.compact = false
-              await decodeStrip(await response.arrayBuffer(), group)
-            }
-          } else await decodeGroup(id, data, group, ready)
+          if (strips) await decodeStrip(data, group)
+          else await decodeGroup(id, data, group, ready)
           ready()
         }).catch(() => {
           if (group.abort.signal.aborted) return
@@ -269,7 +225,6 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
             // Some devices report VP9 support but reject the RGB profile at
             // decode time. Keep the last picture until the same WebP frame arrives.
             strips = true
-            void loadPlate()
             for (const entry of cache.values()) release(entry)
             for (const request of packets.values()) request.abort.abort()
             packets.clear()
@@ -298,7 +253,7 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
       const lastGroup = Math.floor((LAST - FIRST) / (strips ? 6 : GROUP))
       // A decoded WebP sheet is 13.6 MiB. Keep a rolling window around the
       // displayed frame and prefetch the next packets in compressed form.
-      const count = direct ? 3 : strips ? (plate && center * 6 >= SPLASH_END ? 10 : 6) : 4
+      const count = direct ? 3 : strips ? 6 : 4
       const behind = 1
       const before = travel > 0 ? behind : count - 1 - behind
       const start = Math.min(Math.max(0, center - before), lastGroup + 1 - count)
@@ -405,7 +360,6 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
           if (shown >= FIRST) {
             if (decoded && shown === closest) paint(decoded, shown - FIRST, chosenSize)
             else {
-              if (shown !== current) platePainted = false
               painted = shown - FIRST
               presented.set(shown / FPS)
             }
@@ -428,7 +382,6 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
             paint(nearby, next, size)
           } else if (sheet) {
             drawScrubPreview(context, sheet, fallback, -1, fallback, fallback + 1)
-            platePainted = false
             painted = limit
             presented.set(fallback / FPS)
           } else {
@@ -476,16 +429,8 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
 
     function paint(group: FrameGroup, index: number, size: number) {
       const cell = index % size
-      if (group.strip && group.compact && plate) {
-        if (!platePainted) context.drawImage(plate, 0, 0)
-        const { x, y, width, height } = SCREEN_CROP
-        context.drawImage(group.strip, (cell % 3) * width, Math.floor(cell / 3) * height, width, height, x, y, width, height)
-        platePainted = true
-      } else {
-        if (group.strip) context.drawImage(group.strip, (cell % 3) * WIDTH, Math.floor(cell / 3) * HEIGHT, WIDTH, HEIGHT, 0, 0, WIDTH, HEIGHT)
-        else context.drawImage(group.frames[cell], 0, 0)
-        platePainted = false
-      }
+      if (group.strip) context.drawImage(group.strip, (cell % 3) * WIDTH, Math.floor(cell / 3) * HEIGHT, WIDTH, HEIGHT, 0, 0, WIDTH, HEIGHT)
+      else context.drawImage(group.frames[cell], 0, 0)
       painted = index
       presented.set((FIRST + index) / FPS)
     }
@@ -514,7 +459,6 @@ export function ChapterFrames({ time, target, covered, presented, buffering, spl
         catch { strips = true }
       }
       if (disposed) return
-      if (strips) void loadPlate()
       update()
       const offTime = time.on("change", update)
       const offTarget = target.on("change", goal => {
