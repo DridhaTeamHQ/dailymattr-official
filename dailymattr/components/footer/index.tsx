@@ -92,7 +92,7 @@ export function Footer() {
 
         {/* Under the newsletter and link columns: company details on the left, the app badges on
             the right (desktop; phones and tablets show the badges above, after the icons). */}
-        <div className="mt-12 flex flex-col gap-8 max-sm:mt-8 lg:mt-20 lg:flex-row lg:items-end lg:justify-between lg:gap-20">
+        <div className="mt-12 flex flex-col gap-8 max-sm:mt-8 lg:mt-8 lg:flex-row lg:items-end lg:justify-between lg:gap-20">
           {/* CIN and GSTIN, then the registered and corporate addresses, one line each where
               there is room. */}
           <address className="flex min-w-0 flex-col gap-1 text-[12px] leading-5 not-italic text-muted-foreground [.theme-nia_&]:text-white/50">
