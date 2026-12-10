@@ -79,8 +79,10 @@ export function Footer() {
 
           {/* Social and "Ask your AI" icons, then (phones and tablets only) the app badges.
               On desktop the icons sit at the bottom right of the link columns, under Legal and
-              Support; the app badges move to the row below. Below lg the block is in the flow. */}
-          <div className="flex flex-col gap-6 lg:absolute lg:right-0 lg:bottom-0 lg:items-end lg:gap-4">
+              Support, 2rem below the columns' bottom so the "Ask your AI" label clears the last
+              link ("Lifestyle"); the app badges move to the row below. Below lg the block is in
+              the flow. */}
+          <div className="flex flex-col gap-6 lg:absolute lg:right-0 lg:-bottom-8 lg:items-end lg:gap-4">
             <FooterSocialLinks />
             <SummarizeWithAI />
             <AppBadges className="lg:hidden" />
@@ -90,7 +92,7 @@ export function Footer() {
 
         {/* Under the newsletter and link columns: company details on the left, the app badges on
             the right (desktop; phones and tablets show the badges above, after the icons). */}
-        <div className="mt-12 flex flex-col gap-8 max-sm:mt-8 lg:flex-row lg:items-end lg:justify-between lg:gap-20">
+        <div className="mt-12 flex flex-col gap-8 max-sm:mt-8 lg:mt-20 lg:flex-row lg:items-end lg:justify-between lg:gap-20">
           {/* CIN and GSTIN, then the registered and corporate addresses, one line each where
               there is room. */}
           <address className="flex min-w-0 flex-col gap-1 text-[12px] leading-5 not-italic text-muted-foreground [.theme-nia_&]:text-white/50">
