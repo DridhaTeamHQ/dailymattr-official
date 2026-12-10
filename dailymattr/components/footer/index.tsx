@@ -63,7 +63,7 @@ export function Footer() {
           </div>
 
           {/* Link columns, with the app-store badges underneath */}
-          <div className="relative flex flex-col gap-10 max-sm:gap-8 lg:shrink-0">
+          <div className="flex flex-col gap-10 max-sm:gap-8 lg:shrink-0 lg:gap-0">
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-10 max-sm:gap-x-5 max-sm:gap-y-8 sm:grid-cols-3 md:grid-cols-5 md:gap-x-8 lg:flex lg:shrink-0 lg:gap-10 xl:gap-20">
             {footerGroups.slice(0, -2).map((group) => (
               <FooterGroupLinks key={group.title} group={group} />
@@ -78,11 +78,12 @@ export function Footer() {
           </nav>
 
           {/* Social and "Ask your AI" icons, then (phones and tablets only) the app badges.
-              On desktop the icons sit at the bottom right of the link columns, under Legal and
-              Support, 2rem below the columns' bottom so the "Ask your AI" label clears the last
-              link ("Lifestyle"); the app badges move to the row below. Below lg the block is in
-              the flow. */}
-          <div className="flex flex-col gap-6 lg:absolute lg:right-0 lg:-bottom-8 lg:items-end lg:gap-4">
+              On desktop the icons sit right-aligned under the link columns, in the flow so the
+              row below always starts under them. They're pulled up 1.75rem: the social row
+              (1.25rem + 1rem gap) lines up beside the last link ("Lifestyle", only the longest
+              column reaches that far) and the "Ask your AI" row starts 0.5rem under it. The app
+              badges move to the row below. */}
+          <div className="flex flex-col gap-6 lg:-mt-7 lg:items-end lg:gap-4">
             <FooterSocialLinks />
             <SummarizeWithAI />
             <AppBadges className="lg:hidden" />
@@ -92,7 +93,7 @@ export function Footer() {
 
         {/* Under the newsletter and link columns: company details on the left, the app badges on
             the right (desktop; phones and tablets show the badges above, after the icons). */}
-        <div className="mt-12 flex flex-col gap-8 max-sm:mt-8 lg:mt-8 lg:flex-row lg:items-end lg:justify-between lg:gap-20">
+        <div className="mt-12 flex flex-col gap-8 max-sm:mt-8 lg:mt-10 lg:flex-row lg:items-end lg:justify-between lg:gap-20">
           {/* CIN and GSTIN, then the registered and corporate addresses, one line each where
               there is room. */}
           <address className="flex min-w-0 flex-col gap-1 text-[12px] leading-5 not-italic text-muted-foreground [.theme-nia_&]:text-white/50">
