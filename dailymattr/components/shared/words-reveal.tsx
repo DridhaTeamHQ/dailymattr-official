@@ -1,6 +1,8 @@
 "use client"
 
-import { motion, useReducedMotion, type Variants } from "motion/react"
+import { motion, type Variants } from "motion/react"
+
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
 
 /** How a line comes in: every word on its own beat, or the whole line as one piece. */
 type Mode = "word" | "line"
@@ -50,7 +52,7 @@ export function WordsReveal({
   per = "word",
   as = "span",
 }: WordsRevealProps) {
-  const reduceMotion = useReducedMotion()
+  const reduceMotion = usePrefersReducedMotion()
   const Tag = motion[as] as typeof motion.span
 
   const lines = text.split("\n")

@@ -100,7 +100,10 @@ export function Footer() {
                   <FooterGroupLinks key={group.title} group={group} />
                 ))}
               </div>
-              <FooterSocialLinks spread className="hidden lg:block" />
+              <div className="hidden lg:flex lg:flex-col lg:gap-6">
+                <FooterSocialLinks spread />
+                <SummarizeWithAI spread />
+              </div>
             </div>
           </nav>
 
@@ -112,7 +115,7 @@ export function Footer() {
               Below lg the block is in the flow, where top has no effect. */}
           <div className="flex flex-col gap-6 lg:absolute lg:right-0 lg:bottom-0">
           <FooterSocialLinks className="lg:hidden" />
-          <SummarizeWithAI />
+          <SummarizeWithAI className="lg:hidden" />
           <div className="flex flex-col gap-3 lg:gap-2">
             {/* On the same line as the longest column's second-last link ("Entertainment"), the
                 badges straight under it. */}

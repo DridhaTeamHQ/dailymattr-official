@@ -93,7 +93,7 @@ export const videos = {
   /** Scroll-scrubbed home hero at the master's 1920×1080, 60 fps, and full RGB detail. */
   homeHero: {
     sources: [{ src: tourMediaUrl("/videos/home-hero.lossless.webm"), type: 'video/webm; codecs="vp09.01.41.08"' }],
-    poster: "/videos/home-hero-poster.webp",
+    poster: tourMediaUrl("/videos/home-hero-poster.webp"),
     width: 1920,
     height: 1080,
   },

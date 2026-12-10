@@ -3,48 +3,52 @@
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 
-/** The AI tools shown in the footer's "Summarize this page with AI" row. */
+const PROMPT = (page: string) => `Tell me about ${page} — what is dailymattr and what does this page cover?`
+
 const AI_TOOLS = [
-  {
-    name: "ChatGPT",
-    url: (page: string) => `https://chatgpt.com/?q=${encodeURIComponent(`Summarize this page: ${page}`)}`,
-    icon: ChatGPTIcon,
-  },
-  {
-    name: "Claude",
-    url: (page: string) => `https://claude.ai/new?q=${encodeURIComponent(`Summarize this page: ${page}`)}`,
-    icon: ClaudeIcon,
-  },
+  { name: "ChatGPT", url: (p: string) => `https://chatgpt.com/?q=${encodeURIComponent(p)}`, icon: ChatGPTIcon },
+  { name: "Claude", url: (p: string) => `https://claude.ai/new?q=${encodeURIComponent(p)}`, icon: ClaudeIcon },
+  // gemini.google.com ignores every prompt parameter; Google's AI Mode (udm=50) runs on Gemini and does take one.
   {
     name: "Gemini",
-    url: (page: string) => `https://gemini.google.com/app?q=${encodeURIComponent(`Summarize this page: ${page}`)}`,
+    url: (p: string) => `https://www.google.com/search?udm=50&q=${encodeURIComponent(p)}`,
     icon: GeminiIcon,
   },
   {
     name: "Perplexity",
-    url: (page: string) => `https://www.perplexity.ai/search?q=${encodeURIComponent(`Summarize this page: ${page}`)}`,
+    url: (p: string) => `https://www.perplexity.ai/search?q=${encodeURIComponent(p)}`,
     icon: PerplexityIcon,
   },
+  { name: "Grok", url: (p: string) => `https://grok.com/?q=${encodeURIComponent(p)}`, icon: GrokIcon },
 ] as const
 
 const SITE = "https://dailymattr.com"
 
-export function SummarizeWithAI({ className }: { className?: string }) {
+/** `spread`: the icons fill the row like the social icons above them, the label hanging off to their left. */
+export function SummarizeWithAI({ spread, className }: { spread?: boolean; className?: string }) {
   const pathname = usePathname()
-  const pageUrl = `${SITE}${pathname}`
+  const path = pathname.replace(/\/index(\.html)?$/, "/") || "/"
+  const prompt = PROMPT(`${SITE}${path}`)
 
   return (
-    <div className={cn("flex items-center gap-4", className)}>
-      <p className="text-[12px] leading-5 text-foreground [.theme-nia_&]:text-white/70">Summarize this page with AI</p>
-      <div className="flex items-center gap-2.5">
+    <div className={cn("flex items-center", spread ? "relative" : "flex-wrap gap-x-4 gap-y-3", className)}>
+      <p
+        className={cn(
+          "text-base leading-6 tracking-[-0.01rem] whitespace-nowrap text-[#696969] [.theme-nia_&]:text-white/55",
+          spread && "absolute right-full mr-6",
+        )}
+      >
+        Ask your AI about &quot;dailymattr&quot;
+      </p>
+      <div className={cn("flex items-center", spread ? "w-full justify-between" : "gap-5")}>
         {AI_TOOLS.map((tool) => (
           <a
             key={tool.name}
-            href={tool.url(pageUrl)}
+            href={tool.url(prompt)}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`Summarize with ${tool.name}`}
-            className="block text-muted-foreground/60 transition-colors hover:text-foreground [.theme-nia_&]:text-white/40 [.theme-nia_&]:hover:text-white/80"
+            aria-label={`Ask ${tool.name} about dailymattr`}
+            className="-m-1 flex p-1 text-[#696969] transition-colors hover:text-foreground [.theme-nia_&]:text-white/55 [.theme-nia_&]:hover:text-white"
           >
             <tool.icon className="size-5" />
           </a>
@@ -54,43 +58,47 @@ export function SummarizeWithAI({ className }: { className?: string }) {
   )
 }
 
-/** OpenAI / ChatGPT logo — the interlocking knot. */
+/** OpenAI / ChatGPT — official flower-knot mark, cropped to a square around the mark. */
 function ChatGPTIcon({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
-      <path d="M12 2a7.5 7.5 0 00-5.4 12.7L6 22l6-3 6 3-.6-7.3A7.5 7.5 0 0012 2z" fill="currentColor" stroke="none" opacity="0" />
-      {/* Simplified ChatGPT "flower" mark */}
-      <circle cx="12" cy="12" r="9" strokeWidth="1.8" fill="none" />
-      <path d="M12 3v6m0 6v6M3 12h6m6 0h6" strokeWidth="1.8" />
-      <path d="M6.34 6.34l4.24 4.24m2.84 2.84l4.24 4.24M17.66 6.34l-4.24 4.24m-2.84 2.84l-4.24 4.24" strokeWidth="1.2" />
+    <svg viewBox="93 92 326 326" fill="currentColor" aria-hidden className={className}>
+      <path d="M278.58 404.28c-9.96 0-19.43-1.89-28.4-5.69-8.88-3.76-17-9.14-23.91-15.85a72.066 72.066 0 01-23.37 3.89h-.82c-12.82 0-25.42-3.41-36.49-9.86a77.284 77.284 0 01-27.5-26.9 72.549 72.549 0 01-10.14-36.98v-.97c0-5.79.78-12.07 2.36-18.83a79.616 79.616 0 01-18.52-25.41 73.658 73.658 0 01.31-61.58 76.11 76.11 0 0119.12-25.68 69 69 0 0128.99-15.26c2.08-11.1 6.8-21.58 13.77-30.49 7.16-9.16 15.91-16.33 26.28-21.51a73.25 73.25 0 0132.81-7.77h.37c9.97 0 19.43 1.89 28.39 5.66 8.96 3.8 16.93 9.08 23.91 15.85a72.973 72.973 0 0123.44-3.88h.18c13.36 0 25.71 3.28 37.07 9.87a74.967 74.967 0 0127.18 26.9c6.99 11.36 10.48 24.01 10.48 37.95 0 5.79-.8 12.08-2.4 18.83 7.97 7.37 14.15 15.94 18.53 25.71 4.39 9.57 6.58 19.62 6.58 30.18 0 10.77-2.3 21.14-6.88 31.1a78.025 78.025 0 01-19.43 25.98 68.812 68.812 0 01-28.68 14.95 68.642 68.642 0 01-14.05 30.49 73.558 73.558 0 01-26.01 21.52 73.291 73.291 0 01-32.82 7.77h-.37l.02.01zm-73.85-37.35c9.96 0 18.63-2.1 26-6.29l56.21-32.28a6.526 6.526 0 002.97-5.48v-25.92l-72.32 41.56a12.148 12.148 0 01-6.57 1.93c-2.33 0-4.61-.67-6.58-1.93l-56.48-32.57c-.01.7-.12 1.4-.3 2.08v3.59c-.01 10.16 2.38 19.52 7.17 28.1 4.98 8.37 11.86 14.95 20.63 19.73 8.69 4.88 18.5 7.46 28.47 7.46.27 0 .56-.01.83-.01l-.03.03zm3.01-48.75c1.01.55 2.14.86 3.28.89 1 .01 1.99-.29 2.99-.89l22.43-12.86-72.04-41.85c-4.06-2.23-6.59-6.5-6.59-11.12 0-.18.01-.36.01-.53v-64.85c-9.96 4.37-17.94 11.15-23.92 20.33a52.59 52.59 0 00-8.96 29.35v.54c0 9.77 2.49 19.13 7.48 28.07 4.97 8.98 11.44 15.76 19.41 20.35l55.91 32.57zm70.83 66.35c10.56 0 20.14-2.39 28.71-7.17 17.13-9.43 27.79-27.44 27.79-47v-65.39-.3c0-2.11-1.15-4.06-2.99-5.08l-22.72-13.15v83.39c0 .18.01.36.01.54 0 4.63-2.52 8.89-6.58 11.12l-56.5 32.59a54.336 54.336 0 0032.04 10.45h.25-.01zm11.37-109.39v-40.63l-33.78-19.13-34.07 19.13v40.65l34.07 19.13 33.78-19.15zm-87.27-95.32c0-.18-.01-.37-.01-.55 0-4.63 2.53-8.89 6.59-11.12l56.5-32.56a54.37 54.37 0 00-32.08-10.48h-.21c-10.55 0-20.12 2.4-28.69 7.18a53.45 53.45 0 00-20.34 19.73 55.63 55.63 0 00-7.18 27.32v65.02c0 2.41 1 4.3 2.99 5.69l22.41 13.15.02-83.38zm151.85 142.87c9.97-4.39 17.83-11.18 23.6-20.34 5.98-9.16 8.97-19.12 8.97-29.89a56.99 56.99 0 00-7.47-28.08c-4.98-8.97-11.46-15.75-19.43-20.34l-55.9-32.29c-1.2-.78-2.29-1.07-3.28-.88-1.07 0-2.11.32-2.99.9l-22.43 12.54 72.33 42.15c2.07 1.04 3.75 2.72 4.79 4.78a11.63 11.63 0 011.81 6.23v65.22zm-60.09-151.84a11.447 11.447 0 0113.16 0l56.79 33.17v-5.38c0-9.56-2.39-18.63-7.18-27.19-4.54-8.73-11.5-16-20.02-20.93-8.57-5.18-18.53-7.78-29.88-7.78-9.96 0-18.64 2.1-26.01 6.28l-56.22 32.29a6.508 6.508 0 00-2.99 5.48v25.89l72.35-41.83z" />
     </svg>
   )
 }
 
-/** Anthropic / Claude logo — the stylised A. */
+/** Anthropic / Claude — official handwritten spark mark, cropped to a square around the mark. */
 function ClaudeIcon({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-      {/* Claude's double-stroke A mark */}
-      <path d="M14.432 4.556l5.341 13.288a.65.65 0 01-.603.896h-.695a.65.65 0 01-.602-.408l-1.373-3.42H7.5l-1.373 3.42a.65.65 0 01-.602.408h-.695a.65.65 0 01-.603-.896l5.341-13.288a1.3 1.3 0 012.464 0l.4.996zM8.1 13.312h7.8L12 4.912l-3.9 8.4z" />
+    <svg viewBox="53 53 405 405" fill="currentColor" aria-hidden className={className}>
+      <path d="M142.27 316.619l73.655-41.326 1.238-3.589-1.238-1.996-3.589-.001-12.31-.759-42.084-1.138-36.498-1.516-35.361-1.896-8.897-1.895-8.34-10.995.859-5.484 7.482-5.03 10.717.935 23.683 1.617 35.537 2.452 25.782 1.517 38.193 3.968h6.064l.86-2.451-2.073-1.517-1.618-1.517-36.776-24.922-39.81-26.338-20.852-15.166-11.273-7.683-5.687-7.204-2.451-15.721 10.237-11.273 13.75.935 3.513.936 13.928 10.716 29.749 23.027 38.848 28.612 5.687 4.727 2.275-1.617.278-1.138-2.553-4.271-21.13-38.193-22.546-38.848-10.035-16.101-2.654-9.655c-.935-3.968-1.617-7.304-1.617-11.374l11.652-15.823 6.445-2.073 15.545 2.073 6.547 5.687 9.655 22.092 15.646 34.78 24.265 47.291 7.103 14.028 3.791 12.992 1.416 3.968 2.449-.001v-2.275l1.997-26.641 3.69-32.707 3.589-42.084 1.239-11.854 5.863-14.206 11.652-7.683 9.099 4.348 7.482 10.716-1.036 6.926-4.449 28.915-8.72 45.294-5.687 30.331h3.313l3.792-3.791 15.342-20.372 25.782-32.227 11.374-12.789 13.27-14.129 8.517-6.724 16.1-.001 11.854 17.617-5.307 18.199-16.581 21.029-13.75 17.819-19.716 26.54-12.309 21.231 1.138 1.694 2.932-.278 44.536-9.479 24.062-4.347 28.714-4.928 12.992 6.066 1.416 6.167-5.106 12.613-30.71 7.583-36.018 7.204-53.636 12.689-.657.48.758.935 24.164 2.275 10.337.556h25.301l47.114 3.514 12.309 8.139 7.381 9.959-1.238 7.583-18.957 9.655-25.579-6.066-59.702-14.205-20.474-5.106-2.83-.001v1.694l17.061 16.682 31.266 28.233 39.152 36.397 1.997 8.999-5.03 7.102-5.307-.758-34.401-25.883-13.27-11.651-30.053-25.302-1.996-.001v2.654l6.926 10.136 36.574 54.975 1.895 16.859-2.653 5.485-9.479 3.311-10.414-1.895-21.408-30.054-22.092-33.844-17.819-30.331-2.173 1.238-10.515 113.261-4.929 5.788-11.374 4.348-9.478-7.204-5.03-11.652 5.03-23.027 6.066-30.052 4.928-23.886 4.449-29.674 2.654-9.858-.177-.657-2.173.278-22.37 30.71-34.021 45.977-26.919 28.815-6.445 2.553-11.173-5.789 1.037-10.337 6.243-9.2 37.257-47.392 22.47-29.371 14.508-16.961-.101-2.451h-.859l-98.954 64.251-17.618 2.275-7.583-7.103.936-11.652 3.589-3.791 29.749-20.474-.101.102.024.101z" />
     </svg>
   )
 }
 
-/** Google Gemini sparkle logo — the four-pointed star. */
+/** Google Gemini — official four-pointed sparkle. */
 function GeminiIcon({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-      <path d="M12 2C12 7.523 7.523 12 2 12c5.523 0 10 4.477 10 10 0-5.523 4.477-10 10-10-5.523 0-10-4.477-10-10z" />
+    <svg viewBox="-3 -3 71 71" fill="currentColor" aria-hidden className={className}>
+      <path d="M32.447 0c.68 0 1.273.465 1.439 1.125a38.904 38.904 0 001.999 5.905c2.152 5 5.105 9.376 8.854 13.125 3.751 3.75 8.126 6.703 13.125 8.855a38.98 38.98 0 005.906 1.999c.66.166 1.124.758 1.124 1.438 0 .68-.464 1.273-1.125 1.439a38.902 38.902 0 00-5.905 1.999c-5 2.152-9.375 5.105-13.125 8.854-3.749 3.751-6.702 8.126-8.854 13.125a38.973 38.973 0 00-2 5.906 1.485 1.485 0 01-1.438 1.124c-.68 0-1.272-.464-1.438-1.125a38.913 38.913 0 00-2-5.905c-2.151-5-5.103-9.375-8.854-13.125-3.75-3.749-8.125-6.702-13.125-8.854a38.973 38.973 0 00-5.905-2A1.485 1.485 0 010 32.448c0-.68.465-1.272 1.125-1.438a38.903 38.903 0 005.905-2c5-2.151 9.376-5.104 13.125-8.854 3.75-3.749 6.703-8.125 8.855-13.125a38.972 38.972 0 001.999-5.905A1.485 1.485 0 0132.447 0z" />
     </svg>
   )
 }
 
-/** Perplexity logo — the abstract compass. */
+/** Perplexity — official geometric abstract mark, cropped to a square around the mark. */
 function PerplexityIcon({ className }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-      <path fillRule="evenodd" clipRule="evenodd" d="M12 2L4 8v3.5l3-2v7L12 22l5-5.5v-7l3 2V8l-8-6zm0 2.5L7 8.4v1.7L12 6.5l5 3.6V8.4L12 4.5zM8 11.7l4 2.8 4-2.8v4.6L12 19.5l-4-3.2v-4.6z" />
+    <svg viewBox="78 78 355 355" fill="currentColor" fillRule="evenodd" clipRule="evenodd" aria-hidden className={className}>
+      <path d="M348.851 128.063l-68.946 58.302h68.946v-58.302zm-83.908 48.709l100.931-85.349v94.942h32.244v143.421h-38.731v90.004l-94.442-86.662v83.946h-17.023v-83.906l-96.596 86.246v-89.628h-37.445V186.365h38.732V90.768l95.309 84.958v-83.16h17.023l-.002 84.206zm-29.209 26.616c-34.955.02-69.893 0-104.83 0v109.375h20.415v-27.121l84.415-82.254zm41.445 0l82.208 82.324v27.051h21.708V203.388c-34.617 0-69.274.02-103.916 0zm-42.874-17.023l-64.669-57.646v57.646h64.669zm13.617 124.076v-95.2l-79.573 77.516v88.731l79.573-71.047zm17.252-95.022v94.863l77.19 70.83c0-29.485-.012-58.943-.012-88.425l-77.178-77.268z" />
+    </svg>
+  )
+}
+
+/** xAI / Grok — official slash-and-arc mark, cropped to a square around the mark. */
+function GrokIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="53 52 406 406" fill="currentColor" aria-hidden className={className}>
+      <path d="M213.235 306.019l178.976-180.002v.169l51.695-51.763c-.924 1.32-1.86 2.605-2.785 3.89-39.281 54.164-58.46 80.649-43.07 146.922l-.09-.101c10.61 45.11-.744 95.137-37.398 131.836-46.216 46.306-120.167 56.611-181.063 14.928l42.462-19.675c38.863 15.278 81.392 8.57 111.947-22.03 30.566-30.6 37.432-75.159 22.065-112.252-2.92-7.025-11.67-8.795-17.792-4.263l-124.947 92.341zm-25.786 22.437l-.033.034L68.094 435.217c7.565-10.429 16.957-20.294 26.327-30.149 26.428-27.803 52.653-55.359 36.654-94.302-21.422-52.112-8.952-113.177 30.724-152.898 41.243-41.254 101.98-51.661 152.706-30.758 11.23 4.172 21.016 10.114 28.638 15.639l-42.359 19.584c-39.44-16.563-84.629-5.299-112.207 22.313-37.298 37.308-44.84 102.003-1.128 143.81z" />
     </svg>
   )
 }

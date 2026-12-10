@@ -1,13 +1,13 @@
 "use client"
 
 import { useLayoutEffect, useState } from "react"
-import { motion, motionValue, useTransform, type MotionValue } from "motion/react"
+import { motion, transform, useMotionValueEvent, useTransform, type MotionValue, type Variants } from "motion/react"
 import { cn } from "@/lib/utils"
-import { TOUR_STOPS } from "@/lib/hero-tour.mjs"
+import { TOUR_SCROLL_ANCHORS, TOUR_STOPS, TURN_FIRST_FRAME } from "@/lib/hero-tour.mjs"
 export { TOUR_STOPS }
 
 /**
- * The phone tour's chapters, and where each starts in the hero clip (v6), in seconds: a few
+ * The phone tour's chapters, and where each starts in the 30-second clip, in seconds: a few
  * frames before the tap that opens it. Home starts where the scrolled opening ends: the phone
  * rising into the hand and turning upright, which only comes to rest at 2 s (measured frame to
  * frame with ffmpeg). Re-time these if the clip changes. `left` and `right` are the lines shown
@@ -16,19 +16,26 @@ export { TOUR_STOPS }
  */
 export const CHAPTERS = [
   { label: "Home", start: 2, left: "Scroll. Roll. Streak.", mark: "Streak.", right: "Keep your daily habit going." },
-  { label: "Pix", start: 8.4, left: "100 daily handpicked stories.", mark: "100", right: "Clear, brief, and simple." },
+  { label: "Pix", start: 8.9, left: "100 daily handpicked stories.", mark: "100", right: "Clear, brief, and simple." },
   {
     label: "Nia",
-    start: 14.4,
-    left: "Dive in with AI. Meet NIA.",
+    start: 13.45,
+    left: "Meet NIA. Dive in with AI.",
     mark: "Meet NIA.",
     nia: true,
     right: "Bring context to the conversation.",
   },
-  { label: "Qix", start: 20.4, left: "No wait. Just watch.", mark: "watch.", right: "Short explainers and episodes." },
+  {
+    label: "Qix",
+    start: 21.65,
+    left: "No wait. Just watch.",
+    mark: "watch.",
+    twoLine: true,
+    right: "Short explainers and episodes.",
+  },
   {
     label: "Trax",
-    start: 33.5,
+    start: 25.94,
     left: "Be all ears.",
     mark: "all ears.",
     right: "Audio stories and explainers on the go.",
@@ -42,27 +49,36 @@ const TOUR_START = CHAPTERS[0].start
 export const HOME_Y = 144
 export const CUE_DISTANCE = 88
 const SPLASH_DISTANCE = 48
-export const LAST_CUE_Y = HOME_Y + (TOUR_STOPS.length - 1) * CUE_DISTANCE
-export const TOUR_LENGTH = SPLASH_DISTANCE + (TOUR_STOPS.length - 1) * CUE_DISTANCE
-const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
-/** Zero motion value for hooks that need a fallback when the star isn't active. */
-const fallbackMV = motionValue(0)
+export const REVEAL_DISTANCE = HOME_Y - SPLASH_DISTANCE
+// Frame 199 of the master matches the upright blue phone in the first scroll reference.
+export const OPENING_STOP = 199 / 60
+export const OPENING_Y = 128
+// Scroll 2 passes the initial dashboard and settles when its counters finish.
+export const SECOND_SCROLL_STOP = TOUR_STOPS[1]
+export const SECOND_SCROLL_Y = HOME_Y + CUE_DISTANCE
+export const START = TURN_FIRST_FRAME / 60
 
-export function tourTime(px: number) {
-  if (px < SPLASH_DISTANCE) return TOUR_START + (4 - TOUR_START) * clamp(px / SPLASH_DISTANCE, 0, 1)
-  const cue = clamp((px - SPLASH_DISTANCE) / CUE_DISTANCE, 0, TOUR_STOPS.length - 1)
-  const lower = Math.floor(cue)
-  return TOUR_STOPS[lower] + (TOUR_STOPS[Math.ceil(cue)] - TOUR_STOPS[lower]) * (cue - lower)
+// Insert intermediate stops on whole scroll pixels. All the established screen
+// and caption positions keep their places, and each new stop selects an exact frame.
+const anchorOffsets = TOUR_SCROLL_ANCHORS.map((_, i) => SPLASH_DISTANCE + i * CUE_DISTANCE)
+const offsetAtTime = transform(TOUR_SCROLL_ANCHORS, anchorOffsets)
+const offsets = [0, OPENING_Y - REVEAL_DISTANCE, ...TOUR_STOPS.map(time => Math.round(offsetAtTime(time)))]
+const times = [TOUR_START, OPENING_STOP, ...TOUR_STOPS]
+export const tourTime = transform(offsets, times)
+export const tourOffset = transform(times, offsets)
+
+export const TOUR_LENGTH = offsets[offsets.length - 1]
+export const LAST_CUE_Y = REVEAL_DISTANCE + TOUR_LENGTH
+const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
+
+export function timeAtY(y: number) {
+  if (y < REVEAL_DISTANCE) return START + (TOUR_START - START) * clamp(y / REVEAL_DISTANCE, 0, 1)
+  return tourTime(y - REVEAL_DISTANCE)
 }
 
-// Inverse of the timeline, including the frames *between* resting screens,
-// so captions follow the image that is actually being presented.
-export function tourOffset(time: number) {
-  if (time <= 4) return SPLASH_DISTANCE * clamp((time - TOUR_START) / (4 - TOUR_START), 0, 1)
-  const upper = TOUR_STOPS.findIndex((stop) => stop >= time)
-  if (upper < 1) return TOUR_LENGTH
-  const lower = TOUR_STOPS[upper - 1]
-  return SPLASH_DISTANCE + CUE_DISTANCE * (upper - 1 + (time - lower) / (TOUR_STOPS[upper] - lower))
+export function yAtTime(time: number) {
+  if (time < TOUR_START) return REVEAL_DISTANCE * clamp((time - START) / (TOUR_START - START), 0, 1)
+  return REVEAL_DISTANCE + tourOffset(time)
 }
 
 const chapterEnd = (k: number) => (k < LAST ? CHAPTERS[k + 1].start : CLIP_END)
@@ -173,6 +189,7 @@ function ChapterCaption({
   const chapter: (typeof CHAPTERS)[number] = CHAPTERS[index]
   const { right } = chapter
   const isNia = "nia" in chapter && chapter.nia
+  const isTwoLine = "twoLine" in chapter && chapter.twoLine
   // The chapter's stretch of the page's scroll.
   const from = first + tourOffset(CHAPTERS[index].start)
   const length = first + tourOffset(chapterEnd(index)) - from
@@ -190,37 +207,25 @@ function ChapterCaption({
   const leftY = useTransform(() => offset(phase(0)))
   const rightOpacity = useTransform(() => visibility(phase(1)))
   const rightY = useTransform(() => offset(phase(1)))
-  // NIA star: pops in after the text is fully visible, using the last 60% of the enter window.
-  // Goes from scale 0 → 1.5 (overshoot) → 1 as the star phase goes 0 → 0.6 → 1.
-  const starScale = useTransform(() => {
-    if (!isNia) return 1
+  // "Meet NIA." is hidden until its chapter is reached, then pops in as a timed animation (not tied to
+  // the scroll's pace); the star follows once it has landed. The rest of the line moves with the scroll.
+  const niaReached = () => {
     const p = phase(0)
-    // Star starts at 60% of the text enter and fills the rest.
-    const t = clamp((p.in - 0.6) / 0.4, 0, 1)
-    // Cubic overshoot: peaks at ~1.5 around t=0.6, settles to 1.
-    if (t <= 0) return 0
-    if (t >= 1) return 1
-    const overshoot = t < 0.55 ? t * (1.5 / 0.55) : 1.5 - (t - 0.55) * (0.5 / 0.45)
-    return overshoot * (1 - p.out)
+    return p.in > 0.05 && p.out < 1
+  }
+  const [niaShown, setNiaShown] = useState(() => isNia && niaReached())
+  useMotionValueEvent(scrollY, "change", () => {
+    if (isNia) setNiaShown(niaReached())
   })
-  const starGlow = useTransform(() => {
-    if (!isNia) return 0
-    const p = phase(0)
-    const t = clamp((p.in - 0.6) / 0.4, 0, 1)
-    // Glow peaks at t=0.5, then dims to a soft ambient.
-    const glow = t < 0.5 ? t * 2 : 1 - (t - 0.5) * 1.2
-    return Math.max(0, glow) * (1 - p.out)
-  })
-  const left = (
-    <Marked text={chapter.left} mark={chapter.mark} nia={isNia} starScale={starScale} starGlow={starGlow} />
-  )
+  const leftStyle = { opacity: leftOpacity, y: leftY }
+  const left = <Marked text={chapter.left} mark={chapter.mark} nia={isNia} twoLine={isTwoLine} popped={niaShown} />
   if (side) {
     return (
       <>
         <div className="absolute top-1/2 left-[6%] w-[28%] -translate-y-1/2 text-left">
           <motion.p
             className="text-2xl leading-tight font-bold tracking-[-0.04em] text-balance text-[#3f3f42] lg:text-5xl"
-            style={{ opacity: leftOpacity, y: leftY }}
+            style={leftStyle}
           >
             {left}
           </motion.p>
@@ -246,7 +251,7 @@ function ChapterCaption({
   return (
     <>
       <div className={slot} style={above}>
-        <motion.p className={heading} style={{ opacity: leftOpacity, y: leftY }}>
+        <motion.p className={heading} style={leftStyle}>
           {left}
         </motion.p>
       </div>
@@ -275,6 +280,26 @@ const NIA_GRADIENT = "bg-[linear-gradient(246.16deg,#af75ff_3.11%,#4d90fd_93.93%
 /** The same gradient as a CSS value for the glow's box-shadow / background. */
 const NIA_GLOW_FROM = "#4d90fd"
 const NIA_GLOW_TO = "#af75ff"
+const glow = (g: number) => `drop-shadow(0 0 ${6 + g * 10}px ${NIA_GLOW_FROM}) drop-shadow(0 0 ${g * 20}px ${NIA_GLOW_TO})`
+
+/** "Meet NIA.": from nothing to a bounce past full size, settling at 1. Gone at once on the way back. */
+const NIA_POP: Variants = {
+  hidden: { scale: 0, opacity: 0, transition: { duration: 0.15 } },
+  shown: {
+    scale: 1,
+    opacity: 1,
+    transition: { scale: { type: "spring", bounce: 0.5, visualDuration: 0.45 }, opacity: { duration: 0.12 } },
+  },
+}
+/** NIA's star: pops (0 → 1.5 → 1) once the line has landed, with a glow that flares and settles. */
+const STAR_POP: Variants = {
+  hidden: { scale: 0, filter: glow(0), transition: { duration: 0.1 } },
+  shown: {
+    scale: [0, 1.5, 1],
+    filter: [glow(0), glow(1), glow(0.4)],
+    transition: { delay: 0.85, duration: 0.5, times: [0, 0.55, 1], ease: "easeOut" },
+  },
+}
 
 /**
  * The 4-pointed sparkle star used on NIA in the format-tabs bar, inlined so there is no image
@@ -309,38 +334,56 @@ function Marked({
   text,
   mark,
   nia,
-  starScale,
-  starGlow,
+  twoLine,
+  popped,
 }: {
   text: string
   mark: string
   nia: boolean
-  starScale?: MotionValue<number>
-  starGlow?: MotionValue<number>
+  twoLine?: boolean
+  /** NIA only: whether the line has popped in, which brings the star in after it. */
+  popped?: boolean
 }) {
-  // Star glow as a CSS filter: driven by scroll, peaks bright then settles.
-  const starFilter = useTransform(
-    starGlow ?? fallbackMV,
-    (g) => `drop-shadow(0 0 ${6 + g * 10}px ${NIA_GLOW_FROM}) drop-shadow(0 0 ${g * 20}px ${NIA_GLOW_TO})`
-  )
   const at = text.indexOf(mark)
   if (at < 0) return text
+  const before = text.slice(0, at)
+  const after = text.slice(at + mark.length)
+  // For twoLine chapters (not NIA), split the pre-mark text at the last ". " boundary.
+  const splitAt = twoLine && !nia ? before.lastIndexOf(". ") : -1
+  const beforeLine1 = splitAt >= 0 ? before.slice(0, splitAt + 1) : ""
+  const beforeLine2 = splitAt >= 0 ? before.slice(splitAt + 2) : before
   return (
     <>
-      {text.slice(0, at)}
+      {splitAt >= 0 && (
+        <>
+          {beforeLine1}
+          <br />
+        </>
+      )}
+      {beforeLine2}
       {/* box-decoration-clone: a gradient that wraps onto a second line starts afresh there. */}
-      <span className={cn("relative", nia ? cn(NIA_GRADIENT, "box-decoration-clone") : "text-brand-blue")}>
-        {mark}
-        {nia && starScale && (
+      {nia ? (
+        <motion.span
+          className={cn("relative inline-block origin-center", NIA_GRADIENT)}
+          initial={false}
+          animate={popped ? "shown" : "hidden"}
+          variants={NIA_POP}
+        >
+          {mark}
           <motion.span
-            className="absolute -top-[0.35em] -right-[0.55em] block size-[0.45em] origin-center"
-            style={{ scale: starScale, filter: starFilter }}
+            className="absolute -top-[0.15em] -right-[0.6em] block size-[0.5em] origin-center"
+            initial={false}
+            animate={popped ? "shown" : "hidden"}
+            variants={STAR_POP}
           >
             <NiaStar className="size-full" />
           </motion.span>
-        )}
-      </span>
-      {text.slice(at + mark.length)}
+        </motion.span>
+      ) : (
+        <span className="relative text-brand-blue">{mark}</span>
+      )}
+      {nia && <br />}
+      {after.trimStart()}
     </>
   )
 }

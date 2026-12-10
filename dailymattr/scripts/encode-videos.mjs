@@ -28,7 +28,7 @@
 import { execFileSync } from "node:child_process"
 import { existsSync, mkdirSync, statSync } from "node:fs"
 import path from "node:path"
-import { SCREEN_CROP, SCREEN_DIR, SCRUB_COLUMNS, SCRUB_FRAMES, SCRUB_IMAGE, TURN_PREVIEWS } from "../lib/hero-tour.mjs"
+import { SCRUB_COLUMNS, SCRUB_FRAMES, SCRUB_IMAGE, TOUR_FIRST_FRAME, TOUR_FRAME_COUNT, TURN_FIRST_FRAME, TURN_PREVIEWS } from "../lib/hero-tour.mjs"
 
 // Per-video settings. crf = quality (lower is sharper and bigger): h264 ~23-28, vp9 ~32-42.
 // Tune each clip so its .webm comes out smaller than its .mp4 (the script warns if not),
@@ -37,8 +37,8 @@ import { SCREEN_CROP, SCREEN_DIR, SCRUB_COLUMNS, SCRUB_FRAMES, SCRUB_IMAGE, TURN
 const VIDEOS = [
   // The scroll-scrubbed hero uses lossless RGB at the master's native resolution and frame rate.
   {
-    name: "home-hero", input: "dailymattr phone tour v6  mini.mov", losslessRgb: true,
-    background: "#ffffff", posterAt: 31 / 60,
+    name: "home-hero", input: "dailymattr phone tour_30sec.mov", losslessRgb: true,
+    background: "#ffffff", posterAt: TURN_FIRST_FRAME / 60,
   },
   // Low-detail footage: H.264 already lands at ~0.7 MB and VP9 could not beat it.
   { name: "day-by-day", input: "Day_by_day_video.mp4", h264Crf: 26, webm: false },
@@ -166,15 +166,16 @@ for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp
           "-frames:v", "1", "-c:v", "libwebp", "-lossless", "1", previews,
         ])
       }
-      // Frames 31–120 cover the turn. Only this rectangle differs from the white background.
+      // This crop covers the full turn inside the white background.
       // Six native-resolution frames per sheet keep forward and reverse lookup inexpensive.
       const turnDir = path.join(outDir, "home-hero-turn")
       mkdirSync(turnDir, { recursive: true })
-      if (Array.from({ length: 15 }, (_, i) => path.join(turnDir, `${i}.webp`)).some(stale)) {
+      const turnSheets = Math.ceil((TOUR_FIRST_FRAME - TURN_FIRST_FRAME) / 6)
+      if (Array.from({ length: turnSheets }, (_, i) => path.join(turnDir, `${i}.webp`)).some(stale)) {
         ffmpeg([
           "-i", lossless, "-map", "0:v:0", "-vf",
-          "trim=start_frame=31:end_frame=121,crop=640:928:676:152,format=rgb24,tile=3x2",
-          "-frames:v", "15", "-c:v", "libwebp", "-lossless", "1", "-start_number", "0",
+          `trim=start_frame=${TURN_FIRST_FRAME}:end_frame=${TOUR_FIRST_FRAME},crop=640:928:676:152,format=rgb24,tile=3x2`,
+          "-frames:v", String(turnSheets), "-c:v", "libwebp", "-lossless", "1", "-start_number", "0",
           "-f", "image2", path.join(turnDir, "%d.webp"),
         ])
       }
@@ -186,44 +187,21 @@ for (const { name, input, dir = "videos", maxWidth = MAX_WIDTH, h264Crf = 26, vp
       // same RGB pixels and allow random access in either direction there too.
       const stripDir = path.join(outDir, "home-hero-frames")
       mkdirSync(stripDir, { recursive: true })
-      const stripCount = Math.ceil((2353 - 121) / 6)
-      // Keep one full Home frame for the hand and phone. All six screen
-      // cells retain their source pixels, frame numbers and presentation rate.
-      const screenDir = path.join(publicDir, SCREEN_DIR.slice(1))
-      mkdirSync(screenDir, { recursive: true })
-      const plate = path.join(screenDir, "plate.webp")
-      if (stale(plate)) {
-        ffmpeg(["-ss", "4", "-i", lossless, "-frames:v", "1", "-vf", "crop=640:928:700:152,format=rgb24",
-          "-c:v", "libwebp", "-lossless", "1", plate])
-      }
-      // Group 19 ends at Home (frame 240). Earlier groups include a moving
-      // hand outside the screen, so the player uses the full strips there.
-      const firstScreenStrip = 20
-      const screenCount = stripCount - firstScreenStrip
-      const cropEdited = statSync(path.join(root, "lib/hero-tour.mjs")).mtimeMs
-      const screenStrips = Array.from({ length: screenCount }, (_, i) => path.join(screenDir, `${firstScreenStrip + i}.webp`))
-      if (screenStrips.some(file => stale(file) || statSync(file).mtimeMs < cropEdited)) {
-        const { x, y, width, height } = SCREEN_CROP
-        ffmpeg([
-          "-i", lossless, "-map", "0:v:0", "-vf",
-          `trim=start_frame=${121 + firstScreenStrip * 6}:end_frame=2353,crop=${width}:${height}:${700 + x}:${152 + y},format=rgb24,tile=3x2`,
-          "-frames:v", String(screenCount), "-c:v", "libwebp", "-lossless", "1", "-compression_level", "1",
-          "-start_number", String(firstScreenStrip), "-f", "image2", path.join(screenDir, "%d.webp"),
-        ])
-      }
+      const chapterFrames = TOUR_FRAME_COUNT - TOUR_FIRST_FRAME
+      const stripCount = Math.ceil(chapterFrames / 6)
       if (Array.from({ length: stripCount }, (_, i) => path.join(stripDir, `${i}.webp`)).some(stale)) {
         ffmpeg([
           "-i", lossless, "-map", "0:v:0", "-vf",
-          "trim=start_frame=121,crop=640:928:700:152,format=rgb24,tile=3x2",
+          `trim=start_frame=${TOUR_FIRST_FRAME},crop=640:928:700:152,format=rgb24,tile=3x2`,
           "-frames:v", String(stripCount), "-c:v", "libwebp", "-lossless", "1", "-compression_level", "1",
           "-start_number", "0", "-f", "image2", path.join(stripDir, "%d.webp"),
         ])
       }
       const groupSize = 15
-      const groupCount = Math.ceil((2353 - 121) / groupSize)
+      const groupCount = Math.ceil(chapterFrames / groupSize)
       if (Array.from({ length: groupCount }, (_, i) => path.join(chapterDir, `${i}.ivf`)).some(stale)) {
         ffmpeg([
-          "-i", lossless, "-map", "0:v:0", "-vf", "trim=start_frame=121,setpts=PTS-STARTPTS,crop=640:928:700:152",
+          "-i", lossless, "-map", "0:v:0", "-vf", `trim=start_frame=${TOUR_FIRST_FRAME},setpts=PTS-STARTPTS,crop=640:928:700:152`,
           "-c:v", "libvpx-vp9", "-lossless", "1", "-pix_fmt", "gbrp", "-colorspace", "rgb", "-color_range", "pc",
           "-b:v", "0", "-cpu-used", "4", "-row-mt", "1", "-auto-alt-ref", "0",
           "-g", String(groupSize), "-keyint_min", String(groupSize),

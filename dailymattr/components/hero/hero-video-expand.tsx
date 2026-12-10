@@ -8,9 +8,9 @@ import { useLenis } from "lenis/react"
 import { useNavHeight } from "@/components/navbar/nav-height"
 import { ScrubVideo } from "@/components/shared/scrub-video"
 import type { VideoAsset } from "@/lib/videos"
-import { SCRUB_IMAGE } from "@/lib/hero-tour.mjs"
+import { SCRUB_IMAGE, tourMediaUrl } from "@/lib/hero-tour.mjs"
 
-import { CHAPTERS, CLIP_END, ChapterCaptions, type CaptionLayout, HOME_Y, TOUR_LENGTH, TOUR_STOPS, tourOffset, tourTime } from "./hero-chapters"
+import { CHAPTERS, CLIP_END, ChapterCaptions, type CaptionLayout, HOME_Y, OPENING_STOP, OPENING_Y, REVEAL_DISTANCE, SECOND_SCROLL_STOP, SECOND_SCROLL_Y, START, TOUR_LENGTH, TOUR_STOPS, timeAtY, tourOffset, yAtTime } from "./hero-chapters"
 import { HeroShowcase } from "./hero-showcase"
 import { PhoneTurn, phoneTopAt } from "./phone-turn"
 import { ChapterFrames } from "./chapter-frames"
@@ -85,67 +85,107 @@ const mixBox = (a: Box, b: Box, t: number): Box => ({
 
 // The clip opens on 0.4 s of empty white, then the phone rises in fast;
 // the scroll starts it at frame 31 (0.517 s), so the phone is already in frame on load. At that
-// moment the phone's top edge sits at row 585 of 1080 (PHONE_TOP, a share of the frame's
+// moment the phone's top edge sits at row 586 of 1080 (PHONE_TOP, a share of the frame's
 // height); PEEK is how much of it shows above the bottom of the first screen on load.
 // The grow scrubs it on to where the tour's first chapter starts (the phone at rest, upright in the
 // hand); from there the tour scrubs it on to the end (see hero-chapters.tsx).
-const START = 31 / 60
-const REVEAL_DISTANCE = 96
-const FIRST_HOME_FRAME_DISTANCE = HOME_Y
-const PHONE_TOP = 585 / 1080
+const PHONE_TOP = phoneTopAt(START)
 const PEEK = 10
 // The phone's top and bottom edges once it rests upright in the hand for the tour, as rows of
 // the 1080-row frame (top from phone-turn's TOP table; bottom measured on screen).
-const PHONE_REST_TOP = 161 / 1080
+const PHONE_REST_TOP = 163 / 1080
 const PHONE_REST_BOTTOM = 856 / 1080
 
 // A discrete gesture plays the opening on a display clock. Native scrollbar
 // movement selects an exact position, including during the turn.
-const clampReveal = (y: number) => Math.max(0, Math.min(FIRST_HOME_FRAME_DISTANCE, y))
+const clampHome = (y: number) => Math.max(0, Math.min(SECOND_SCROLL_Y, y))
+const MAX_OPENING_PACE = 2.3
+const DASHBOARD_PACE = 1.25
 
-function useRevealPosition(scroll: MotionValue<number>, gestureTarget: MotionValue<number | null>, turnWaiting: MotionValue<boolean>, splashPace: MotionValue<number>, painted: MotionValue<number>) {
-  const position = useMotionValue(clampReveal(scroll.get()))
+function useHomePosition(scroll: MotionValue<number>, gestureTarget: MotionValue<number | null>, turnWaiting: MotionValue<boolean>, buffering: MotionValue<boolean>, mediaPace: MotionValue<number>, painted: MotionValue<number>) {
+  const position = useMotionValue(clampHome(scroll.get()))
   useLayoutEffect(() => {
-    const destination = () => clampReveal(scroll.get())
+    const destination = () => clampHome(scroll.get())
     position.set(destination())
     let raf = 0
     let previous = 0
     let velocity = 0
+    let holdUntil = 0
+    let lastGoal = destination()
+    let dragStart: { y: number; now: number; direction: number } | null = null
+    let releasePace = MAX_OPENING_PACE
     const step = (now: number) => {
       const dt = Math.min((now - previous) / 1000, 1 / 30)
       previous = now
-      if (turnWaiting.get() || splashPace.get() === 0) {
+      if (turnWaiting.get() || buffering.get() || mediaPace.get() === 0) {
         raf = requestAnimationFrame(step)
         return
       }
       const goal = destination()
-      // Keep the phone upright while the chapter clock returns to Home.
-      if (goal < HOME_Y && position.get() === HOME_Y && painted.get() > 4 + 1 / 120) {
+      // Finish returning from later chapters before moving back through Scroll 2.
+      if (goal < SECOND_SCROLL_Y && position.get() === SECOND_SCROLL_Y && painted.get() > SECOND_SCROLL_STOP + 1 / 120) {
         raf = requestAnimationFrame(step)
         return
       }
-      const distance = goal - position.get()
-      // The rise and the splash span different amounts of footage per scroll pixel.
-      // A single gesture should play both at a pace close to the source.
-      const speed = position.get() < REVEAL_DISTANCE ? 72 : 24 * splashPace.get()
-      const desired = Math.max(-speed, Math.min(speed, distance * 16))
-      velocity += (desired - velocity) * (1 - Math.exp(-dt * 26))
-      const advance = velocity * dt
-      if (Math.abs(distance) < 0.015 || (Math.sign(advance) === Math.sign(distance) && Math.abs(advance) >= Math.abs(distance))) {
-        position.set(goal)
-        velocity = 0
-        raf = 0
+      const y = position.get()
+      if (y === OPENING_Y && now < holdUntil) {
+        raf = requestAnimationFrame(step)
         return
       }
-      position.set(clampReveal(position.get() + advance))
+      // Ease in source seconds so the change in scroll distance at the top
+      // of the rise does not introduce a jump in the phone's rotation speed.
+      const at = timeAtY(y)
+      const crossing = (y < OPENING_Y && goal >= OPENING_Y) || (y > OPENING_Y && goal <= OPENING_Y)
+      const end = crossing ? OPENING_Y : goal
+      const distance = timeAtY(end) - at
+      // The first frames move the phone the farthest. Stay near native speed
+      // there and gradually pick up speed as the upright pose steadies.
+      const openingPace = mix(1.05, MAX_OPENING_PACE, ease(clamp01((at - START) / (CHAPTERS[0].start - START))))
+      const inTurn = at < OPENING_STOP || (at === OPENING_STOP && distance < 0)
+      const pace = Math.min(inTurn ? openingPace : DASHBOARD_PACE, releasePace)
+      const speed = at > TOUR_STOPS[0] ? Math.min(pace, mediaPace.get()) :
+        pace * (y >= REVEAL_DISTANCE ? Math.min(1, mediaPace.get()) : 1)
+      const desired = Math.max(-speed, Math.min(speed, distance * 14))
+      velocity += (desired - velocity) * (1 - Math.exp(-dt * 24))
+      const advance = velocity * dt
+      if (Math.abs(distance) < 0.001 || (Math.sign(advance) === Math.sign(distance) && Math.abs(advance) >= Math.abs(distance))) {
+        position.set(end)
+        velocity = 0
+        if (crossing) holdUntil = now + SCREEN_DWELL_MS
+        raf = end === goal ? 0 : requestAnimationFrame(step)
+        return
+      }
+      // Paint the zero-streak dashboard on the way through in either direction.
+      // Carry velocity across it so the counters fill during the same gesture.
+      const next = at + advance
+      const dashboard = TOUR_STOPS[0]
+      const crossesDashboard = (at < dashboard && next >= dashboard) || (at > dashboard && next <= dashboard)
+      position.set(crossesDashboard ? HOME_Y : clampHome(yAtTime(next)))
       raf = requestAnimationFrame(step)
     }
     const unsubscribe = scroll.on("change", y => {
       const expected = gestureTarget.get()
+      const goal = clampHome(y)
+      const direction = Math.sign(goal - lastGoal)
+      if (expected !== null && goal > 0 && goal < SECOND_SCROLL_Y && goal !== OPENING_Y) {
+        if (!dragStart || dragStart.direction !== direction) dragStart = { y: lastGoal, now: performance.now(), direction }
+        releasePace = MAX_OPENING_PACE
+      } else {
+        // Carry a slow finger's pace into the short settle after release.
+        // A single wheel notch or keypress has no continuous input history.
+        releasePace = MAX_OPENING_PACE
+        if (dragStart && direction === dragStart.direction && (goal === 0 || goal === OPENING_Y || goal === SECOND_SCROLL_Y)) {
+          const seconds = Math.max(0.001, (performance.now() - dragStart.now) / 1000)
+          const speed = Math.abs(timeAtY(lastGoal) - timeAtY(dragStart.y)) / seconds
+          releasePace = Math.max(0.85, Math.min(MAX_OPENING_PACE, speed))
+        }
+        dragStart = null
+      }
+      lastGoal = goal
       if (expected === null) {
         cancelAnimationFrame(raf)
-        raf = velocity = 0
-        position.set(clampReveal(y))
+        raf = velocity = holdUntil = 0
+        position.set(goal)
         return
       }
       if (raf || destination() === position.get()) return
@@ -156,22 +196,21 @@ function useRevealPosition(scroll: MotionValue<number>, gestureTarget: MotionVal
       unsubscribe()
       cancelAnimationFrame(raf)
     }
-  }, [scroll, position, gestureTarget, turnWaiting, splashPace, painted])
+  }, [scroll, position, gestureTarget, turnWaiting, buffering, mediaPace, painted])
   return useTransform(() => {
-    const opening = position.get()
-    const overflow = Math.max(0, scroll.get() - FIRST_HOME_FRAME_DISTANCE)
-    return opening + (opening >= FIRST_HOME_FRAME_DISTANCE ? overflow : 0)
+    const home = position.get()
+    const overflow = Math.max(0, scroll.get() - SECOND_SCROLL_Y)
+    return home + (home === SECOND_SCROLL_Y ? overflow : 0)
   })
 }
 
 // Measured intervals where the source holds on the same screen. Keep the
 // actual feed scrolls, video opens and page slides at the previewed 1.25x pace.
 const STILL_INTERVALS = [
-  [4.03, 4.42], [4.58, 5.27], [5.53, 5.92], [8.54, 8.9],
-  [10.11, 10.64], [11.21, 11.74], [12.31, 12.84], [13.41, 14.24],
-  [14.78, 16.56], [17.63, 18.99], [23.08, 23.42], [27.26, 27.59],
-  [28.13, 28.89], [32.89, 33.42], [33.59, 34.32], [35.39, 35.82],
-  [36.76, 37.49], [37.89, 39.14],
+  [8.45, 8.78], [9.15, 9.8],
+  [10.4, 11.15], [12.4, 13.28], [13.92, 14.35], [15, 15.9],
+  [16.5, 17.65], [18.5, 19.6], [20.4, 21], [21.86, 22.05],
+  [26.8, 27.42], [28.15, 29.23],
 ]
 const SCREEN_DWELL_MS = 180
 const FRAME = 1 / 60
@@ -248,9 +287,13 @@ function useTourPlayback(target: MotionValue<number>, painted: MotionValue<numbe
       }
     }
     function update(goal: number) {
-      if (gestureTarget.get() === null || (goal <= 4 && time.get() <= 4)) {
+      if (gestureTarget.get() === null || (goal <= SECOND_SCROLL_STOP && time.get() <= SECOND_SCROLL_STOP)) {
         cancel()
         time.set(goal)
+        if (goal === SECOND_SCROLL_STOP) {
+          resting = goal
+          arrived = performance.now()
+        }
         return
       }
       if (goal !== time.get()) schedule()
@@ -309,7 +352,7 @@ function textBottom(box: Element | null) {
  * and phone stand.
  */
 export function HeroVideoExpand({ video: asset }: { video: VideoAsset }) {
-  preload(SCRUB_IMAGE, { as: "image", media: "(prefers-reduced-motion: no-preference)" })
+  preload(tourMediaUrl(SCRUB_IMAGE), { as: "image", media: "(prefers-reduced-motion: no-preference)" })
   const reduceMotion = useReducedMotion()
   const [size, setSize] = useState<Size | null>(null)
 
@@ -453,16 +496,13 @@ function PinnedExpand({
   const turnWaiting = useMotionValue(false)
   const splashPace = useMotionValue(1)
   const painted = useMotionValue<number>(CHAPTERS[0].start)
-  const scrollY = useRevealPosition(nativeScroll, gestureTarget, turnWaiting, splashPace, painted)
+  const buffering = useMotionValue(false)
+  const scrollY = useHomePosition(nativeScroll, gestureTarget, turnWaiting, buffering, splashPace, painted)
   const preview = useScrubPreview()
   const grow = useTransform(() => clamp01(scrollY.get() / tourStart))
 
   // The clip follows the reveal first, then the chapter tour.
-  const targetTime = useTransform(() => {
-    const y = scrollY.get()
-    if (y < tourStart) return mix(START, CHAPTERS[0].start, clamp01(y / tourStart))
-    return tourTime(y - tourStart)
-  })
+  const targetTime = useTransform(() => timeAtY(scrollY.get()))
   const turnCovered = useMotionValue(false)
   const chapterCovered = useMotionValue(false)
   const videoVisibility = useTransform(() => {
@@ -470,7 +510,6 @@ function PinnedExpand({
     const chapter = chapterCovered.get()
     return turn || chapter ? "hidden" : "visible"
   })
-  const buffering = useMotionValue(false)
   const time = useTourPlayback(targetTime, painted, chapterCovered, buffering, gestureTarget, splashPace)
   const visibleTime = useTransform(() => {
     const frame = painted.get()
@@ -566,7 +605,7 @@ function PinnedExpand({
     // Pinned for the tour; the grow happens while the card rises to the navbar.
     <div
       ref={ref}
-      data-scroll-scrub-hero={FIRST_HOME_FRAME_DISTANCE}
+      data-scroll-scrub-hero={HOME_Y}
       className="relative"
       style={{ height: h + (tourStart - pinDistance) + tourLength, marginTop: -copyHeight }}
     >
