@@ -77,22 +77,21 @@ export function Footer() {
             </div>
           </nav>
 
-          {/* Social and "Ask your AI" icons, then (phones and tablets only) the app badges.
-              On desktop the icons sit right-aligned under the link columns, in the flow so the
-              row below always starts under them. They're pulled up 1.75rem: the social row
-              (1.25rem + 1rem gap) lines up beside the last link ("Lifestyle", only the longest
-              column reaches that far) and the "Ask your AI" row starts 0.5rem under it. The app
-              badges move to the row below. */}
-          <div className="flex flex-col gap-6 lg:-mt-7 lg:items-end lg:gap-4">
-            <FooterSocialLinks />
-            <SummarizeWithAI />
-            <AppBadges className="lg:hidden" />
+          {/* Phones and tablets: social and "Ask your AI" icons, then the app badges.
+              Desktop: only the badges, right-aligned under the link columns and in the flow so
+              the row below always starts under them. They're pulled up 3.25rem so "Get the app"
+              sits on the "Entertainment" row (a link is 1.5rem, with 0.25rem between); only the
+              longest column reaches that far down. The icons move to the row below. */}
+          <div className="flex flex-col gap-6 lg:-mt-13 lg:items-end">
+            <FooterSocialLinks className="lg:hidden" />
+            <SummarizeWithAI className="lg:hidden" />
+            <AppBadges />
           </div>
           </div>
         </div>
 
-        {/* Under the newsletter and link columns: company details on the left, the app badges on
-            the right (desktop; phones and tablets show the badges above, after the icons). */}
+        {/* Under the newsletter and link columns: company details on the left, the social and
+            "Ask your AI" icons on the right (desktop; phones and tablets show them above). */}
         <div className="mt-12 flex flex-col gap-8 max-sm:mt-8 lg:mt-10 lg:flex-row lg:items-end lg:justify-between lg:gap-20">
           {/* CIN and GSTIN, then the registered and corporate addresses, one line each where
               there is room. */}
@@ -108,7 +107,10 @@ export function Footer() {
               Developers, Kavuri Hills Rd, Kakatiya Hills, CBI Colony, Madhapur, Hyderabad, Telangana, India 500 081
             </p>
           </address>
-          <AppBadges className="hidden shrink-0 lg:flex" />
+          <div className="hidden shrink-0 lg:flex lg:flex-col lg:items-end lg:gap-4">
+            <FooterSocialLinks />
+            <SummarizeWithAI />
+          </div>
         </div>
 
         {/* Bottom bar */}
