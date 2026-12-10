@@ -19,7 +19,8 @@ import {
  *   them (at most CINEMA_GOP − 1 extra), and the group before the current one is decoded ahead
  *   while scrolling back, so reverse scrubbing is as immediate as forward.
  * - A <video> (Safari, iOS, or if the decoder fails): the H.264 copy, fetched whole and then
- *   seeked to each frame, as Apple's product pages do.
+ *   seeked to each frame, as Apple's product pages do; the few frames a screen change is drawn
+ *   from are copied as they are seeked to.
  *
  * Neither plays on its own: a frame only changes when `seek` is called. Until the asked-for frame
  * is ready, `frame()` returns the closest decoded frame between the last one shown and the target,
@@ -30,10 +31,16 @@ import {
 export type ShownFrame = { image: CanvasImageSource; index: number }
 
 export interface FrameSource {
-  /** Ask for a frame: 0 … CINEMA_FRAME_COUNT − 1. */
-  seek(index: number): void
+  /**
+   * Ask for a frame: 0 … CINEMA_FRAME_COUNT − 1. `keep` lists other frames the picture needs
+   * at the same time (a screen change drawn between two frames): decoded after the target and
+   * held until they are no longer asked for.
+   */
+  seek(index: number, keep?: readonly number[]): void
   /** What to paint now (see above), or null before any frame is available. */
   frame(): ShownFrame | null
+  /** A decoded frame, if it is ready (for the frames named in `keep`); null otherwise. */
+  peek(index: number): CanvasImageSource | null
   /** Start fetching the rest of the frames (the first scroll). */
   warm(): void
   /** Release decoded frames while the hero is far off screen. */
@@ -180,9 +187,12 @@ class DecodedFrames implements FrameSource {
   private budget: number
   private target = 0
   private direction = 1
-  /** The run being fed to the decoder: from keyframe `runKey`, fed up to `fed`. */
+  /** Other frames the picture needs now (see FrameSource.seek). */
+  private keep: number[] = []
+  /** The run being fed to the decoder: from keyframe `runKey`, fed up to `fed`, output up to `received`. */
   private runKey = -1
   private fed = -1
+  private received = -1
   private shown: { frame: VideoFrame; index: number } | null = null
   private disposed = false
   private broken = false
@@ -196,13 +206,22 @@ class DecodedFrames implements FrameSource {
     this.store.want(0, 1)
   }
 
-  seek(index: number) {
+  seek(index: number, keep: readonly number[] = []) {
     const next = clampIndex(index)
-    if (next === this.target) return
-    this.direction = Math.sign(next - this.target) || this.direction
-    this.target = next
-    this.store.want(next, this.direction)
+    const kept = keep.map(clampIndex).filter((i) => i !== next)
+    const sameKeep = kept.length === this.keep.length && kept.every((i, k) => i === this.keep[k])
+    if (next === this.target && sameKeep) return
+    this.keep = kept
+    if (next !== this.target) {
+      this.direction = Math.sign(next - this.target) || this.direction
+      this.target = next
+      this.store.want(next, this.direction)
+    }
     this.pump()
+  }
+
+  peek(index: number) {
+    return this.cache.get(index) ?? null
   }
 
   warm() {
@@ -212,7 +231,7 @@ class DecodedFrames implements FrameSource {
   sleep() {
     if (!this.cache.size) return
     if (this.decoder?.state === "configured") this.decoder.reset()
-    this.runKey = this.fed = -1
+    this.runKey = this.fed = this.received = -1
     for (const frame of this.cache.values()) frame.close()
     this.cache.clear()
   }
@@ -269,13 +288,14 @@ class DecodedFrames implements FrameSource {
 
   private receive(frame: VideoFrame) {
     const index = Math.round(frame.timestamp)
+    if (index >= this.runKey && index <= this.fed) this.received = Math.max(this.received, index)
     if (this.disposed || this.cache.has(index)) {
       frame.close()
       return
     }
     this.cache.set(index, frame)
     this.evict()
-    if (index === this.target || this.between(index)) this.onFrame()
+    if (index === this.target || this.between(index) || this.keep.includes(index)) this.onFrame()
   }
 
   /** Whether a frame lies between the one on screen and the target (worth painting now). */
@@ -284,14 +304,24 @@ class DecodedFrames implements FrameSource {
     return index >= Math.min(from, this.target) && index <= Math.max(from, this.target)
   }
 
-  /** Drop the frames farthest from the target, those behind the direction of travel first. */
+  /**
+   * Drop the frames least likely to be needed: never the target or the frames kept with it,
+   * and the frames the decoder is warming (the next group ahead, or the groups behind when
+   * scrolling back) only if nothing else is left. Farthest first, those behind the direction of
+   * travel before those ahead. Without the warm window protected, a full cache could drop the
+   * very frames being decoded and decode them again forever.
+   */
   private evict() {
+    const target = this.target
+    const low = this.direction > 0 ? target : gopStart(target) - CINEMA_GOP
+    const high = this.direction > 0 ? target + CINEMA_GOP : target
     while (this.cache.size > this.budget) {
       let worst = -1
       let worstCost = -1
       for (const i of this.cache.keys()) {
-        if (i === this.target) continue
-        const offset = (i - this.target) * this.direction
+        if (i === target || this.keep.includes(i)) continue
+        if (i >= low && i <= high) continue
+        const offset = (i - target) * this.direction
         const cost = offset < 0 ? -offset * 1.5 : offset
         if (cost > worstCost) {
           worst = i
@@ -312,7 +342,7 @@ class DecodedFrames implements FrameSource {
       this.ensureDecoder()
     }
     this.runKey = key
-    this.fed = key - 1
+    this.fed = this.received = key - 1
   }
 
   /** Feed the decoder up to `end`, as far as the fetched segments go. */
@@ -337,55 +367,50 @@ class DecodedFrames implements FrameSource {
     return this.fed >= end
   }
 
-  /** The frames still missing from `from` to `to` (inclusive), in decode order. */
-  private missing(from: number, to: number) {
-    for (let i = from; i <= to; i++) if (!this.cache.has(i)) return true
-    return false
+  /**
+   * Get frame `want` decoded, feeding on up to `end`: carry on with the current run if it
+   * started at or before `want` and has either already fed it (its output is on its way) or
+   * is no further behind than `want`'s own keyframe; otherwise restart at that keyframe.
+   * A run is only restarted when it cannot deliver, so outputs on their way are never thrown
+   * away (each restart resets the decoder, which used to set off another restart, forever).
+   */
+  private decodeToward(want: number, end: number) {
+    const key = gopStart(want)
+    const running = this.runKey >= 0 && this.runKey <= want
+    const onItsWay = running && this.fed >= want && this.received < want
+    const continuing = running && this.fed < want && this.fed >= key - 1
+    if (!onItsWay && !continuing) this.restart(key)
+    this.feed(Math.max(end, Math.min(LAST, want + 1)))
+  }
+
+  private firstMissing(from: number, to: number) {
+    for (let i = Math.max(0, from); i <= Math.min(LAST, to); i++) if (!this.cache.has(i)) return i
+    return -1
   }
 
   /**
-   * Keep the decoder busy with the most useful work: first the target itself (continuing the
-   * current run when that's fewer frames than restarting from the target's keyframe), then
-   * the next group ahead, or when scrolling back the group before, so the next frames are
-   * ready before the scroll reaches them.
+   * Keep the decoder busy with the most useful work: the target, then the frames kept with it,
+   * then the next group ahead, or when scrolling back the rest of the target's group and the
+   * group before, so the next frames are ready before the scroll reaches them.
    */
   private pump() {
     if (this.disposed || this.broken) return
     const target = this.target
     try {
-      if (!this.cache.has(target)) {
-        const key = gopStart(target)
-        const continuing = this.runKey >= 0 && this.fed < target && this.fed >= key - 1 - CINEMA_GOP
-        if (this.runKey >= 0 && this.fed >= target && this.runKey <= target) {
-          // Already fed: its output is on its way.
-          if (this.decoder?.decodeQueueSize === 0 && this.fed > target + CINEMA_GOP) this.restart(key)
-          else return
-        } else if (!continuing || target - this.fed > target - key + 1) {
-          this.restart(key)
-        }
-        this.feed(target)
-        return
-      }
-      // The target is on screen. Warm the frames ahead in the direction of travel.
+      if (!this.cache.has(target)) return this.decodeToward(target, target)
+      for (const i of this.keep) if (!this.cache.has(i)) return this.decodeToward(i, i)
       if (this.direction > 0) {
         const end = Math.min(LAST, target + CINEMA_GOP)
-        if (!this.missing(target + 1, end)) return
-        if (this.runKey < 0 || this.fed < target || this.fed < gopStart(target) - 1) this.restart(gopStart(target + 1))
-        this.feed(end)
-      } else {
-        const key = gopStart(target)
-        // The current group, then the one before it.
-        if (this.missing(key, target)) {
-          if (this.runKey !== key || this.fed >= target) this.restart(key)
-          this.feed(target)
-          return
-        }
-        if (key === 0) return
-        const previous = key - CINEMA_GOP
-        if (!this.missing(previous, key - 1)) return
-        if (this.runKey !== previous || this.fed >= key) this.restart(previous)
-        this.feed(key - 1)
+        const want = this.firstMissing(target + 1, end)
+        if (want >= 0) this.decodeToward(want, end)
+        return
       }
+      const key = gopStart(target)
+      let want = this.firstMissing(key, target)
+      if (want >= 0) return this.decodeToward(want, target)
+      if (key === 0) return
+      want = this.firstMissing(key - CINEMA_GOP, key - 1)
+      if (want >= 0) this.decodeToward(want, key - 1)
     } catch {
       this.fail()
     }
@@ -402,13 +427,26 @@ class DecodedFrames implements FrameSource {
   }
 }
 
-/** The H.264 fallback: fetched whole (iOS only decodes a paused video's frames from memory), then seeked. */
+/** Copies of the video's frames kept for screen changes (each a canvas of the crop's size). */
+const SNAPSHOTS = 5
+
+/**
+ * The H.264 fallback: fetched whole (iOS only decodes a paused video's frames from memory), then
+ * seeked. During a screen change, the frames it is drawn between are seeked to in turn and
+ * copied, since the video shows one frame at a time.
+ */
 class SeekedFrames implements FrameSource {
   private video: HTMLVideoElement
   private target = 0
+  private keep: number[] = []
+  /** The frame the video was last seeked to (being seeked to while `seeking`), and the one it shows. */
+  private asked = -1
+  private showing = -1
+  /** The last target the video showed, for `frame()` while it is seeking elsewhere. */
   private shown = -1
   private seeking = false
   private ready = false
+  private snapshots = new Map<number, HTMLCanvasElement>()
   private url = ""
   private abort = new AbortController()
   private disposed = false
@@ -422,7 +460,9 @@ class SeekedFrames implements FrameSource {
     this.video = video
     video.addEventListener("seeked", () => {
       this.seeking = false
-      this.shown = this.asked
+      this.showing = this.asked
+      if (this.keep.length) this.snapshot(this.showing)
+      if (this.showing === this.target) this.shown = this.showing
       this.onFrame()
       this.update()
     })
@@ -444,32 +484,70 @@ class SeekedFrames implements FrameSource {
       .catch(() => {})
   }
 
-  private asked = -1
-
-  private update() {
-    if (!this.ready || this.seeking || this.disposed || this.asked === this.target) return
-    this.asked = this.target
-    this.seeking = true
-    // The middle of the frame, so rounding never lands on its neighbour.
-    this.video.currentTime = (this.target + 0.5) / CINEMA_FPS
+  /** Keep a copy of the frame on show, most recently used last. */
+  private snapshot(index: number) {
+    let canvas = this.snapshots.get(index)
+    if (canvas) {
+      this.snapshots.delete(index)
+    } else {
+      const oldest = this.snapshots.size >= SNAPSHOTS ? this.snapshots.keys().next().value : undefined
+      if (oldest !== undefined) {
+        canvas = this.snapshots.get(oldest)
+        this.snapshots.delete(oldest)
+      }
+      if (!canvas) {
+        canvas = document.createElement("canvas")
+        canvas.width = CINEMA_CROP.width
+        canvas.height = CINEMA_CROP.height
+      }
+      canvas.getContext("2d")?.drawImage(this.video, 0, 0, CINEMA_CROP.width, CINEMA_CROP.height)
+    }
+    this.snapshots.set(index, canvas)
   }
 
-  seek(index: number) {
+  /** Seek to the target, then to any kept frame not copied yet, one at a time. */
+  private update() {
+    if (!this.ready || this.seeking || this.disposed) return
+    let next = -1
+    if (this.showing !== this.target && !(this.keep.length && this.snapshots.has(this.target))) next = this.target
+    else next = this.keep.find((i) => i !== this.showing && !this.snapshots.has(i)) ?? -1
+    if (next < 0) return
+    this.asked = next
+    this.seeking = true
+    // The middle of the frame, so rounding never lands on its neighbour.
+    this.video.currentTime = (next + 0.5) / CINEMA_FPS
+  }
+
+  seek(index: number, keep: readonly number[] = []) {
     this.target = clampIndex(index)
+    this.keep = keep.map(clampIndex).filter((i) => i !== this.target)
+    if (this.keep.length && this.showing === this.target && !this.snapshots.has(this.target)) this.snapshot(this.target)
     this.update()
   }
 
   warm() {}
 
-  sleep() {}
+  sleep() {
+    this.snapshots.clear()
+  }
 
   frame(): ShownFrame | null {
-    return this.ready && this.shown >= 0 ? { image: this.video, index: this.shown } : null
+    if (!this.ready) return null
+    if (this.showing === this.target && !this.seeking) return { image: this.video, index: this.target }
+    const copy = this.snapshots.get(this.target) ?? (this.shown >= 0 ? this.snapshots.get(this.shown) : undefined)
+    if (copy) return { image: copy, index: this.snapshots.has(this.target) ? this.target : this.shown }
+    // The video may be on a kept frame next to the target: still a real frame of this stretch.
+    return this.showing >= 0 ? { image: this.video, index: this.showing } : null
+  }
+
+  peek(index: number) {
+    return this.snapshots.get(index) ?? null
   }
 
   destroy() {
     this.disposed = true
     this.abort.abort()
+    this.snapshots.clear()
     this.video.removeAttribute("src")
     this.video.load()
     if (this.url) URL.revokeObjectURL(this.url)
@@ -487,8 +565,9 @@ export async function createFrameSource(onFrame: () => void): Promise<FrameSourc
     // If the decoder fails at runtime (some devices claim VP9 4:4:4 and then reject it), hand
     // over to the video without losing the place.
     const proxy: FrameSource = {
-      seek: (index) => (fallback ?? decoded)!.seek(index),
+      seek: (index, keep) => (fallback ?? decoded)!.seek(index, keep),
       frame: () => (fallback ? fallback.frame() ?? decoded?.frame() ?? null : decoded!.frame()),
+      peek: (index) => (fallback ?? decoded)!.peek(index),
       warm: () => (fallback ?? decoded)!.warm(),
       sleep: () => (fallback ?? decoded)!.sleep(),
       destroy: () => {
@@ -497,14 +576,16 @@ export async function createFrameSource(onFrame: () => void): Promise<FrameSourc
       },
     }
     let target = 0
+    let keep: readonly number[] = []
     const seek = proxy.seek
-    proxy.seek = (index) => {
+    proxy.seek = (index, kept) => {
       target = index
-      seek(index)
+      keep = kept ?? []
+      seek(index, kept)
     }
     decoded = new DecodedFrames(onFrame, () => {
       fallback = new SeekedFrames(onFrame)
-      fallback.seek(target)
+      fallback.seek(target, keep)
     })
     return proxy
   }
