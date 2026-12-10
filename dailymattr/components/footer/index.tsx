@@ -24,14 +24,6 @@ import { SummarizeWithAI } from "./summarize-with-ai"
  * (React Activity: inline `display: none !important`) between the live page and the footer,
  * so the rule looks at any earlier <main> that isn't hidden, not just the adjacent one.
  */
-/**
- * On desktop, "Get the app" sits on the same line as the second-last link of the longest link
- * column ("Entertainment" in Latest Stories). A column is its title (leading-7, 1.75rem), a
- * 0.75rem gap (gap-3), then links of 1.5rem (leading-6) with 0.25rem between (gap-1).
- */
-const appLabelRow = Math.max(...footerGroups.map((g) => g.links.length)) - 2
-const appLabelTop = `${1.75 + 0.75 + appLabelRow * (1.5 + 0.25)}rem`
-
 export function Footer() {
   return (
     <footer className="w-full border-t border-border bg-background px-5 pt-16 pb-10 max-sm:pt-10 max-sm:pb-8 sm:px-6 lg:px-16 lg:border-t-0 lg:[main:not([style*='display:_none'])[data-footer-divider]~&]:border-t lg:pt-12 [main:not([style*='display:_none']):has(>[data-full-bleed]:last-child)~&]:border-t-0 lg:[main:not([style*='display:_none']):has(>[data-full-bleed]:last-child)~&]:pt-[6.0625rem] [.theme-nia_&]:bg-[#0b0b0d] [.nia-layout_&]:lg:pt-[6.0625rem] [.nia-layout_&]:lg:[zoom:var(--site-scale-auto,1)]">
@@ -67,21 +59,6 @@ export function Footer() {
                   <ArrowUpRight className="size-3" />
                 </span>
               </Button>
-
-              {/* Company details: CIN and GSTIN, then the registered and corporate addresses, one
-                  line each where the column has room. */}
-              <address className="mt-6 flex flex-col gap-1 text-[12px] leading-5 not-italic text-muted-foreground max-sm:mt-4 [.theme-nia_&]:text-white/50">
-                <p>CIN: U72200AP2012PTC079042 · GSTIN: 36AAECD1503G1Z6</p>
-                <p className="min-[1800px]:whitespace-nowrap">
-                  <span className="text-foreground [.theme-nia_&]:text-white/70">Registered address:</span> Dridha
-                  Technologies Private Limited, #443/A/54, Road Number 86, Jubilee Hills, Hyderabad, Telangana,
-                  India 500 033
-                </p>
-                <p className="min-[1800px]:whitespace-nowrap">
-                  <span className="text-foreground [.theme-nia_&]:text-white/70">Corporate address:</span> Encore
-                  Developers, Kavuri Hills Rd, Kakatiya Hills, CBI Colony, Madhapur, Hyderabad, Telangana, India 500 081
-                </p>
-              </address>
             </div>
           </div>
 
@@ -91,58 +68,44 @@ export function Footer() {
             {footerGroups.slice(0, -2).map((group) => (
               <FooterGroupLinks key={group.title} group={group} />
             ))}
-            {/* The last two columns (Legal, Support) with the social icons under them on desktop,
-                spread from the first column's left edge to the last one's right edge. Below lg
-                the wrappers vanish (display: contents) and the columns join the grid. */}
-            <div className="contents lg:flex lg:flex-col lg:gap-10">
-              <div className="contents lg:flex lg:gap-10 xl:gap-20">
-                {footerGroups.slice(-2).map((group) => (
-                  <FooterGroupLinks key={group.title} group={group} />
-                ))}
-              </div>
-              <div className="hidden lg:flex lg:flex-col lg:gap-6">
-                <FooterSocialLinks spread />
-                <SummarizeWithAI spread />
-              </div>
+            {/* The last two columns (Legal, Support). Below lg the wrapper vanishes
+                (display: contents) and the columns join the grid. */}
+            <div className="contents lg:flex lg:gap-10 xl:gap-20">
+              {footerGroups.slice(-2).map((group) => (
+                <FooterGroupLinks key={group.title} group={group} />
+              ))}
             </div>
           </nav>
 
-          {/* Social icons (phones and tablets; desktop has them under Legal and Support), then
-              the app badges. On desktop the block runs from the "Entertainment" row (top, see
-              appLabelTop) to the bottom of the footer row: the label sits on that row and the
-              badges' bottom edge is level with the "Subscribe to newsletter" button's slot on the
-              left (the button itself is nudged 6px lower, top-1.5).
-              Below lg the block is in the flow, where top has no effect. */}
-          <div className="flex flex-col gap-6 lg:absolute lg:right-0 lg:bottom-0">
-          <FooterSocialLinks className="lg:hidden" />
-          <SummarizeWithAI className="lg:hidden" />
-          <div className="flex flex-col gap-3 lg:gap-2">
-            {/* On the same line as the longest column's second-last link ("Entertainment"), the
-                badges straight under it. */}
-            <p className="text-[12px] leading-5 text-[#696969]">Get the app</p>
-            <div className="flex flex-wrap items-center gap-3">
-              <a
-                href={appStoreLinks.apple}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Download on the App Store"
-                className="block transition-opacity hover:opacity-85"
-              >
-                <Image src="/downlods/apple.png" alt="Download on the App Store" width={126} height={40} className="block h-10 w-auto" />
-              </a>
-              <a
-                href={appStoreLinks.google}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Get it on Google Play"
-                className="block transition-opacity hover:opacity-85"
-              >
-                <Image src="/downlods/Text.png" alt="Get it on Google Play" width={134} height={40} className="block h-10 w-auto" />
-              </a>
-            </div>
+          {/* Social and "Ask your AI" icons, then (phones and tablets only) the app badges.
+              On desktop the icons sit at the bottom right of the link columns, under Legal and
+              Support; the app badges move to the row below. Below lg the block is in the flow. */}
+          <div className="flex flex-col gap-6 lg:absolute lg:right-0 lg:bottom-0 lg:items-end lg:gap-4">
+            <FooterSocialLinks />
+            <SummarizeWithAI />
+            <AppBadges className="lg:hidden" />
           </div>
           </div>
-          </div>
+        </div>
+
+        {/* Under the newsletter and link columns: company details on the left, the app badges on
+            the right (desktop; phones and tablets show the badges above, after the icons). */}
+        <div className="mt-12 flex flex-col gap-8 max-sm:mt-8 lg:flex-row lg:items-end lg:justify-between lg:gap-20">
+          {/* CIN and GSTIN, then the registered and corporate addresses, one line each where
+              there is room. */}
+          <address className="flex min-w-0 flex-col gap-1 text-[12px] leading-5 not-italic text-muted-foreground [.theme-nia_&]:text-white/50">
+            <p>CIN: U72200AP2012PTC079042 · GSTIN: 36AAECD1503G1Z6</p>
+            <p className="xl:whitespace-nowrap">
+              <span className="text-foreground [.theme-nia_&]:text-white/70">Registered address:</span> Dridha
+              Technologies Private Limited, #443/A/54, Road Number 86, Jubilee Hills, Hyderabad, Telangana,
+              India 500 033
+            </p>
+            <p className="xl:whitespace-nowrap">
+              <span className="text-foreground [.theme-nia_&]:text-white/70">Corporate address:</span> Encore
+              Developers, Kavuri Hills Rd, Kakatiya Hills, CBI Colony, Madhapur, Hyderabad, Telangana, India 500 081
+            </p>
+          </address>
+          <AppBadges className="hidden shrink-0 lg:flex" />
         </div>
 
         {/* Bottom bar */}
@@ -183,6 +146,35 @@ function FooterGroupLinks({ group }: { group: FooterGroup }) {
           )
         })}
       </ul>
+    </div>
+  )
+}
+
+/** "Get the app" and the App Store and Google Play badges. */
+function AppBadges({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex flex-col gap-3 lg:gap-2", className)}>
+      <p className="text-[12px] leading-5 text-[#696969]">Get the app</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <a
+          href={appStoreLinks.apple}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Download on the App Store"
+          className="block transition-opacity hover:opacity-85"
+        >
+          <Image src="/downlods/apple.png" alt="Download on the App Store" width={126} height={40} className="block h-10 w-auto" />
+        </a>
+        <a
+          href={appStoreLinks.google}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Get it on Google Play"
+          className="block transition-opacity hover:opacity-85"
+        >
+          <Image src="/downlods/Text.png" alt="Get it on Google Play" width={134} height={40} className="block h-10 w-auto" />
+        </a>
+      </div>
     </div>
   )
 }
