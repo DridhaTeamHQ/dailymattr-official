@@ -1,6 +1,7 @@
 import { CINEMA_CROP, CINEMA_FIRST_FRAME, CINEMA_FPS, CINEMA_FRAME_COUNT } from "@/lib/hero-cinema.mjs"
 import { CINEMA_REPEATS } from "@/lib/hero-cinema-repeats.mjs"
 
+import { firstFrame, lastFrame, MOVES, moveFrame, movePoint, type Move, type MovePoint } from "./cinema-moves"
 import { CHAPTERS } from "./hero-chapters"
 
 /**
@@ -70,6 +71,8 @@ export function phoneCenterInCrop(index: number) {
 }
 
 const indexAtTime = (t: number) => Math.round(t * CINEMA_FPS) - CINEMA_FIRST_FRAME
+/** The film's time at a frame (0-based index into the frames). */
+const timeOfIndex = (index: number) => (index + CINEMA_FIRST_FRAME) / CINEMA_FPS
 const LAST_INDEX = CINEMA_FRAME_COUNT - 1
 
 // ---------------------------------------------------------------------------------------------
@@ -116,31 +119,66 @@ const STILLS: [number, number][] = [
  * its caption lands on a still picture, and at the end before the page moves on.
  */
 const HOLDS: [time: number, length: number][] = [
-  [4, 0.22], [9.65, 0.16], [14.1, 0.16], [22, 0.16], [26.1, 0.16], [29.28, 0.32],
+  [4, 0.22], [9.65, 0.28], [14.1, 0.16], [22, 0.16], [26.1, 0.16], [29.28, 0.32],
+  // Pix feed: each story stays up long enough to read (article text, Bitcoin card, podium)
+  [10.6, 0.25], [timeOfIndex(685), 0.25], [12.5, 0.25],
 ]
+/**
+ * In the Pix feed the presenter and the article text play on a little more slowly than the
+ * rest of the tour, so each can be taken in before the next swipe.
+ */
+const SLOW_SPANS: [from: number, to: number][] = [[9.8, timeOfIndex(573)], [11.15, timeOfIndex(651)]]
+const SCROLL_PER_SLOW_SECOND = 0.45
+/**
+ * The screen changes (cinema-moves.ts) take their own scroll, eased in and out, in place of
+ * the film's third of a second: from their first frame to their last.
+ */
+const MOVE_SPANS = MOVES.map((move) => ({
+  move,
+  from: timeOfIndex(firstFrame(move)),
+  to: timeOfIndex(lastFrame(move)),
+}))
 const TOUR_START_TIME = 4
 const TOUR_END_TIME = 29.28
 
-/** Knots of the tour's scroll → time map (piecewise linear), from the end of the rise. */
+/**
+ * Knots of the tour's scroll → time map, from the end of the rise: piecewise linear, except
+ * across a screen change, where the knot ending it names the move (see moveAt).
+ */
 const tourKnots = (() => {
   const marks = new Set<number>([TOUR_START_TIME, TOUR_END_TIME])
-  for (const [a, b] of STILLS) {
+  for (const [a, b] of [...STILLS, ...SLOW_SPANS]) {
     marks.add(a)
     marks.add(b)
   }
   for (const [t] of HOLDS) marks.add(t)
-  const times = [...marks].filter((t) => t >= TOUR_START_TIME && t <= TOUR_END_TIME).sort((a, b) => a - b)
-  const knots: { p: number; t: number }[] = []
+  for (const { from, to } of MOVE_SPANS) {
+    marks.add(from)
+    marks.add(to)
+  }
+  // A screen change is one stretch of scroll: no other mark falls inside it.
+  const inside = (t: number) => MOVE_SPANS.some(({ from, to }) => t > from + 1e-6 && t < to - 1e-6)
+  const times = [...marks]
+    .filter((t) => t >= TOUR_START_TIME && t <= TOUR_END_TIME && !inside(t))
+    .sort((a, b) => a - b)
+  const knots: { p: number; t: number; move?: Move }[] = []
   let p = RISE.to
   const hold = (t: number) => HOLDS.find(([at]) => Math.abs(at - t) < 1e-6)?.[1] ?? 0
   for (let i = 0; i < times.length; i++) {
     const t = times[i]
+    let move: Move | undefined
     if (i > 0) {
       const previous = times[i - 1]
-      const still = STILLS.some(([a, b]) => previous >= a - 1e-6 && t <= b + 1e-6)
-      p += (t - previous) * (still ? SCROLL_PER_STILL_SECOND : SCROLL_PER_SECOND)
+      move = MOVE_SPANS.find(({ from, to }) => Math.abs(from - previous) < 1e-6 && Math.abs(to - t) < 1e-6)?.move
+      const within = ([a, b]: [number, number]) => previous >= a - 1e-6 && t <= b + 1e-6
+      const rate = SLOW_SPANS.some(within)
+        ? SCROLL_PER_SLOW_SECOND
+        : STILLS.some(within)
+          ? SCROLL_PER_STILL_SECOND
+          : SCROLL_PER_SECOND
+      p += move ? move.scroll : (t - previous) * rate
     }
-    knots.push({ p, t })
+    knots.push({ p, t, move })
     const pause = hold(t)
     if (pause) {
       p += pause
@@ -153,17 +191,35 @@ const tourKnots = (() => {
 /** The hero's whole scroll, in stage heights, while the stage is pinned. */
 export const HERO_SCROLL = tourKnots[tourKnots.length - 1].p
 
-/** Video time on the tour at a scroll position. */
-function tourTime(p: number) {
-  if (p <= tourKnots[0].p) return TOUR_START_TIME
-  for (let i = 1; i < tourKnots.length; i++) {
+/** The knot a scroll position on the tour leads up to (1 … last). */
+function knotAfter(p: number) {
+  for (let i = 1; i < tourKnots.length; i++) if (p <= tourKnots[i].p) return i
+  return tourKnots.length - 1
+}
+
+/** The screen change under way at a scroll position, and how far it has got; null between them. */
+export function moveAt(p: number): MovePoint | null {
+  if (p <= tourKnots[0].p || p >= HERO_SCROLL) return null
+  const i = knotAfter(p)
+  const b = tourKnots[i]
+  if (!b.move) return null
+  const a = tourKnots[i - 1]
+  return movePoint(b.move, (p - a.p) / (b.p - a.p))
+}
+
+/** Where the tour is at a scroll position, in frames (0-based), between whole ones. */
+function tourPosition(p: number) {
+  const point = moveAt(p)
+  if (point) return moveFrame(point)
+  let t = TOUR_END_TIME
+  if (p <= tourKnots[0].p) t = TOUR_START_TIME
+  else if (p < HERO_SCROLL) {
+    const i = knotAfter(p)
+    const a = tourKnots[i - 1]
     const b = tourKnots[i]
-    if (p <= b.p) {
-      const a = tourKnots[i - 1]
-      return b.p === a.p ? b.t : mix(a.t, b.t, (p - a.p) / (b.p - a.p))
-    }
+    t = b.p === a.p ? b.t : mix(a.t, b.t, (p - a.p) / (b.p - a.p))
   }
-  return TOUR_END_TIME
+  return t * CINEMA_FPS - CINEMA_FIRST_FRAME
 }
 
 /** The scroll position where the tour reaches a time (its first, for a held time). */
@@ -173,7 +229,18 @@ export function scrollAtTime(t: number) {
     const b = tourKnots[i]
     if (t <= b.t) {
       const a = tourKnots[i - 1]
-      return b.t === a.t ? a.p : mix(a.p, b.p, (t - a.t) / (b.t - a.t))
+      if (b.t === a.t) return a.p
+      if (!b.move) return mix(a.p, b.p, (t - a.t) / (b.t - a.t))
+      // Across a screen change the pacing is eased: find the point by halving.
+      const target = t * CINEMA_FPS - CINEMA_FIRST_FRAME
+      let low = a.p
+      let high = b.p
+      for (let n = 0; n < 40; n++) {
+        const mid = (low + high) / 2
+        if (moveFrame(movePoint(b.move, (mid - a.p) / (b.p - a.p))) < target) low = mid
+        else high = mid
+      }
+      return high
     }
   }
   return HERO_SCROLL
@@ -182,7 +249,7 @@ export function scrollAtTime(t: number) {
 /** Where the frames are at a scroll position, in frames (0-based), between whole ones. */
 function framePosition(p: number) {
   if (p <= RISE.to) return mix(0, TOUR_FIRST, range(p, RISE.from, RISE.to))
-  return Math.min(LAST_INDEX, tourTime(p) * CINEMA_FPS - CINEMA_FIRST_FRAME)
+  return Math.min(LAST_INDEX, tourPosition(p))
 }
 
 /** For each frame, the first frame showing the same picture (see CINEMA_REPEATS). */
@@ -203,8 +270,17 @@ const PICTURE_START = (() => {
  * held picture slightly differently at each keyframe, which would flicker on a still screen.
  */
 export function frameAt(p: number) {
+  const point = moveAt(p)
+  if (point) {
+    // During a screen change, the nearer of the two frames it is being drawn between.
+    const { move, k, lambda } = point
+    return PICTURE_START[move.keys[lambda < 0.5 ? k : k + 1][0]]
+  }
   return PICTURE_START[Math.min(LAST_INDEX, Math.round(framePosition(p)))]
 }
+
+/** The frame that stands for a frame's picture (see frameAt): the one to decode and draw. */
+export const pictureOf = (index: number) => PICTURE_START[Math.max(0, Math.min(LAST_INDEX, index))]
 
 // ---------------------------------------------------------------------------------------------
 // Where the phone goes

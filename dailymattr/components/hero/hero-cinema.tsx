@@ -10,6 +10,7 @@ import { CINEMA_CROP, CINEMA_FIRST_FRAME, CINEMA_STILL_FRAME, cinemaUrl } from "
 import { cn } from "@/lib/utils"
 
 import { createFrameSource, type FrameSource, type ShownFrame } from "./cinema-frames"
+import { drawMove, moveFrame, moveSources, type MovePoint } from "./cinema-moves"
 import {
   CHAPTER_SPANS,
   HERO_SCROLL,
@@ -25,7 +26,9 @@ import {
   cropRect,
   frameAt,
   layoutFor,
+  moveAt,
   phoneCenterInCrop,
+  pictureOf,
   phoneTopInCrop,
   poseAt,
   type Layout,
@@ -155,8 +158,80 @@ function ScrollHero() {
     let warmed = false
     let painted: { key: string; image: CanvasImageSource | null } = { key: "", image: null }
 
+    /**
+     * The frames a screen change is drawn from, as plain pictures: a decoded frame is converted
+     * for drawing each time it is drawn, and a change draws the same two frames several times a
+     * paint, many paints running. The last few are kept, each converted once.
+     */
+    const pictures = new Map<number, { from: CanvasImageSource; canvas: HTMLCanvasElement }>()
+    function pictureFor(index: number): CanvasImageSource | null {
+      const decoded = source?.peek(pictureOf(index))
+      if (!decoded) return null
+      // Copies already (the <video> fallback's): drawn as they are.
+      if (typeof VideoFrame === "undefined" || !(decoded instanceof VideoFrame)) return decoded
+      let picture = pictures.get(index)
+      if (picture?.from !== decoded) {
+        if (!picture) {
+          const oldest = pictures.size >= 4 ? pictures.keys().next().value : undefined
+          const reuse = oldest === undefined ? null : pictures.get(oldest)!.canvas
+          if (oldest !== undefined) pictures.delete(oldest)
+          let canvas = reuse
+          if (!canvas) {
+            canvas = document.createElement("canvas")
+            canvas.width = CINEMA_CROP.width
+            canvas.height = CINEMA_CROP.height
+          }
+          picture = { from: decoded, canvas }
+        }
+        const drawing = picture.canvas.getContext("2d")
+        if (!drawing) return null
+        drawing.clearRect(0, 0, CINEMA_CROP.width, CINEMA_CROP.height)
+        drawing.drawImage(decoded, 0, 0, CINEMA_CROP.width, CINEMA_CROP.height)
+        picture.from = decoded
+      }
+      // Most recently used last.
+      pictures.delete(index)
+      pictures.set(index, picture)
+      return picture.canvas
+    }
+
+    /**
+     * A screen change in between two of its frames: its pieces cut from them and slid to where
+     * they are at this point (see cinema-moves.ts). False if those frames aren't decoded yet.
+     */
+    function paintMove(p: number, point: MovePoint) {
+      if (!current || !source || point.lambda <= 0 || point.lambda >= 1) return false
+      const at = (v: number) => Math.round(v * dpr * 8) / 8
+      const rect = cropRect(poseAt(p, current), point.move.keys[point.k][0])
+      const x = at(rect.x)
+      const y = at(rect.y)
+      const w = at(rect.width)
+      const h = at(rect.height)
+      const key = `${point.move.name} ${point.k} ${point.lambda.toFixed(5)} ${x} ${y} ${w} ${h}`
+      if (painted.key === key) return true
+      const images = new Map<number, CanvasImageSource>()
+      for (const index of moveSources(point)) {
+        const image = pictureFor(index)
+        if (!image) return false
+        images.set(index, image)
+      }
+      if (process.env.NODE_ENV !== "production") canvasEl!.dataset.move = point.move.name
+      context!.clearRect(0, 0, canvasEl!.width, canvasEl!.height)
+      context!.globalAlpha = 1
+      context!.imageSmoothingEnabled = true
+      context!.imageSmoothingQuality = "high"
+      drawMove(context!, point, (index) => images.get(index) ?? null, { x, y, scale: w / CINEMA_CROP.width })
+      if (process.env.NODE_ENV !== "production") canvasEl!.dataset.frame = String(moveFrame(point))
+      painted = { key, image: null }
+      setStyle(still.current, "visibility", "hidden")
+      return true
+    }
+
     function paint(p: number) {
       if (!current) return
+      const point = moveAt(p)
+      if (point && paintMove(p, point)) return
+      if (process.env.NODE_ENV !== "production") delete canvasEl!.dataset.move
       let shown: ShownFrame | null = source?.frame() ?? null
       const image = still.current
       if (!shown && image?.complete && image.naturalWidth) shown = { image, index: 0 }
@@ -237,8 +312,12 @@ function ScrollHero() {
         lastP = p
         overlays(p)
         const target = frameAt(p)
-        source?.seek(target)
-        if (process.env.NODE_ENV !== "production") canvasEl!.dataset.target = String(target)
+        // During a screen change, both frames it is drawn between (and any fixed one) are kept.
+        const point = moveAt(p)
+        source?.seek(target, point ? moveSources(point).map(pictureOf) : undefined)
+        if (process.env.NODE_ENV !== "production") {
+          canvasEl!.dataset.target = String(point && point.lambda > 0 && point.lambda < 1 ? moveFrame(point) : target)
+        }
       }
       paint(p)
     }
@@ -270,7 +349,7 @@ function ScrollHero() {
       current = next
       if (changed) setLayout(next)
       lastP = Number.NaN
-      painted = { ...painted, image: null }
+      painted = { key: "", image: null }
       update()
     }
 
