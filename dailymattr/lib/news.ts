@@ -394,6 +394,19 @@ const toSitemapStory = (row: SitemapRow, seo: SeoMap): SitemapStory => ({
 /** The first month with live stories: the news sitemaps start here. */
 export const FIRST_SITEMAP_MONTH = { year: 2026, month: 8 }
 
+/** Every archive sitemap month ("2026-12"), newest first, from this month back to the first. */
+export function sitemapMonths(now = new Date()): string[] {
+  const months: string[] = []
+  for (let y = now.getUTCFullYear(), m = now.getUTCMonth() + 1; y * 12 + m >= FIRST_SITEMAP_MONTH.year * 12 + FIRST_SITEMAP_MONTH.month; m--) {
+    if (m === 0) {
+      y--
+      m = 12
+    }
+    months.push(`${y}-${String(m).padStart(2, "0")}`)
+  }
+  return months
+}
+
 /**
  * The Google News sitemap's stories (app/news/sitemap.xml): the last 48 hours, newest first,
  * at most 1,000, as on the old site.

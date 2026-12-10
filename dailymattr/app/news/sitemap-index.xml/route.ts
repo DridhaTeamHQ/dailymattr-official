@@ -1,4 +1,6 @@
-import { FIRST_SITEMAP_MONTH } from "@/lib/news"
+import { connection } from "next/server"
+
+import { sitemapMonths } from "@/lib/news"
 import { absoluteUrl } from "@/lib/site"
 import { xmlEscape, xmlResponse } from "@/lib/xml"
 
@@ -8,16 +10,9 @@ import { xmlEscape, xmlResponse } from "@/lib/xml"
  * first month with live stories to this one. Each story is in exactly one of them.
  */
 export async function GET() {
-  const now = new Date()
-  const months: string[] = []
-  for (let y = now.getUTCFullYear(), m = now.getUTCMonth() + 1; y * 12 + m >= FIRST_SITEMAP_MONTH.year * 12 + FIRST_SITEMAP_MONTH.month; m--) {
-    if (m === 0) {
-      y--
-      m = 12
-    }
-    months.push(`${y}-${String(m).padStart(2, "0")}`)
-  }
-  const entries = months
+  // Built per request (the month list depends on today), cached by the CDN for an hour.
+  await connection()
+  const entries = sitemapMonths()
     .map((ym) => `  <sitemap><loc>${xmlEscape(absoluteUrl(`/news/sitemap-${ym}.xml`))}</loc></sitemap>\n`)
     .join("")
   return xmlResponse(`<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}</sitemapindex>\n`, "index")

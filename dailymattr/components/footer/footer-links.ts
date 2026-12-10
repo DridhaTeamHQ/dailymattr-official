@@ -39,6 +39,7 @@ export const footerGroups: FooterGroup[] = [
     links: [
       { label: "Privacy", href: "/privacypolicy/" },
       { label: "Terms", href: "/termsandconditions/" },
+      { label: "Sitemap", href: "/sitemap.xml" },
     ],
   },
   {

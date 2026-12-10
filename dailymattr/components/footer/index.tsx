@@ -161,16 +161,24 @@ function FooterGroupLinks({ group }: { group: FooterGroup }) {
     <div className="flex flex-col gap-3 whitespace-nowrap max-sm:gap-2">
       <p className="text-md leading-7 tracking-[-0.02rem] text-foreground max-sm:leading-6">{group.title}</p>
       <ul className="flex flex-col max-sm:gap-2 lg:gap-1">
-        {group.links.map((l) => (
-          <li key={l.label}>
-            <Link
-              href={l.href}
-              className="inline-flex min-h-9 items-center max-sm:min-h-6 text-base leading-6 tracking-[-0.01rem] text-[#696969] transition-colors hover:text-foreground lg:min-h-0"
-            >
-              {l.label}
-            </Link>
-          </li>
-        ))}
+        {group.links.map((l) => {
+          const className =
+            "inline-flex min-h-9 items-center max-sm:min-h-6 text-base leading-6 tracking-[-0.01rem] text-[#696969] transition-colors hover:text-foreground lg:min-h-0"
+          return (
+            <li key={l.label}>
+              {/* Files like /sitemap.xml aren't pages: a plain link, so the browser loads them itself. */}
+              {l.href.endsWith(".xml") ? (
+                <a href={l.href} className={className}>
+                  {l.label}
+                </a>
+              ) : (
+                <Link href={l.href} className={className}>
+                  {l.label}
+                </Link>
+              )}
+            </li>
+          )
+        })}
       </ul>
     </div>
   )

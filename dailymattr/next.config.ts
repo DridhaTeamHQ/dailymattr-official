@@ -57,6 +57,8 @@ const nextConfig: NextConfig = {
   rewrites() {
     return {
       beforeFiles: [
+        // /sitemap.xml, the index of every sitemap (app/api/sitemap-index).
+        { source: "/sitemap.xml", destination: "/api/sitemap-index" },
         // Monthly news archive sitemaps at the old site's URLs (/news/sitemap-2026-11.xml).
         { source: "/news/sitemap-:month(\\d{4}-\\d{2}).xml", destination: "/api/news-sitemap/:month" },
         // Shared story links from the app, served by the app backend (as on the old site).
