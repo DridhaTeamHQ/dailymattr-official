@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "videos": "node scripts/encode-videos.mjs",
+    "hero-cinema": "node scripts/encode-hero-cinema.mjs",
     "logo-sprite": "node scripts/encode-logo-sprite.mjs",
     "trax-songs": "node scripts/make-trax-songs.mjs",
     "postinstall": "prisma generate",

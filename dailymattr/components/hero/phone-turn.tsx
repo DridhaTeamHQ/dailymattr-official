@@ -2,24 +2,22 @@
 
 import { useEffect, useRef } from "react"
 import type { MotionValue } from "motion/react"
-import { tourMediaUrl } from "@/lib/hero-tour.mjs"
+import { TURN_FIRST_FRAME as FIRST_FRAME, TURN_LAST_FRAME as LAST_FRAME, tourMediaUrl } from "@/lib/hero-tour.mjs"
 import { drawScrubPreview } from "./scrub-preview"
 
 // The encoder packs six cropped, native-resolution RGB frames into each 3×2 sheet.
 const WIDTH = 640
 const HEIGHT = 928
-const FIRST_FRAME = 31
-const LAST_FRAME = 120
 const PER_SHEET = 6
 const LAST_SHEET = (LAST_FRAME - FIRST_FRAME + 1) / PER_SHEET - 1
 // Top of the nontransparent phone in each original frame, measured in source pixels.
 const TOP = [
-  584, 550, 518, 490, 464, 440, 418, 398, 380, 363, 347, 332, 319, 305, 293,
-  282, 272, 263, 253, 244, 237, 229, 223, 216, 210, 205, 199, 195, 190, 186,
-  183, 179, 176, 173, 171, 168, 166, 164, 162, 161, 160, 159, 158, 157, 157,
-  157, 157, 158, 158, 158, 158, 158, 158, 158, 158, 158, 159, 159, 159, 159,
-  159, 159, 159, 159, 159, 160, 160, 160, 160, 160, 160, 160, 160, 160, 160,
-  160, 160, 160, 160, 160, 160, 161, 161, 161, 161, 161, 161, 161, 161, 161,
+  586, 551, 520, 492, 466, 442, 420, 401, 382, 365, 349, 334, 320, 307, 295,
+  284, 273, 264, 254, 246, 238, 231, 224, 218, 212, 206, 201, 197, 192, 188,
+  184, 181, 178, 175, 173, 170, 168, 166, 164, 163, 162, 161, 160, 160, 159,
+  159, 159, 159, 159, 159, 160, 160, 160, 160, 160, 160, 160, 160, 161, 161,
+  161, 161, 161, 161, 161, 161, 161, 161, 161, 161, 162, 162, 162, 162, 162,
+  162, 162, 162, 162, 162, 162, 162, 162, 162, 162, 162, 162, 162, 163, 163,
 ]
 
 export function phoneTopAt(seconds: number) {
@@ -77,7 +75,7 @@ export function PhoneTurn({ time, covered, waiting, gestureTarget, preview }: {
         context.drawImage(sheet, (cell % 3) * WIDTH, Math.floor(cell / 3) * HEIGHT, WIDTH, HEIGHT, 0, 0, WIDTH, HEIGHT)
       }
       if (sheet) {
-        // The first two source poses are 34 px apart. Place the intact frame at the
+        // The first two source poses are 35 px apart. Place the intact frame at the
         // interpolated position, including display updates between source frames.
         const shift = phoneTopAt(seconds) * 1080 - TOP[frame]
         context.canvas.style.transform = `translateY(${shift / HEIGHT * 100}%)`
