@@ -24,23 +24,18 @@ const AI_TOOLS = [
 
 const SITE = "https://dailymattr.com"
 
-/** `spread`: the icons fill the row like the social icons above them, the label hanging off to their left. */
-export function SummarizeWithAI({ spread, className }: { spread?: boolean; className?: string }) {
+/** "Ask your AI" label over a row of AI icons, each in its own small rounded tile. */
+export function SummarizeWithAI({ className }: { className?: string }) {
   const pathname = usePathname()
   const path = pathname.replace(/\/index(\.html)?$/, "/") || "/"
   const prompt = PROMPT(`${SITE}${path}`)
 
   return (
-    <div className={cn("flex items-center", spread ? "relative" : "flex-wrap gap-x-4 gap-y-3", className)}>
-      <p
-        className={cn(
-          "text-base leading-6 tracking-[-0.01rem] whitespace-nowrap text-[#696969] [.theme-nia_&]:text-white/55",
-          spread && "absolute right-full mr-6",
-        )}
-      >
+    <div className={cn("flex flex-col gap-3", className)}>
+      <p className="text-base leading-6 tracking-[-0.01rem] text-foreground [.theme-nia_&]:text-white/85">
         Ask your AI about &quot;dailymattr&quot;
       </p>
-      <div className={cn("flex items-center", spread ? "w-full justify-between" : "gap-5")}>
+      <div className="flex flex-wrap items-center gap-2">
         {AI_TOOLS.map((tool) => (
           <a
             key={tool.name}
@@ -48,9 +43,10 @@ export function SummarizeWithAI({ spread, className }: { spread?: boolean; class
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Ask ${tool.name} about dailymattr`}
-            className="-m-1 flex p-1 text-[#696969] transition-colors hover:text-foreground [.theme-nia_&]:text-white/55 [.theme-nia_&]:hover:text-white"
+            title={tool.name}
+            className="flex size-10 items-center justify-center rounded-lg border border-border bg-background text-[#696969] transition-colors hover:border-foreground/30 hover:text-foreground [.theme-nia_&]:border-white/15 [.theme-nia_&]:bg-white/5 [.theme-nia_&]:text-white/55 [.theme-nia_&]:hover:text-white"
           >
-            <tool.icon className="size-5" />
+            <tool.icon className="size-[1.125rem]" />
           </a>
         ))}
       </div>
