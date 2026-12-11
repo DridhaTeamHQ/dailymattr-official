@@ -1,7 +1,8 @@
 import { site } from "@/lib/site"
+import { cn } from "@/lib/utils"
 
-// The footer's social links: dailymattr on X, LinkedIn, Instagram and YouTube, shown as a row
-// of bare icons in the footer's bottom bar. The icons are
+// The footer's social links: dailymattr on X, LinkedIn, Instagram and YouTube, shown as bare
+// icons under the Legal and Support columns (above the app badges on phones). The icons are
 // the old site's footer icons (24px viewBox), drawn in the footer link colour.
 
 const icons = {
@@ -37,11 +38,11 @@ const links = [
   { key: "youtube", label: "YouTube", href: site.social.youtube },
 ] as const
 
-/** The social icons in a row. */
-export function FooterSocialLinks({ className }: { className?: string }) {
+/** `spread`: the icons fill the row's width, first at its start and last at its end. */
+export function FooterSocialLinks({ spread, className }: { spread?: boolean; className?: string }) {
   return (
     <nav aria-label="Social media" className={className}>
-      <ul className="flex items-center gap-5">
+      <ul className={cn("flex items-center", spread ? "justify-between" : "gap-5")}>
         {links.map((l) => (
           <li key={l.key}>
             <a
