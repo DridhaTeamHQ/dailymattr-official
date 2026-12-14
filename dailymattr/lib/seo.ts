@@ -88,6 +88,13 @@ export const defaultSeo: Record<string, PageSeo> = {
     priority: 0.5,
     changeFrequency: "monthly",
   },
+  "/circle": {
+    title: "dailymattr Circle",
+    description:
+      "Real people. Real industries. Real perspectives. A free, invite-only community of professionals sharing their knowledge and opinions on what's happening across industries.",
+    priority: 0.5,
+    changeFrequency: "monthly",
+  },
   "/support": {
     title: "Support",
     description: "Get support for dailymattr from the Dridha Technologies team.",

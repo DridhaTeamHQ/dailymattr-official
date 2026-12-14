@@ -92,7 +92,11 @@ export function MobileMenu() {
                 key={l.label}
                 onClick={close}
                 href={l.href ?? "#"}
-                className="rounded-md px-2 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground max-sm:rounded-none max-sm:border-b max-sm:border-border max-sm:px-0 max-sm:py-4"
+                className={`rounded-md px-2 py-2 text-sm hover:bg-muted max-sm:rounded-none max-sm:border-b max-sm:border-border max-sm:px-0 max-sm:py-4 ${
+                  l.accent
+                    ? "font-semibold text-brand-blue hover:text-brand-blue-deep"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
               >
                 {l.label}
               </Link>
