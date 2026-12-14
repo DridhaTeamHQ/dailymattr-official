@@ -24,7 +24,6 @@ export const intro = {
     "Every industry is constantly changing. But the people working within them often have perspectives that go beyond what we read in the news.",
     "dailymattr Circle brings these professionals together to discuss industry developments, exchange ideas and share their experiences.",
   ],
-  quote: "Because some of the most valuable insights come from people on the inside.",
 }
 
 export type Industry = {

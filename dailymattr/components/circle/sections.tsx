@@ -26,6 +26,7 @@ import { softGlow } from "@/components/shared/soft-glow"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { cn } from "@/lib/utils"
 import heroPhoto from "@/public/circle/hero-speaker.webp"
+import introPhoto from "@/public/circle/intro-office.webp"
 import {
   benefits,
   builtFor,
@@ -178,8 +179,8 @@ export function CircleHero() {
 
 export function CircleIntro() {
   return (
-    <section className={cn(sectionPad, sectionY, "bg-white")}>
-      <div className={cn(column, "flex flex-col gap-12 lg:gap-16")}>
+    <section className="bg-white pt-16 sm:pt-20 lg:pt-[7.5rem]">
+      <div className={cn(column, sectionPad, "pb-12 lg:pb-16")}>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-16">
           <div className="flex flex-col gap-4">
             <FadeIn as="p" className={eyebrow}>
@@ -198,23 +199,19 @@ export function CircleIntro() {
             ))}
           </FadeIn>
         </div>
+      </div>
 
-        <FadeIn delay={0.3}>
-          <figure
-            className="relative overflow-hidden rounded-[1.5rem] px-6 py-14 text-white sm:px-12 sm:py-20 lg:px-20 lg:py-24"
-            style={{
-              backgroundImage: softGlow("linear-gradient(135deg, #0d1530, #101a3d)", {
-                blue: { at: "20% 30%", size: "60% 70%", alpha: 0.55 },
-                violet: { at: "85% 80%", size: "55% 65%", alpha: 0.45 },
-              }),
-            }}
-          >
-            <MessageSquareQuote aria-hidden className="mb-6 size-10 text-[#8fb3ff]" strokeWidth={1.5} />
-            <blockquote className="max-w-[48rem] text-[1.75rem] leading-[1.2] font-bold tracking-[-0.05rem] sm:text-4xl lg:text-5xl lg:leading-[3.5rem] lg:tracking-[-0.09375rem]">
-              {intro.quote}
-            </blockquote>
-          </figure>
-        </FadeIn>
+      {/* Full-bleed photo, edge to edge like the hero. Cropped wider on desktop, kept on
+          the man at the desk. */}
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#1c1c1e] sm:aspect-[16/9] lg:aspect-[21/9]">
+        <Image
+          src={introPhoto}
+          alt="A professional at his desk in a city office, looking out of the window"
+          fill
+          placeholder="blur"
+          sizes="100vw"
+          className="object-cover object-[40%_62%]"
+        />
       </div>
     </section>
   )
