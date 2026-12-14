@@ -65,7 +65,8 @@ const nextConfig: NextConfig = {
         { source: "/s/dev/:shareId", destination: "https://api.dailymattr.com/s/:shareId" },
         { source: "/s/:shareId", destination: "https://public.dailymattr.com/s/:shareId" },
       ],
-      afterFiles: [],
+      // /llm.txt, the common misspelling of /llms.txt, serves the same file, so there is one copy.
+      afterFiles: [{ source: "/llm.txt", destination: "/llms.txt" }],
       fallback: [],
     };
   },
