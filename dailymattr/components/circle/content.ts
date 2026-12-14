@@ -159,6 +159,7 @@ export const picks = {
 export const process = {
   eyebrow: "Member process",
   title: "Getting started is simple.",
+  cta: "Join the Circle",
   steps: [
     { number: "01", title: "Apply or Request an Invite", body: "Share your professional details and area of expertise." },
     { number: "02", title: "Get Reviewed", body: "Our team reviews your application and professional background." },
@@ -166,15 +167,6 @@ export const process = {
     { number: "04", title: "Share Your Views", body: "Participate in relevant industry discussions and share your perspectives." },
     { number: "05", title: "Get Featured", body: "Your insights may be featured on dailymattr platforms, with your permission." },
   ],
-}
-
-export const membership = {
-  eyebrow: "Membership",
-  title: "One community. Completely free.",
-  body: ["We believe good industry insights should be accessible to everyone.", "Joining dailymattr Circle is completely free."],
-  closing: "Just an opportunity to connect, contribute and share what you know.",
-  cta: "Join the Circle",
-  note: "Membership is subject to application review and approval.",
 }
 
 export const faq = {
