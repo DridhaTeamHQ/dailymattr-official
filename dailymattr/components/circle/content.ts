@@ -3,6 +3,9 @@
 /** Anchor of the invite form at the bottom of the page; every "Request an invite" button scrolls there. */
 export const inviteId = "request-invite"
 
+/** Anchor of the office photo after the intro; the hero's "Benefits" button glides there. */
+export const benefitsId = "benefits"
+
 /** Where submitted invite requests go (opens the visitor's email app, like Support and Advertise). */
 export const inviteEmail = "support@dailymattr.com"
 
@@ -13,6 +16,7 @@ export const hero = {
   body: "A community of professionals sharing their knowledge, experiences and opinions on what's happening across industries.",
   line: "Connect with industry peers. Share your perspective. Be part of the conversation.",
   cta: "Request an invite",
+  benefits: "Benefits",
   note: "Open to professionals across industries. An invite-only program",
 }
 

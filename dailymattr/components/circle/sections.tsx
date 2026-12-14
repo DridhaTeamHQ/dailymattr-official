@@ -37,6 +37,7 @@ import {
   industries,
   industryFocus,
   intro,
+  benefitsId,
   inviteId,
   picks,
   process,
@@ -164,6 +165,7 @@ export function CircleHero() {
               {hero.line}
             </FadeIn>
             <FadeIn delay={0.3} className="mt-2 flex flex-col items-start gap-3">
+              <div className="flex flex-wrap items-center gap-3">
               {/* White pill: the site's black pill would vanish on the dark photo */}
               <AnchorLink
                 href={`#${inviteId}`}
@@ -176,6 +178,14 @@ export function CircleHero() {
                   <ArrowUpRight className="size-3" strokeWidth={2.25} aria-hidden />
                 </span>
               </AnchorLink>
+              {/* Outline pill: glides down to the office photo after the intro */}
+              <AnchorLink
+                href={`#${benefitsId}`}
+                className="flex h-10 w-fit items-center rounded-[0.8125rem] border border-white/40 px-4 text-base leading-4 font-medium tracking-[-0.0125rem] whitespace-nowrap text-white transition-[translate,background-color,border-color] hover:-translate-y-px hover:border-white/70 hover:bg-white/10"
+              >
+                {hero.benefits}
+              </AnchorLink>
+              </div>
               <p className="text-sm leading-5 text-white/60">{hero.note}</p>
             </FadeIn>
           </div>
@@ -211,7 +221,10 @@ export function CircleIntro() {
 
       {/* Full-bleed photo, edge to edge like the hero. Cropped wider on desktop, kept on
           the man at the desk. */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#1c1c1e] sm:aspect-[16/9] lg:aspect-[21/9]">
+      <div
+        id={benefitsId}
+        className="relative aspect-[16/10] w-full overflow-hidden bg-[#1c1c1e] sm:aspect-[16/9] lg:aspect-[21/9]"
+      >
         <Image
           src={introPhoto}
           alt="A professional at his desk in a city office, looking out of the window"
