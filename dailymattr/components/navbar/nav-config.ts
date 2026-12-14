@@ -1,9 +1,11 @@
-export type NavItem = { label: string; href?: string; menu?: "features" }
+export type NavItem = { label: string; href?: string; menu?: "features"; accent?: boolean }
 
 export const leftLinks: NavItem[] = [
   { label: "Features", menu: "features" },
   { label: "Latest Stories", href: "/news/" },
   { label: "Newsletter", href: "/newsletter/" },
+  // Shown in brand blue (the logo blue) so it stands apart from the grey links.
+  { label: "Circle", href: "/circle/", accent: true },
 ]
 
 export const rightLinks: NavItem[] = [

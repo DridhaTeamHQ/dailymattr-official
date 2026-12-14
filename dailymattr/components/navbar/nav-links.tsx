@@ -25,7 +25,11 @@ export function NavLinks({ links, className }: { links: NavItem[]; className?: s
             ) : (
               <NavigationMenuLink
                 render={<Link href={l.href ?? "#"} />}
-                className={navLinkClass}
+                className={
+                  l.accent
+                    ? `${navLinkClass} font-semibold text-brand-blue hover:text-brand-blue-deep`
+                    : navLinkClass
+                }
               >
                 {l.label}
               </NavigationMenuLink>

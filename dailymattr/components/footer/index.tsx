@@ -59,6 +59,9 @@ export function Footer() {
                   <ArrowUpRight className="size-3" />
                 </span>
               </Button>
+              {/* Desktop: social icons under the sign-up button (phones and tablets show them
+                  with the app badges instead) */}
+              <FooterSocialLinks className="mt-8 hidden lg:flex" />
             </div>
           </div>
 
@@ -90,12 +93,12 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Under the newsletter and link columns: company details on the left, the social and
+        {/* Under the newsletter and link columns: company details on the left, the
             "Ask your AI" icons on the right (desktop; phones and tablets show them above). */}
         <div className="mt-12 flex flex-col gap-8 max-sm:mt-8 lg:mt-10 lg:flex-row lg:items-end lg:justify-between lg:gap-20">
           {/* CIN and GSTIN, then the registered and corporate addresses, one line each where
               there is room. */}
-          <address className="flex min-w-0 flex-col gap-1 text-[12px] leading-5 not-italic text-muted-foreground [.theme-nia_&]:text-white/50">
+          <address className="flex min-w-0 flex-col gap-1 text-base leading-6 tracking-[-0.01rem] not-italic text-muted-foreground [.theme-nia_&]:text-white/50">
             <p>CIN: U72200AP2012PTC079042 · GSTIN: 36AAECD1503G1Z6</p>
             <p className="xl:whitespace-nowrap">
               <span className="text-foreground [.theme-nia_&]:text-white/70">Registered address:</span> Dridha
@@ -108,7 +111,6 @@ export function Footer() {
             </p>
           </address>
           <div className="hidden shrink-0 lg:flex lg:flex-col lg:items-end lg:gap-4">
-            <FooterSocialLinks />
             <SummarizeWithAI />
           </div>
         </div>
