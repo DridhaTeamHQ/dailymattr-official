@@ -27,6 +27,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { cn } from "@/lib/utils"
 import heroPhoto from "@/public/circle/hero-speaker.webp"
 import introPhoto from "@/public/circle/intro-office.webp"
+import audiencePhoto from "@/public/circle/membership-audience.webp"
 import {
   benefits,
   builtFor,
@@ -37,7 +38,6 @@ import {
   industryFocus,
   intro,
   inviteId,
-  membership,
   picks,
   process,
   type Industry,
@@ -79,11 +79,14 @@ function SplitHeader({
   kicker,
   title,
   aside,
+  action,
   dark,
 }: {
   kicker: string
   title: React.ReactNode
   aside?: string
+  /** A button in place of the aside, on the right on desktop */
+  action?: React.ReactNode
   dark?: boolean
 }) {
   return (
@@ -99,6 +102,11 @@ function SplitHeader({
       {aside && (
         <FadeIn as="p" delay={0.2} className={cn(lead, dark && "text-white/70")}>
           {aside}
+        </FadeIn>
+      )}
+      {action && (
+        <FadeIn delay={0.2} className="lg:justify-self-end">
+          {action}
         </FadeIn>
       )}
     </div>
@@ -402,7 +410,11 @@ export function CircleProcess() {
   return (
     <section className={cn(sectionPad, sectionY, "bg-white")}>
       <div className={cn(column, "flex flex-col gap-12 lg:gap-16")}>
-        <SplitHeader kicker={process.eyebrow} title={process.title} />
+        <SplitHeader
+          kicker={process.eyebrow}
+          title={process.title}
+          action={<InviteButton>{process.cta}</InviteButton>}
+        />
         <ol className="relative grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-5 lg:gap-6">
           {/* The line the five steps sit on, desktop only */}
           <span aria-hidden className="absolute top-6 right-[10%] left-[10%] hidden h-px bg-[linear-gradient(90deg,rgba(57,121,255,0.1),rgba(57,121,255,0.45),rgba(124,92,240,0.1))] lg:block" />
@@ -421,39 +433,18 @@ export function CircleProcess() {
   )
 }
 
-export function CircleMembership() {
+/** Full-bleed audience photo between the member process and the FAQ, no text. */
+export function CircleAudiencePhoto() {
   return (
-    <section className={cn(sectionPad, "bg-white pb-16 sm:pb-20 lg:pb-[7.5rem]")}>
-      <div
-        className={cn(column, "rounded-[1.5rem] border border-[rgba(57,121,255,0.12)] px-6 py-12 sm:px-10 sm:py-14 lg:px-16 lg:py-16")}
-        style={{ backgroundImage: softGlow("linear-gradient(#f6f8fd, #f6f8fd)") }}
-      >
-        <div>
-          <div className="mx-auto flex max-w-[44rem] flex-col items-center gap-5 text-center">
-            <FadeIn as="p" className={eyebrow}>
-              {membership.eyebrow}
-            </FadeIn>
-            <FadeIn as="h2" className={h2}>
-              {membership.title}
-            </FadeIn>
-            <FadeIn delay={0.2} className="flex flex-col gap-2">
-              {membership.body.map((p) => (
-                <p key={p} className={lead}>
-                  {p}
-                </p>
-              ))}
-            </FadeIn>
-            <FadeIn as="p" delay={0.2} className="text-base leading-6 font-medium text-[#1c1c1e]">
-              {membership.closing}
-            </FadeIn>
-            <FadeIn delay={0.3} className="mt-2 flex flex-col items-center gap-3">
-              <InviteButton>{membership.cta}</InviteButton>
-              <p className="text-sm leading-5 text-[#696969]">{membership.note}</p>
-            </FadeIn>
-          </div>
-
-        </div>
-      </div>
+    <section className="relative aspect-[16/10] w-full overflow-hidden bg-[#1c1c1e] sm:aspect-[16/9] lg:aspect-[21/9]">
+      <Image
+        src={audiencePhoto}
+        alt="A member of the audience standing to speak into a microphone at a community session"
+        fill
+        placeholder="blur"
+        sizes="100vw"
+        className="object-cover object-[50%_35%]"
+      />
     </section>
   )
 }

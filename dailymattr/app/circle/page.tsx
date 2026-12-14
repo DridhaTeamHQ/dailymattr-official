@@ -2,6 +2,7 @@ import { seoMetadata } from "@/lib/seo"
 import { SeoJsonLd } from "@/components/shared/seo-json-ld"
 
 import {
+  CircleAudiencePhoto,
   CircleBenefits,
   CircleBuiltFor,
   CircleFaq,
@@ -9,7 +10,6 @@ import {
   CircleHero,
   CircleIndustries,
   CircleIntro,
-  CircleMembership,
   CirclePicks,
   CircleProcess,
 } from "@/components/circle/sections"
@@ -28,7 +28,7 @@ export default function CirclePage() {
       <CircleBenefits />
       <CirclePicks />
       <CircleProcess />
-      <CircleMembership />
+      <CircleAudiencePhoto />
       <CircleFaq />
       <CircleFinalCta />
     </main>
