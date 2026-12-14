@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils"
 import heroPhoto from "@/public/circle/hero-speaker.webp"
 import introPhoto from "@/public/circle/intro-office.webp"
 import audiencePhoto from "@/public/circle/membership-audience.webp"
+import stagePhoto from "@/public/circle/invite-stage.webp"
 import {
   benefits,
   builtFor,
@@ -178,10 +179,10 @@ export function CircleHero() {
                   <ArrowUpRight className="size-3" strokeWidth={2.25} aria-hidden />
                 </span>
               </AnchorLink>
-              {/* Outline pill: glides down to the office photo after the intro */}
+              {/* Blue pill (same blue as "Real perspectives."): glides down to the office photo after the intro */}
               <AnchorLink
                 href={`#${benefitsId}`}
-                className="flex h-10 w-fit items-center rounded-[0.8125rem] border border-white/40 px-4 text-base leading-4 font-medium tracking-[-0.0125rem] whitespace-nowrap text-white transition-[translate,background-color,border-color] hover:-translate-y-px hover:border-white/70 hover:bg-white/10"
+                className="flex h-10 w-fit items-center rounded-[0.8125rem] bg-[#6f9bff] px-4 text-base leading-4 font-medium tracking-[-0.0125rem] whitespace-nowrap text-white transition-[translate,background-color] hover:-translate-y-px hover:bg-brand-blue"
               >
                 {hero.benefits}
               </AnchorLink>
@@ -494,22 +495,36 @@ export function CircleFaq() {
 /** Closing copy beside the invite form; every "Request an invite" on the page lands here. */
 export function CircleFinalCta() {
   return (
-    <section id={inviteId} className={cn(sectionPad, sectionY, "scroll-mt-24 bg-white")}>
+    <section
+      id={inviteId}
+      className={cn(sectionPad, sectionY, "relative isolate scroll-mt-24 overflow-hidden bg-[#0b0b0d]")}
+    >
+      {/* Edge-to-edge stage photo; the copy and form sit straight on it */}
+      <Image
+        src={stagePhoto}
+        alt=""
+        fill
+        placeholder="blur"
+        sizes="100vw"
+        className="-z-10 object-cover object-[40%_40%]"
+      />
+      {/* Soft shade on the left only, so the white copy stays readable where it crosses the speaker */}
       <div
-        className={cn(column, "rounded-[1.5rem] border border-[rgba(57,121,255,0.12)] p-3 sm:p-6 lg:p-10")}
-        style={{ backgroundImage: softGlow("linear-gradient(#f6f8fd, #f6f8fd)") }}
-      >
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.55),rgba(0,0,0,0.25))] lg:bg-[linear-gradient(to_right,rgba(0,0,0,0.6)_0%,rgba(0,0,0,0.35)_35%,rgba(0,0,0,0)_60%)]"
+      />
+      <div className={column}>
         <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,36rem)] lg:gap-14">
-          <div className="flex flex-col gap-5 px-3 pt-6 sm:px-2 lg:px-4 lg:pt-0">
-            <FadeIn as="h2" className={h2}>
+          <div className="flex flex-col gap-5 [text-shadow:0_1px_16px_rgba(0,0,0,0.6)]">
+            <FadeIn as="h2" className={cn(h2, "text-white")}>
               {finalCta.title}
             </FadeIn>
-            <FadeIn as="p" delay={0.2} className={lead}>
+            <FadeIn as="p" delay={0.2} className={cn(lead, "text-white/80")}>
               {finalCta.body}
             </FadeIn>
             <FadeIn delay={0.2} className="flex flex-col gap-1">
-              <p className="text-xl leading-7 font-bold text-[#3979ff]">{finalCta.join}</p>
-              <p className="text-base leading-6 text-[#696969]">{finalCta.note}</p>
+              <p className="text-xl leading-7 font-bold text-[#8fb3ff]">{finalCta.join}</p>
+              <p className="text-base leading-6 text-white/70">{finalCta.note}</p>
             </FadeIn>
           </div>
           <FadeIn delay={0.3}>
