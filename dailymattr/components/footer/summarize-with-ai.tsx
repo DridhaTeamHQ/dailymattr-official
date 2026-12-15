@@ -34,7 +34,7 @@ export function SummarizeWithAI({ spread, className }: { spread?: boolean; class
     <div className={cn("flex items-center", spread ? "relative" : "flex-wrap gap-x-4 gap-y-3", className)}>
       <p
         className={cn(
-          "text-base leading-6 tracking-[-0.01rem] whitespace-nowrap text-[#696969] [.theme-nia_&]:text-white/55",
+          "text-[12px] leading-5 whitespace-nowrap text-[#696969] [.theme-nia_&]:text-white/55",
           spread && "absolute right-full mr-6",
         )}
       >

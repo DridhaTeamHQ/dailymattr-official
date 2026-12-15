@@ -9,12 +9,7 @@ import {
   Landmark,
   Lightbulb,
   Megaphone,
-  MessageSquareQuote,
-  Newspaper,
-  Repeat2,
   Rocket,
-  Sparkles,
-  UserRound,
   Users,
   type LucideIcon,
 } from "lucide-react"
@@ -30,25 +25,22 @@ import introPhoto from "@/public/circle/intro-office.webp"
 import audiencePhoto from "@/public/circle/membership-audience.webp"
 import stagePhoto from "@/public/circle/invite-stage.webp"
 import {
-  benefits,
   builtFor,
   faq,
   finalCta,
   hero,
   industries,
   industryFocus,
-  intro,
   benefitsId,
   inviteId,
-  picks,
   process,
   type Industry,
 } from "./content"
 import { InviteForm } from "./invite-form"
 
 // dailymattr Circle page sections. The section order follows the community-page reference
-// (hero, split intro, industry cards, a dark "built for" band, picks, benefits, member
-// process, access, FAQ); the look is the site's own: the 1200px column, type scale, soft
+// (hero, industry cards, an office photo, member process, a dark "built for" band,
+// an audience photo, FAQ, invite); the look is the site's own: the 1200px column, type scale, soft
 // blue/violet glow panels and black arrow pills of the Newsletter, Support and About pages.
 
 const column = "mx-auto w-full max-w-[75rem]"
@@ -198,28 +190,7 @@ export function CircleHero() {
 
 export function CircleIntro() {
   return (
-    <section className="bg-white pt-16 sm:pt-20 lg:pt-[7.5rem]">
-      <div className={cn(column, sectionPad, "pb-12 lg:pb-16")}>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-16">
-          <div className="flex flex-col gap-4">
-            <FadeIn as="p" className={eyebrow}>
-              {intro.eyebrow}
-            </FadeIn>
-            <FadeIn as="h2" className={h2}>
-              <span className="block text-[#9a9aa0]">{intro.titleMuted}</span>
-              <span className="block">{intro.title}</span>
-            </FadeIn>
-          </div>
-          <FadeIn delay={0.2} className="flex flex-col gap-4 lg:pt-10">
-            {intro.body.map((p) => (
-              <p key={p} className={lead}>
-                {p}
-              </p>
-            ))}
-          </FadeIn>
-        </div>
-      </div>
-
+    <section className="bg-white">
       {/* Full-bleed photo, edge to edge like the hero. Cropped wider on desktop, kept on
           the man at the desk. */}
       <div
@@ -241,7 +212,7 @@ export function CircleIntro() {
 
 export function CircleIndustries() {
   return (
-    <section className={cn(sectionPad, sectionY, "bg-[#f7f7f7]")}>
+    <section className={cn(sectionPad, sectionY, "bg-white")}>
       <div className={cn(column, "flex flex-col gap-12 lg:gap-16")}>
         <SplitHeader kicker={industryFocus.eyebrow} title={industryFocus.title} aside={industryFocus.body} />
 
@@ -333,93 +304,6 @@ export function CircleBuiltFor() {
   )
 }
 
-const benefitIcon: Record<(typeof benefits.items)[number]["key"], LucideIcon> = {
-  share: MessageSquareQuote,
-  featured: Sparkles,
-  connect: UserRound,
-  exchange: Repeat2,
-  informed: Newspaper,
-}
-
-export function CircleBenefits() {
-  return (
-    <section className={cn(sectionPad, sectionY, "bg-white")}>
-      <div className={cn(column, "flex flex-col gap-12 lg:gap-16")}>
-        <SplitHeader kicker={benefits.eyebrow} title={benefits.title} />
-        <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-[1.25rem] border border-[#ececf0] bg-[#ececf0] sm:grid-cols-2 lg:grid-cols-6">
-          {benefits.items.map((b, i) => {
-            const Icon = benefitIcon[b.key]
-            return (
-              <FadeIn
-                as="li"
-                key={b.key}
-                delay={0.08 * i}
-                // Three across, then two wider ones, on desktop
-                className={cn("flex flex-col gap-4 bg-white p-7 lg:p-8", i < 3 ? "lg:col-span-2" : "lg:col-span-3")}
-              >
-                <span className="grid size-11 place-items-center rounded-[0.75rem] bg-brand-blue-soft text-[#3979ff]">
-                  <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-                </span>
-                <h3 className="text-xl leading-7 font-bold tracking-[-0.03rem] text-[#1c1c1e]">{b.title}</h3>
-                <p className="text-[0.9375rem] leading-6 text-[#696969]">{b.body}</p>
-              </FadeIn>
-            )
-          })}
-        </ul>
-      </div>
-    </section>
-  )
-}
-
-export function CirclePicks() {
-  const nameOf = (key: Industry["key"]) => industries.find((i) => i.key === key)?.name
-  return (
-    <section className={cn(sectionPad, sectionY, "bg-[#f7f7f7]")}>
-      <div className={cn(column, "flex flex-col gap-12 lg:gap-16")}>
-        <SplitHeader kicker={picks.eyebrow} title={picks.title} aside={picks.body} />
-        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          {picks.items.map((p, i) => {
-            const Icon = industryIcon[p.industry]
-            return (
-              <FadeIn
-                as="li"
-                key={p.title}
-                delay={0.08 * i}
-                className={cn(
-                  "group flex min-h-[14rem] flex-col justify-between gap-8 overflow-hidden rounded-[1.25rem] border border-[rgba(57,121,255,0.12)] p-7 lg:p-9",
-                )}
-                style={{
-                  backgroundImage: softGlow("linear-gradient(#ffffff, #ffffff)", {
-                    blue: { at: i % 2 ? "85% 15%" : "15% 15%", size: "55% 60%", alpha: 0.14 },
-                    violet: { at: i % 2 ? "15% 95%" : "90% 95%", size: "50% 55%", alpha: 0.1 },
-                  }),
-                }}
-              >
-                <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#ececf0] bg-white py-1 pr-3 pl-1">
-                  <span className="grid size-6 place-items-center rounded-full bg-brand-blue-soft text-[#3979ff]">
-                    <Icon className="size-3" strokeWidth={2} aria-hidden />
-                  </span>
-                  <span className="text-xs leading-4 font-medium text-[#696969]">{nameOf(p.industry)}</span>
-                </span>
-                <div className="flex flex-col gap-2">
-                  <h3 className="text-sm leading-5 font-bold tracking-[0.12rem] text-[#3979ff] uppercase">{p.title}</h3>
-                  <p className="text-2xl leading-8 font-bold tracking-[-0.04rem] text-[#1c1c1e] lg:text-[1.75rem] lg:leading-9">
-                    {p.question}
-                  </p>
-                </div>
-              </FadeIn>
-            )
-          })}
-        </ul>
-        <FadeIn className="flex flex-col items-center gap-4 text-center">
-          <p className="text-lg leading-7 font-medium text-[#1c1c1e]">{picks.closing}</p>
-          <InviteButton>{hero.cta}</InviteButton>
-        </FadeIn>
-      </div>
-    </section>
-  )
-}
-
 export function CircleProcess() {
   return (
     <section className={cn(sectionPad, sectionY, "bg-white")}>
@@ -464,9 +348,11 @@ export function CircleAudiencePhoto() {
 }
 
 export function CircleFaq() {
+  // Two cards side by side on desktop: the first four questions, then the other five.
+  const columns = [faq.items.slice(0, 4), faq.items.slice(4)]
   return (
     <section className={cn(sectionPad, sectionY, "bg-[#f7f7f7]")}>
-      <div className={cn(column, "grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-20")}>
+      <div className={cn(column, "flex flex-col gap-10 lg:gap-16")}>
         <div className="flex flex-col gap-4">
           <FadeIn as="p" className={eyebrow}>
             {faq.eyebrow}
@@ -475,18 +361,22 @@ export function CircleFaq() {
             {faq.title}
           </FadeIn>
         </div>
-        <FadeIn delay={0.2}>
-          <Accordion className={cn("rounded-[1.25rem] border border-[#ececf0] bg-white px-6 sm:px-8", cardShadow)}>
-            {faq.items.map((item, i) => (
-              <AccordionItem key={item.q} value={i} className="border-[#ececf0]">
-                <AccordionTrigger className="py-5 text-base leading-6 font-semibold text-[#1c1c1e] hover:no-underline sm:text-lg">
-                  {item.q}
-                </AccordionTrigger>
-                <AccordionContent className="pb-5 text-base leading-7 text-[#696969]">{item.a}</AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </FadeIn>
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+          {columns.map((items, col) => (
+            <FadeIn key={col} delay={0.2 + 0.1 * col}>
+              <Accordion className={cn("rounded-[1.25rem] border border-[#ececf0] bg-white px-6 sm:px-8", cardShadow)}>
+                {items.map((item) => (
+                  <AccordionItem key={item.q} value={item.q} className="border-[#ececf0]">
+                    <AccordionTrigger className="py-5 text-base leading-6 font-semibold text-[#1c1c1e] hover:no-underline sm:text-lg">
+                      {item.q}
+                    </AccordionTrigger>
+                    <AccordionContent className="pb-5 text-base leading-7 text-[#696969]">{item.a}</AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </FadeIn>
+          ))}
+        </div>
       </div>
     </section>
   )
