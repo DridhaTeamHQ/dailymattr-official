@@ -18,7 +18,6 @@ import { AnchorLink } from "@/components/shared/anchor-link"
 import { PillContent, darkPill } from "@/components/shared/dark-arrow-link"
 import { FadeIn } from "@/components/shared/fade-in"
 import { softGlow } from "@/components/shared/soft-glow"
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { cn } from "@/lib/utils"
 import heroPhoto from "@/public/circle/hero-speaker.webp"
 import introPhoto from "@/public/circle/intro-office.webp"
@@ -36,6 +35,7 @@ import {
   process,
   type Industry,
 } from "./content"
+import { FaqColumns } from "./faq-columns"
 import { InviteForm } from "./invite-form"
 
 // dailymattr Circle page sections. The section order follows the community-page reference
@@ -69,6 +69,23 @@ function InviteButton({ children, className }: { children: React.ReactNode; clas
 }
 
 /** Heading on the left, supporting line on the right, as each reference section opens. */
+/** White "Request an invite" pill for dark backgrounds, where the site's black pill would vanish. */
+function WhiteInviteButton() {
+  return (
+    <AnchorLink
+      href={`#${inviteId}`}
+      className="flex h-10 w-fit items-center gap-2.5 rounded-[0.8125rem] bg-white py-2 pr-2 pl-4 transition-[translate,background-color] hover:-translate-y-px hover:bg-white/90"
+    >
+      <span className="text-base leading-4 font-medium tracking-[-0.0125rem] whitespace-nowrap text-[#1c1c1e]">
+        {hero.cta}
+      </span>
+      <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-[#1c1c1e]/10 text-[#1c1c1e]">
+        <ArrowUpRight className="size-3" strokeWidth={2.25} aria-hidden />
+      </span>
+    </AnchorLink>
+  )
+}
+
 function SplitHeader({
   kicker,
   title,
@@ -159,18 +176,7 @@ export function CircleHero() {
             </FadeIn>
             <FadeIn delay={0.3} className="mt-2 flex flex-col items-start gap-3">
               <div className="flex flex-wrap items-center gap-3">
-              {/* White pill: the site's black pill would vanish on the dark photo */}
-              <AnchorLink
-                href={`#${inviteId}`}
-                className="flex h-10 w-fit items-center gap-2.5 rounded-[0.8125rem] bg-white py-2 pr-2 pl-4 transition-[translate,background-color] hover:-translate-y-px hover:bg-white/90"
-              >
-                <span className="text-base leading-4 font-medium tracking-[-0.0125rem] whitespace-nowrap text-[#1c1c1e]">
-                  {hero.cta}
-                </span>
-                <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-[#1c1c1e]/10 text-[#1c1c1e]">
-                  <ArrowUpRight className="size-3" strokeWidth={2.25} aria-hidden />
-                </span>
-              </AnchorLink>
+              <WhiteInviteButton />
               {/* Blue pill (same blue as "Real perspectives."): glides down to the office photo after the intro */}
               <AnchorLink
                 href={`#${benefitsId}`}
@@ -283,7 +289,7 @@ export function CircleBuiltFor() {
       }}
     >
       <div className={cn(column, "flex flex-col gap-10 lg:gap-14")}>
-        <SplitHeader kicker={builtFor.eyebrow} title={builtFor.title} dark />
+        <SplitHeader kicker={builtFor.eyebrow} title={builtFor.title} dark action={<WhiteInviteButton />} />
         <div className="h-px bg-white/15" />
         <ul className="grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {builtFor.items.map((item, i) => {
@@ -348,35 +354,17 @@ export function CircleAudiencePhoto() {
 }
 
 export function CircleFaq() {
-  // Two cards side by side on desktop: the first four questions, then the other five.
+  // Two cards side by side on desktop, four questions each.
   const columns = [faq.items.slice(0, 4), faq.items.slice(4)]
   return (
     <section className={cn(sectionPad, sectionY, "bg-[#f7f7f7]")}>
       <div className={cn(column, "flex flex-col gap-10 lg:gap-16")}>
-        <div className="flex flex-col gap-4">
-          <FadeIn as="p" className={eyebrow}>
-            {faq.eyebrow}
-          </FadeIn>
-          <FadeIn as="h2" className={h2}>
-            {faq.title}
-          </FadeIn>
-        </div>
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-          {columns.map((items, col) => (
-            <FadeIn key={col} delay={0.2 + 0.1 * col}>
-              <Accordion className={cn("rounded-[1.25rem] border border-[#ececf0] bg-white px-6 sm:px-8", cardShadow)}>
-                {items.map((item) => (
-                  <AccordionItem key={item.q} value={item.q} className="border-[#ececf0]">
-                    <AccordionTrigger className="py-5 text-base leading-6 font-semibold text-[#1c1c1e] hover:no-underline sm:text-lg">
-                      {item.q}
-                    </AccordionTrigger>
-                    <AccordionContent className="pb-5 text-base leading-7 text-[#696969]">{item.a}</AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
-            </FadeIn>
-          ))}
-        </div>
+        <SplitHeader
+          kicker={faq.eyebrow}
+          title={faq.title}
+          action={<InviteButton>{process.cta}</InviteButton>}
+        />
+        <FaqColumns columns={columns} />
       </div>
     </section>
   )

@@ -148,10 +148,6 @@ export const faq = {
       a: "Selected contributions may be featured on dailymattr platforms, with your permission and appropriate credit.",
     },
     {
-      q: "Can I participate without being featured?",
-      a: "Yes. You can participate in discussions without agreeing to public publication.",
-    },
-    {
       q: "Can I join if I work at a large company?",
       a: "Absolutely. Professionals from startups, established companies and independent organisations are welcome.",
     },
@@ -180,10 +176,12 @@ export const inviteForm = {
   placeholders: {
     name: "Your full name",
     email: "you@company.com",
+    phone: "+91 98765 43210",
     role: "e.g. Product Manager",
     company: "Where you work",
     industry: "Choose your industry",
     profile: "linkedin.com/in/…",
-    expertise: "Your area of expertise, and what you'd like to share with the circle",
+    expertise: "e.g. Payments, AI, branding",
+    share: "Topics, experiences or perspectives you'd bring to the circle",
   },
 }

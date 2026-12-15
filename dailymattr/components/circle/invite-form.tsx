@@ -23,12 +23,14 @@ export function InviteForm() {
     const body = [
       `Name: ${value("name")}`,
       `Email: ${value("email")}`,
+      `Mobile: ${value("phone")}`,
       `Role: ${value("role")}`,
       `Company: ${value("company")}`,
       `Industry: ${value("industry")}`,
-      `Profile: ${value("profile")}`,
+      `Area of expertise: ${value("expertise")}`,
+      `LinkedIn: ${value("profile")}`,
       "",
-      value("expertise"),
+      value("share"),
     ].join("\n")
     window.location.href = `mailto:${inviteEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
   }
@@ -66,6 +68,20 @@ export function InviteForm() {
             className={field}
           />
         </Field>
+        <Field id="circle-phone" text="Mobile number">
+          <Input
+            id="circle-phone"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            required
+            pattern="\+?[0-9 ]{7,19}"
+            title="Enter a valid mobile number"
+            placeholder={inviteForm.placeholders.phone}
+            className={field}
+          />
+        </Field>
         <Field id="circle-role" text="Role">
           <Input
             id="circle-role"
@@ -94,17 +110,33 @@ export function InviteForm() {
             required
           />
         </Field>
-        <Field id="circle-profile" text="LinkedIn profile (optional)">
-          <Input id="circle-profile" name="profile" autoComplete="url" placeholder={inviteForm.placeholders.profile} className={field} />
+        <Field id="circle-expertise" text="Area of expertise">
+          <Input
+            id="circle-expertise"
+            name="expertise"
+            required
+            placeholder={inviteForm.placeholders.expertise}
+            className={field}
+          />
+        </Field>
+        <Field id="circle-profile" text="LinkedIn profile">
+          <Input
+            id="circle-profile"
+            name="profile"
+            autoComplete="url"
+            required
+            placeholder={inviteForm.placeholders.profile}
+            className={field}
+          />
         </Field>
       </div>
 
-      <Field id="circle-expertise" text="Area of expertise">
+      <Field id="circle-share" text="What you'd like to share with the circle">
         <Textarea
-          id="circle-expertise"
-          name="expertise"
+          id="circle-share"
+          name="share"
           required
-          placeholder={inviteForm.placeholders.expertise}
+          placeholder={inviteForm.placeholders.share}
           className={cn(field, "field-sizing-fixed h-[7.5rem] resize-y py-3")}
         />
       </Field>
