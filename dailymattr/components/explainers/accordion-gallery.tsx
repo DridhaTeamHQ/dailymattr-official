@@ -122,11 +122,11 @@ export function AccordionGallery({
 
   // From md up, every panel shares one height H. The active panel is 16:9 (H × ACTIVE_RATIO
   // wide) and each inactive one INACTIVE_SCALE of that, so the row fills the available width.
-  // If that makes H taller than MAX_HEIGHT_VH of the window, H is capped and every panel -
-  // active and inactive - shrinks with it; the row then narrows and stays centred.
+  // If that makes H taller than MAX_HEIGHT_VH of the window, H is capped; the row still runs
+  // gutter to gutter, so the panels widen a little past their shape and the clips crop to fill.
   // Widths go through flex-grow (active INACTIVE_SCALE⁻¹, others 1) so open/close animates.
   const listRef = React.useRef<HTMLDivElement>(null)
-  const [layout, setLayout] = React.useState<{ height: number; maxWidth: number } | null>(null)
+  const [layout, setLayout] = React.useState<{ height: number } | null>(null)
   React.useLayoutEffect(() => {
     const list = listRef.current
     const parent = list?.parentElement
@@ -139,7 +139,7 @@ export function AccordionGallery({
       const free = parent.clientWidth - gaps
       const units = 1 + (items.length - 1) * INACTIVE_SCALE // row width in active-panel widths
       const height = Math.min(free / (ACTIVE_RATIO * units), window.innerHeight * MAX_HEIGHT_VH)
-      setLayout({ height, maxWidth: height * ACTIVE_RATIO * units + gaps })
+      setLayout({ height })
     }
     measure()
     const ro = new ResizeObserver(measure)
@@ -195,7 +195,7 @@ export function AccordionGallery({
       }}
       style={
         layout
-          ? ({ "--panel-h": `${layout.height}px`, maxWidth: layout.maxWidth } as React.CSSProperties)
+          ? ({ "--panel-h": `${layout.height}px` } as React.CSSProperties)
           : undefined
       }
       className={cn(
