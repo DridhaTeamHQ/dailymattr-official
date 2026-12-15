@@ -7,11 +7,12 @@ import { SectionHeading } from "@/components/shared/section-heading"
 import { AccordionGallery } from "./accordion-gallery"
 import { explainers } from "./content"
 import { FadeIn } from "@/components/shared/fade-in"
+import { LinkedinPosts } from "./linkedin-posts"
 
 // Figma frame: max width 1540, vertical auto layout, gap 64, padding 16 × 100.
 export function ExplainersSection() {
   return (
-    <section className="flex w-full flex-col items-center gap-8 px-4 sm:gap-16 py-16 sm:px-6 lg:px-16 lg:py-[6.25rem]">
+    <section className="flex w-full flex-col items-center overflow-x-clip gap-8 px-4 sm:gap-16 py-16 sm:px-6 lg:px-16 lg:py-[6.25rem]">
       <SectionHeading
         eyebrow="Follow your curiosity"
         lead="Something worth watching."
@@ -38,6 +39,11 @@ export function ExplainersSection() {
           activeGrow={2}
           className="max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:max-w-none max-sm:scroll-px-4 max-sm:px-4"
         />
+      </FadeIn>
+
+      {/* LinkedIn posts, gutter to gutter like the videos; arrows page through them five at a time */}
+      <FadeIn className={PANEL_WIDTH}>
+        <LinkedinPosts />
       </FadeIn>
     </section>
   )
