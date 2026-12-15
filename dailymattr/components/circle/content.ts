@@ -20,16 +20,6 @@ export const hero = {
   note: "Open to professionals across industries. An invite-only program",
 }
 
-export const intro = {
-  eyebrow: "Introduction",
-  titleMuted: "Beyond headlines.",
-  title: "Into industry perspectives.",
-  body: [
-    "Every industry is constantly changing. But the people working within them often have perspectives that go beyond what we read in the news.",
-    "dailymattr Circle brings these professionals together to discuss industry developments, exchange ideas and share their experiences.",
-  ],
-}
-
 export type Industry = {
   key: "tech" | "finance" | "business" | "marketing"
   number: string
@@ -118,47 +108,6 @@ export const builtFor = {
     { key: "leaders", title: "Senior Leaders", body: "People bringing years of experience and a broader industry perspective." },
   ],
 } as const
-
-export const benefits = {
-  eyebrow: "dailymattr Circle benefits",
-  title: "More than just another professional network.",
-  items: [
-    { key: "share", title: "Share Your Perspective", body: "Give your take on important developments in your industry." },
-    {
-      key: "featured",
-      title: "Get Featured",
-      body: "Share your insights through dailymattr's editorial platforms with due credit and permission.",
-    },
-    { key: "connect", title: "Connect With Professionals", body: "Interact with people working across different companies and industries." },
-    { key: "exchange", title: "Exchange Ideas", body: "Learn from different experiences, opinions and industry perspectives." },
-    { key: "informed", title: "Stay Informed", body: "Be part of conversations around developments that matter to your field." },
-  ],
-} as const
-
-export const picks = {
-  eyebrow: "Circle picks",
-  title: "What's happening across industries?",
-  body: "Explore the kind of conversations we want to bring to the circle.",
-  items: [
-    { industry: "tech", title: "The AI Shift", question: "How is AI changing the way businesses work?" },
-    {
-      industry: "finance",
-      title: "The Fintech Evolution",
-      question: "What's next for digital payments, banking and financial services?",
-    },
-    {
-      industry: "business",
-      title: "The Startup Reality",
-      question: "What does it take to build and grow a business in today's market?",
-    },
-    {
-      industry: "marketing",
-      title: "The Changing Consumer",
-      question: "How are changing consumer preferences reshaping brands?",
-    },
-  ] satisfies { industry: Industry["key"]; title: string; question: string }[],
-  closing: "Have a perspective? We want to hear it.",
-}
 
 export const process = {
   eyebrow: "Member process",

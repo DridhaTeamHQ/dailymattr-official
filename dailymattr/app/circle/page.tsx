@@ -3,14 +3,12 @@ import { SeoJsonLd } from "@/components/shared/seo-json-ld"
 
 import {
   CircleAudiencePhoto,
-  CircleBenefits,
   CircleBuiltFor,
   CircleFaq,
   CircleFinalCta,
   CircleHero,
   CircleIndustries,
   CircleIntro,
-  CirclePicks,
   CircleProcess,
 } from "@/components/circle/sections"
 
@@ -22,12 +20,10 @@ export default function CirclePage() {
     <main className="flex-1 bg-white">
       <SeoJsonLd path="/circle" />
       <CircleHero />
-      <CircleIntro />
       <CircleIndustries />
-      <CircleBuiltFor />
-      <CircleBenefits />
-      <CirclePicks />
+      <CircleIntro />
       <CircleProcess />
+      <CircleBuiltFor />
       <CircleAudiencePhoto />
       <CircleFaq />
       <CircleFinalCta />
