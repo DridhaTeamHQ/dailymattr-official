@@ -6,7 +6,7 @@ export const inviteId = "request-invite"
 /** Anchor of the office photo after the intro; the hero's "Benefits" button glides there. */
 export const benefitsId = "benefits"
 
-/** Where submitted invite requests go (opens the visitor's email app, like Support and Advertise). */
+/** Shown as a fallback if an invite request can't be sent (requests are saved for the CMS). */
 export const inviteEmail = "support@dailymattr.com"
 
 export const hero = {
@@ -171,7 +171,13 @@ export const inviteForm = {
   kicker: "Invite-only",
   title: "Request an invite",
   submit: "Request an invite",
+  sending: "Sending…",
   note: "Membership is subject to application review and approval.",
+  sent: {
+    title: "Request received.",
+    body: "Thanks for your interest in dailymattr Circle. We review every request and will reply to the email address you gave.",
+    again: "Send another request",
+  },
   otherIndustry: "Other",
   placeholders: {
     name: "Your full name",

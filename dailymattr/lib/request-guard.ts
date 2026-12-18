@@ -1,7 +1,7 @@
 import "server-only"
 
 /**
- * Checks for the site's public form endpoints (app/api/newsletter/*).
+ * Checks for the site's public form endpoints (app/api/newsletter/*, app/api/forms/*).
  *
  * - sameOrigin: the request must come from a page on this site (the Origin header's host matches
  *   the host it was sent to), which stops other sites posting forms through a visitor's browser.

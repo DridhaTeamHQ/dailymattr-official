@@ -1,9 +1,9 @@
-// The website's read-only view of the CMS database (Supabase Postgres).
+// The website's view of the CMS database (Supabase Postgres).
 //
 // The CMS owns these tables and their migrations (cms/prisma/schema.prisma). This file
-// only mirrors the tables the website reads (SEO and news visibility). Never run
-// `prisma migrate` from here; when the CMS changes a table, copy the change across and run
-// `npm run db:generate`.
+// only mirrors the tables the website uses: it reads SEO and news visibility, and adds
+// Circle invite and Contact form submissions. Never run `prisma migrate` from here; when the
+// CMS changes a table, copy the change across and run `npm run db:generate`.
 
 generator client {
   provider = "prisma-client"
@@ -188,4 +188,42 @@ model TraxEpisode {
 
   @@index([sortOrder], map: "trax_episodes_order_idx")
   @@map("trax_episodes")
+}
+
+/// "Request an invite" submissions from the Circle page (app/api/forms). The website may only
+/// insert rows here; the CMS reads them.
+model CircleInvite {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  email     String
+  phone     String
+  role      String
+  company   String?
+  industry  String
+  expertise String
+  linkedin  String
+  share     String
+  handled   Boolean  @default(false)
+  handledBy String?  @map("handled_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([createdAt], map: "circle_invites_created_idx")
+  @@map("circle_invites")
+}
+
+/// Support page (Contact) form submissions. Insert only, like CircleInvite.
+model ContactMessage {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  email     String
+  topic     String
+  message   String
+  handled   Boolean  @default(false)
+  handledBy String?  @map("handled_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([createdAt], map: "contact_messages_created_idx")
+  @@map("contact_messages")
 }

@@ -9,7 +9,7 @@ export const hero = {
   body: "100 fact-checked, human-picked stories a day that you can read, watch, listen to and ask about. Free on iPhone and Android, with no subscription and no paywall.",
   /** Same figures as the old site's hero. */
   proof: [
-    { value: "2k+", label: "app downloads" },
+    { value: "5k+", label: "app downloads" },
     { value: "4.9", label: "overall rating", star: true },
   ],
 }

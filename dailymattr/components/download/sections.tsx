@@ -105,7 +105,7 @@ export function DownloadHero() {
                     </span>
                   )}
                   {/* Star, value and label side by side, centred together, so "4.9" and
-                      "overall rating" share one line with "2k+ app downloads" */}
+                      "overall rating" share one line with "5k+ app downloads" */}
                   <span className="flex items-center gap-1">
                     {p.star && <Star className="size-4 shrink-0 fill-[#ffb800] text-[#ffb800]" aria-hidden />}
                     <strong className="font-semibold text-[#1c1c1e]">{p.value}</strong>

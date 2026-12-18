@@ -22,6 +22,12 @@ export const form = {
     message: "Tell us what happened and how we can help…",
   },
   submit: "Send support request",
+  sending: "Sending…",
+  sent: {
+    title: "Thanks, we’ve got it.",
+    body: "Your request is with our support team. We’ll reply to the email address you gave, usually within one business day.",
+    again: "Send another request",
+  },
   replyTime: "We usually reply within one business day",
 }
 

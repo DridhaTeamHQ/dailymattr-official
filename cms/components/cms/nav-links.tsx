@@ -14,6 +14,7 @@ const links = [
   { href: "/seo", label: "SEO" },
   { href: "/qix", label: "Qix" },
   { href: "/trax", label: "Trax" },
+  { href: "/messages", label: "Messages" },
 ]
 
 function isActive(href: string, pathname: string) {

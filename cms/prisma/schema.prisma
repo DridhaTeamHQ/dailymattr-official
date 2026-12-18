@@ -244,3 +244,45 @@ model TraxEpisode {
   @@index([sortOrder], map: "trax_episodes_order_idx")
   @@map("trax_episodes")
 }
+
+// ── Form submissions (the CMS's Circle and Contact pages) ─────────────────────────────────
+// Saved by the website (role website_reader may insert, nothing more). handled: someone in the
+// CMS has dealt with it; handledBy is their email.
+
+/// A "Request an invite" submission from the website's dailymattr Circle page.
+model CircleInvite {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  email     String
+  phone     String
+  role      String
+  company   String?
+  industry  String
+  expertise String
+  linkedin  String
+  /// "What you'd like to share with the circle".
+  share     String
+  handled   Boolean  @default(false)
+  handledBy String?  @map("handled_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([createdAt], map: "circle_invites_created_idx")
+  @@map("circle_invites")
+}
+
+/// A message from the website's Support page form (the footer's Contact link).
+model ContactMessage {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  email     String
+  topic     String
+  message   String
+  handled   Boolean  @default(false)
+  handledBy String?  @map("handled_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([createdAt], map: "contact_messages_created_idx")
+  @@map("contact_messages")
+}
