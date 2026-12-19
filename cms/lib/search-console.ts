@@ -198,18 +198,30 @@ async function accessToken() {
 // ── API calls ───────────────────────────────────────────────────────────────────────────────
 
 async function google<T>(url: string, init?: { method?: string; body?: unknown; token?: string }): Promise<T> {
-  const response = await fetch(url, {
-    method: init?.method ?? "GET",
-    headers: {
-      Authorization: `Bearer ${init?.token ?? (await accessToken())}`,
-      ...(init?.body !== undefined && { "Content-Type": "application/json" }),
-    },
-    body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
-    cache: "no-store",
-  })
+  const send = async () =>
+    fetch(url, {
+      method: init?.method ?? "GET",
+      headers: {
+        Authorization: `Bearer ${init?.token ?? (await accessToken())}`,
+        ...(init?.body !== undefined && { "Content-Type": "application/json" }),
+      },
+      body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+      cache: "no-store",
+    })
+  let response = await send()
+  // 401: the access token this server instance kept is no longer valid (Google cancels it when
+  // anyone disconnects or reconnects, which another instance may have done). Drop it, get a
+  // fresh one from the saved refresh token, and try once more.
+  if (response.status === 401 && !init?.token) {
+    accessTokenCache = null
+    response = await send()
+  }
   const body = await response.json().catch(() => null)
   if (!response.ok) {
     const message: string = body?.error?.message ?? `HTTP ${response.status}`
+    if (response.status === 401) {
+      throw new SearchConsoleError("Google no longer accepts the saved connection. Disconnect, then connect again.")
+    }
     if (response.status === 403) {
       throw new SearchConsoleError(`Search Console refused access: ${message} The connected Google account needs access to this property.`)
     }
