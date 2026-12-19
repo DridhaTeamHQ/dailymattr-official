@@ -249,12 +249,13 @@ export type Totals = Omit<PerformanceRow, "key">
  * app) have no search terms or positions; the others are the tabs of Google Search.
  */
 export const SEARCH_TYPES = {
-  web: { label: "Search", hasQueries: true },
-  news: { label: "News tab", hasQueries: true },
-  image: { label: "Images", hasQueries: true },
-  video: { label: "Videos", hasQueries: true },
-  discover: { label: "Discover", hasQueries: false },
-  googleNews: { label: "Google News", hasQueries: false },
+  web: { label: "Search", hasQueries: true, hasDevices: true },
+  news: { label: "News tab", hasQueries: true, hasDevices: true },
+  image: { label: "Images", hasQueries: true, hasDevices: true },
+  video: { label: "Videos", hasQueries: true, hasDevices: true },
+  // Google refuses a device breakdown for Discover.
+  discover: { label: "Discover", hasQueries: false, hasDevices: false },
+  googleNews: { label: "Google News", hasQueries: false, hasDevices: true },
 } as const
 export type SearchType = keyof typeof SEARCH_TYPES
 
@@ -285,7 +286,7 @@ export type Report = {
   queries: Part<PerformanceRow[]> | null
   pages: Part<PerformanceRow[]>
   countries: Part<PerformanceRow[]>
-  devices: Part<PerformanceRow[]>
+  devices: Part<PerformanceRow[]> | null
   appearance: Part<PerformanceRow[]> | null
 }
 
@@ -349,7 +350,7 @@ export async function loadReport(site: string, type: SearchType, range: RangeKey
     hasQueries ? part(() => query(["query"], start, end)) : null,
     part(() => query(["page"], start, end)),
     part(() => query(["country"], start, end, 100)),
-    part(() => query(["device"], start, end, 10)),
+    SEARCH_TYPES[type].hasDevices ? part(() => query(["device"], start, end, 10)) : null,
     hasQueries ? part(() => query(["searchAppearance"], start, end, 50)) : null,
   ])
 

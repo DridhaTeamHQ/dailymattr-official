@@ -271,7 +271,7 @@ function Breakdown({ report, hasQueries }: { report: Report; hasQueries: boolean
     ...(hasQueries && report.queries ? [{ key: "queries", label: "Searches", part: report.queries, column: "Search", show: (k: string) => k }] : []),
     { key: "pages", label: "Pages", part: report.pages, column: "Page", show: (k: string) => <PageLink url={k} /> },
     { key: "countries", label: "Countries", part: report.countries, column: "Country", show: countryName },
-    { key: "devices", label: "Devices", part: report.devices, column: "Device", show: words },
+    ...(report.devices ? [{ key: "devices", label: "Devices", part: report.devices, column: "Device", show: words }] : []),
     ...(hasQueries && report.appearance
       ? [{ key: "appearance", label: "Search appearance", part: report.appearance, column: "Shown as", show: words }]
       : []),
