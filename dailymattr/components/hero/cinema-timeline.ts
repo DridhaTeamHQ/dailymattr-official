@@ -435,3 +435,225 @@ export function captionAt(p: number, span: ChapterSpan) {
     star: range(p, span.from + 0.8 * enter, span.from + 1.3 * enter),
   }
 }
+
+// ---------------------------------------------------------------------------------------------
+// The atmosphere behind the phone: its light, NIA's dark chapter, and the blue after it
+
+/** The NIA chapter's stretch of scroll: the stage goes dark for it. */
+const NIA_SPAN = CHAPTER_SPANS[CHAPTERS.findIndex((chapter) => "nia" in chapter && chapter.nia)]
+
+/**
+ * The light rises in with the phone: from the first scroll it fades in and comes up from below
+ * the screen, arriving as the phone settles (the first screen, unscrolled, stays plain white).
+ * While the phone is still rising its frames carry their white box (no matte yet), so the
+ * light stays clear of it; once the matte applies it flows in behind the hand (CLEAR_OUT).
+ */
+const GLOW_IN = { from: 0.02, to: 0.4 }
+/** How far below its place the light starts, in screen heights. */
+const GLOW_LIFT = 0.9
+/** Over this scroll the clearing around the phone's box closes (the matte is on from 0.77). */
+export const CLEAR_OUT = { from: 0.78, to: 0.98 }
+/**
+ * NIA's dark blooms out from behind the phone as NIA arrives (white → pale blue → deep blue →
+ * near-black, spreading to the edges; see glow.ts), filled just as its line rises in, and draws
+ * back into the phone as its last line leaves. Long ranges, so the colour change is soft and
+ * gradual, following the scroll both ways.
+ */
+const DARK_IN = { lead: 0.5, after: 0.06 }
+const DARK_OUT = { before: 0.3, after: 0.12 }
+
+export type Atmosphere = {
+  /** 0 → 1: how much of the light shows. */
+  glow: number
+  /** 0 (white stage) → 1 (the dark NIA stage, in its icon's colours). */
+  dark: number
+  /**
+   * 0 (white) → 1 (dailymattr blue): as NIA's dark lifts the stage comes back blue, not white,
+   * and stays so to the end of the hero.
+   */
+  tint: number
+  /** The light's phase: it drifts with the scroll, slowly. */
+  phase: number
+  /** How far below its place the light is (screen heights): it rises in with the phone. */
+  lift: number
+  /** 1 → 0: how much the light keeps clear of the phone's box (before the matte takes over). */
+  clear: number
+}
+
+export function atmosphereAt(p: number): Atmosphere {
+  const darkIn = easeInOut(range(p, NIA_SPAN.from - DARK_IN.lead, NIA_SPAN.from + DARK_IN.after))
+  const darkOut = easeInOut(range(p, NIA_SPAN.to - DARK_OUT.before, NIA_SPAN.to + DARK_OUT.after))
+  return {
+    glow: easeInOut(range(p, GLOW_IN.from, GLOW_IN.to)),
+    dark: darkIn * (1 - darkOut),
+    // After NIA the stage returns to plain white (no light-blue stage).
+    tint: 0,
+    phase: p * 0.55,
+    lift: GLOW_LIFT * (1 - easeOut(range(p, RISE.from, RISE.to))),
+    clear: 1 - easeInOut(range(p, CLEAR_OUT.from, CLEAR_OUT.to)),
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The app row: once "dailymattr" is on the phone's screen, the film holds while NIA and Pix come
+// in from the left and Qix and Trax from the right, fading in either side of the phone; their
+// labels rise in as the captions do; then the row swipes up and away and the tour carries on.
+
+/**
+ * Where the row plays (stage heights of scroll): the film holds at `at` (the dailymattr splash on
+ * the screen, the phone settled) for `length`, then everything before and after runs as before.
+ */
+export const ROW = { at: 0.8, length: 1.6 }
+
+/**
+ * The hero's whole pinned scroll: the rise, then the row, and no more. Once the row has swiped
+ * away the stage lets go and the page carries on (the app tour after the splash is not shown;
+ * its timings above are kept so it can come back).
+ */
+export const STAGE_SCROLL = ROW.at + ROW.length
+
+/**
+ * The film's own scroll position (what every scene above is timed on) for a scroll position on
+ * the stage: the same before the row, held through it, and the row's length behind after it.
+ */
+export const filmP = (p: number) => Math.min(p, ROW.at)
+
+/** The row's cards, left to right around the phone: −2, −1 to its left, 1, 2 to its right. */
+export const ROW_CARDS = [
+  { key: "nia", label: "NIA", slot: -2, src: "/images/hero-row/nia.png", alt: "Ask NIA: your personal news and infotainment assistant." },
+  { key: "pix", label: "PIX", slot: -1, src: "/images/hero-row/pix.webp", alt: "100 Stories: one daily destination." },
+  { key: "qix", label: "QIX", slot: 1, src: "/images/hero-row/qix.webp", alt: "Watch: two minutes, the whole story." },
+  { key: "trax", label: "TRAX", slot: 2, src: "/images/hero-row/trax.webp", alt: "Listen: the world, in your ears." },
+] as const
+
+/** Figma 10807:8689…8869: each card 436 × 531, corners 26.8. */
+export const ROW_CARD_ASPECT = 436 / 531
+export const ROW_CARD_RADIUS = 26.8 / 436
+
+/** The phone's width as a share of its height (its body, not the hand). */
+const PHONE_ASPECT = 0.49
+
+/** A card's resting box (stage px), and the side it comes in from (−1 left, 1 right). */
+export type RowBox = { left: number; top: number; width: number; height: number; from: number; leads: boolean }
+
+/** Room left above each card for its label (px). */
+const LABEL_ROOM = 26
+
+/**
+ * On narrow portrait screens there is no room beside the phone: the four cards sit in two rows
+ * above it (NIA, PIX; then QIX, TRAX) while the phone steps down and shrinks below them. This is
+ * the grid's size and the phone's place under it.
+ */
+function narrowRow(layout: Layout) {
+  const { width: W, height: H, tour } = layout
+  const gap = 12
+  const margin = Math.max(14, W * 0.04)
+  const cardW = Math.min((W - 2 * margin - gap) / 2, ((0.6 * H - 2 * LABEL_ROOM - gap) / 2) * ROW_CARD_ASPECT)
+  const cardH = cardW / ROW_CARD_ASPECT
+  const gridTop = Math.max(10, H * 0.02) + LABEL_ROOM
+  const gridBottom = gridTop + 2 * cardH + gap + LABEL_ROOM
+  const top = gridBottom + 18
+  // The frame's bottom (a cut through the hand) stays below the stage's.
+  const below = (CROP_H - REST_TOP) / PHONE_HEIGHT
+  const height = Math.max(Math.min(tour.height * 0.62, (H - top) / 0.72), (H + BLEED - top) / below)
+  return { gap, cardW, cardH, gridTop, phone: { height, top, center: tour.center } as Pose }
+}
+
+/**
+ * Where each card rests (stage px): a row centred on the phone's screen, the cards either side
+ * of it with even gaps, as large as fits (at most the phone's height). On narrow screens the row
+ * keeps its order and runs past the edges, the phone in the middle.
+ */
+export function rowLayout(layout: Layout): Record<string, RowBox> {
+  const { width: W, tour } = layout
+  if (!layout.side) {
+    const { gap, cardW, cardH, gridTop } = narrowRow(layout)
+    const boxes: Record<string, RowBox> = {}
+    ROW_CARDS.forEach((card, k) => {
+      const column = k % 2
+      const line = Math.floor(k / 2)
+      boxes[card.key] = {
+        left: W / 2 + (column ? gap / 2 : -gap / 2 - cardW),
+        top: gridTop + line * (cardH + gap + LABEL_ROOM),
+        width: cardW,
+        height: cardH,
+        from: column ? 1 : -1,
+        // The top row leaves first, so no card crosses another on the way up.
+        leads: line === 0,
+      }
+    })
+    return boxes
+  }
+  const phoneW = tour.height * PHONE_ASPECT
+  const gap = Math.max(12, Math.min(28, W * 0.0125))
+  const margin = Math.max(16, W * 0.04)
+  // The hand reaches past the phone on both sides (most on the right, with the thumb): the inner
+  // cards keep this far from the phone's edge, so the hand stays clear.
+  const handClear = phoneW * 0.42
+  const fitW = (W - phoneW - 2 * handClear - 2 * margin - 2 * gap) / 4
+  const cardW = layout.side ? Math.max(Math.min(fitW, tour.height * 0.82 * ROW_CARD_ASPECT), 150) : W * 0.36
+  const cardH = cardW / ROW_CARD_ASPECT
+  const middle = tour.top + tour.height / 2
+  const boxes: Record<string, RowBox> = {}
+  for (const card of ROW_CARDS) {
+    const side = Math.sign(card.slot)
+    const inner = tour.center + side * (phoneW / 2 + handClear)
+    const n = Math.abs(card.slot) - 1
+    const near = inner + side * n * (cardW + gap)
+    boxes[card.key] = {
+      left: side > 0 ? near : near - cardW,
+      top: middle - cardH / 2,
+      width: cardW,
+      height: cardH,
+      from: side,
+      leads: Math.abs(card.slot) === 2,
+    }
+  }
+  return boxes
+}
+
+/**
+ * The phone's pose while the row plays: on narrow screens it steps down and shrinks to make room
+ * for the cards above it as they come in, and goes back as they leave; elsewhere it stays.
+ */
+export function rowPose(p: number, layout: Layout, pose: Pose): Pose {
+  if (layout.side) return pose
+  const t = (p - ROW.at) / ROW.length
+  if (t <= 0 || t >= 1) return pose
+  const away = easeInOut(range(t, 0, ROW_PACE.enter[1])) * (1 - easeInOut(range(t, ROW_PACE.leave[0], ROW_PACE.leave[1])))
+  return away > 0 ? mixPose(pose, narrowRow(layout).phone, away) : pose
+}
+
+/** The row's pacing, as shares of its scroll. */
+const ROW_PACE = {
+  /** The cards nearest the phone start in; the outer ones follow by `stagger`. */
+  enter: [0.02, 0.32],
+  stagger: 0.08,
+  /** How far out each card starts, as a share of the stage's width. */
+  travel: 0.18,
+  /** The labels rise in as the captions do (CAPTION.RISE), once their cards have landed. */
+  label: [0.3, 0.44],
+  /** Then the row swipes up and out, the outer cards leading by `stagger`. */
+  leave: [0.7, 0.98],
+}
+const LABEL_RISE = 24
+
+/** One card at a scroll position on the stage: how far in it is and where it is pushed. */
+export function rowCardAt(p: number, slot: number, from: number, leads: boolean, H: number, W: number) {
+  const t = (p - ROW.at) / ROW.length
+  if (t <= 0 || t >= 1) return { visible: false, opacity: 0, x: 0, y: 0, label: { opacity: 0, y: 0 } }
+  const outer = Math.abs(slot) === 2
+  const delay = outer ? ROW_PACE.stagger : 0
+  const arrive = easeOut(range(t, ROW_PACE.enter[0] + delay, ROW_PACE.enter[1] + delay))
+  const leave = easeIn(range(t, ROW_PACE.leave[0] + (leads ? 0 : ROW_PACE.stagger), ROW_PACE.leave[1] - (leads ? ROW_PACE.stagger : 0)))
+  const label = easeOut(range(t, ROW_PACE.label[0] + delay, ROW_PACE.label[1] + delay))
+  const opacity = arrive * (1 - leave)
+  return {
+    visible: opacity > 0,
+    opacity,
+    // In from its own side, then up and away.
+    x: from * (1 - arrive) * ROW_PACE.travel * W,
+    y: -leave * 0.55 * H,
+    label: { opacity: label * (1 - leave), y: (1 - label) * LABEL_RISE },
+  }
+}
