@@ -503,7 +503,7 @@ export function atmosphereAt(p: number): Atmosphere {
  * Where the row plays (stage heights of scroll): the film holds at `at` (the dailymattr splash on
  * the screen, the phone settled) for `length`, then everything before and after runs as before.
  */
-export const ROW = { at: 0.8, length: 1.2 }
+export const ROW = { at: 0.8, length: 0.75 }
 
 /**
  * The hero's whole pinned scroll: the rise, then the row, and no more. Once the row has swiped
@@ -585,12 +585,15 @@ export function rowLayout(layout: Layout): Record<string, RowBox> {
   }
   const phoneW = tour.height * PHONE_ASPECT
   const gap = Math.max(12, Math.min(28, W * 0.0125))
-  const margin = Math.max(16, W * 0.04)
+  // On narrower laptop screens the spacing tightens, so all four cards still fit on screen.
+  const roomy = range(W, 1100, 1600)
+  const margin = Math.max(16, W * mix(0.025, 0.04, roomy))
   // The hand reaches past the phone on both sides (most on the right, with the thumb): the inner
   // cards keep this far from the phone's edge, so the hand stays clear.
-  const handClear = phoneW * 0.42
+  const handClear = phoneW * mix(0.3, 0.42, roomy)
   const fitW = (W - phoneW - 2 * handClear - 2 * margin - 2 * gap) / 4
-  const cardW = layout.side ? Math.max(Math.min(fitW, tour.height * 0.82 * ROW_CARD_ASPECT), 150) : W * 0.36
+  // As large as fits, never past the screen's edges.
+  const cardW = Math.max(0, Math.min(fitW, tour.height * 0.82 * ROW_CARD_ASPECT))
   const cardH = cardW / ROW_CARD_ASPECT
   const middle = tour.top + tour.height / 2
   const boxes: Record<string, RowBox> = {}
@@ -625,8 +628,8 @@ export function rowPose(p: number, layout: Layout, pose: Pose): Pose {
 /** The row's pacing, as shares of its scroll. */
 const ROW_PACE = {
   /** The cards nearest the phone start in; the outer ones follow by `stagger`. */
-  enter: [0.02, 0.32],
-  stagger: 0.08,
+  enter: [0, 0.5],
+  stagger: 0.1,
   /** How far out each card starts, as a share of the stage's width. */
   travel: 0.18,
 }
