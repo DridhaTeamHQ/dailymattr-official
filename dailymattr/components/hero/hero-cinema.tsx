@@ -6,17 +6,25 @@ import { useLenis } from "lenis/react"
 
 import { WordsReveal } from "@/components/shared/words-reveal"
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
-import { CINEMA_CROP, CINEMA_FIRST_FRAME, CINEMA_STILL_FRAME, cinemaUrl } from "@/lib/hero-cinema.mjs"
+import { CINEMA_CROP, CINEMA_FIRST_FRAME, CINEMA_MATTE_FROM, CINEMA_STILL_FRAME, cinemaUrl } from "@/lib/hero-cinema.mjs"
 import { cn } from "@/lib/utils"
 
 import { createFrameSource, type FrameSource, type ShownFrame } from "./cinema-frames"
 import { drawMove, moveFrame, moveSources, type MovePoint } from "./cinema-moves"
 import {
   CHAPTER_SPANS,
-  HERO_SCROLL,
+  ROW_CARDS,
+  ROW_CARD_ASPECT,
+  ROW_CARD_RADIUS,
+  STAGE_SCROLL,
+  filmP,
+  rowCardAt,
+  rowPose,
+  rowLayout,
   PEEK,
   PHONE_HEIGHT,
   START_SCALE,
+  atmosphereAt,
   TOUR_HEIGHT,
   TOUR_MAX_WIDTH,
   TOUR_SIDE_HEIGHT,
@@ -34,6 +42,8 @@ import {
   type Layout,
 } from "./cinema-timeline"
 import { CHAPTERS } from "./hero-chapters"
+import { createGlow, type Glow } from "./glow"
+import { createReeded, type Reeded } from "./nia-reeded"
 
 const EYEBROW = "For curious minds. Busy lives."
 const HEADLINE = "Understand the world\nwithin seconds."
@@ -112,14 +122,51 @@ type Parts<K extends string> = Record<K, HTMLElement | null>
 type Register<K extends string> = (index: number, part: K) => (el: HTMLElement | null) => void
 
 /** Sets a style property only when it changes: the render loop runs on every scrolled frame. */
-function setStyle(el: HTMLElement | null, property: "opacity" | "transform" | "visibility" | "filter", value: string) {
+function setStyle(
+  el: HTMLElement | null,
+  property: "opacity" | "transform" | "visibility" | "filter" | "backgroundColor",
+  value: string,
+) {
   if (el && el.style[property] !== value) el.style[property] = value
 }
+
+/** Sets a custom property only when it changes. */
+function setVar(el: HTMLElement | null, name: string, value: string) {
+  if (el && el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value)
+}
+
+/** Between two RGB colours. */
+const mixColour = (a: readonly number[], b: readonly number[], t: number) => a.map((v, i) => v + (b[i] - v) * t)
+/** …as a CSS colour. */
+const mixRgb = (a: readonly number[], b: readonly number[], t: number) =>
+  `rgb(${mixColour(a, b, t).map(Math.round).join(" ")})`
+
+/**
+ * Caption ink on the light stages (#3f3f42, both lines: white and light blue) and on NIA's dark
+ * one (white): the captions follow the stage, so they read at every point between.
+ */
+const INK = { light: [63, 63, 66], dark: [244, 244, 246] } as const
+/**
+ * A caption's picked-out word: dailymattr blue on white, its deep shade (brand-blue-deep) on the
+ * light-blue stage, where dailymattr blue would read faintly.
+ */
+const MARK = { light: [57, 121, 255], blue: [31, 79, 209] } as const
+/**
+ * The stage's colours, as the shader paints them: white; NIA's near-black (#0f0f0f, as Gemini's); a soft
+ * light blue (#bfd4ff) after NIA; and the light blue (#8fb3ff) the stage passes through on its
+ * way to and from NIA's dark, rather than grey.
+ */
+const STAGE = { light: [255, 255, 255], dark: [15, 15, 15], blue: [191, 212, 255], mid: [143, 179, 255] } as const
 
 function ScrollHero() {
   const track = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const sky = useRef<HTMLCanvasElement>(null)
+  // NIA's reeded-glass background (nia-reeded.ts): shown, and playing, only on NIA's dark.
+  const niaBox = useRef<HTMLDivElement>(null)
+  const niaCanvas = useRef<HTMLCanvasElement>(null)
+  const niaPlayer = useRef<Reeded | null>(null)
   const still = useRef<HTMLImageElement>(null)
   const copy = useRef<HTMLDivElement>(null)
   const captions = useRef<Parts<CaptionPart>[]>(
@@ -131,11 +178,29 @@ function ScrollHero() {
     },
     [],
   )
+  const rowCards = useRef<Parts<RowPart>[]>(ROW_CARDS.map(() => ({ card: null, label: null })))
+  const registerRow = useCallback<Register<RowPart>>(
+    (index, part) => (el) => {
+      rowCards.current[index][part] = el
+    },
+    [],
+  )
   const [layout, setLayout] = useState<Layout | null>(null)
   const render = useRef<(force?: boolean) => void>(() => {})
 
   // Smooth scrolling moves the page inside its own animation frame: paint in that same frame.
   useLenis(() => render.current())
+  useEffect(() => {
+    const el = niaCanvas.current
+    const player = el ? createReeded(el) : null
+    niaPlayer.current = player
+    // Start or hold it for where the scroll is.
+    render.current(true)
+    return () => {
+      niaPlayer.current = null
+      player?.destroy()
+    }
+  }, [])
   // The captions mount once the stage is measured: bring them to the scroll's state.
   useEffect(() => render.current(true), [layout])
 
@@ -144,6 +209,7 @@ function ScrollHero() {
     const stageEl = stage.current
     const canvasEl = canvas.current
     const copyEl = copy.current
+    const skyEl = sky.current
     const context = canvasEl?.getContext("2d")
     if (!trackEl || !stageEl || !canvasEl || !copyEl || !context) return
 
@@ -157,6 +223,30 @@ function ScrollHero() {
     let lastP = Number.NaN
     let warmed = false
     let painted: { key: string; image: CanvasImageSource | null } = { key: "", image: null }
+    // The light behind the phone: white, NIA's dark, then blue (none without WebGL: plain white).
+    const glow: Glow | null = skyEl ? createGlow(skyEl) : null
+    // Cuts the white from around the hand once the phone rests in it (see make-hero-matte.mjs).
+    const matte = new window.Image()
+    let matteReady = false
+    matte.decoding = "async"
+    matte.src = cinemaUrl("matte.png")
+    void matte
+      .decode()
+      .then(() => {
+        matteReady = true
+        painted = { key: "", image: null }
+        schedule()
+      })
+      .catch(() => {})
+
+    /** The stage's scroll position (the row plays on it while the film holds). */
+    let stageAt = 0
+    /** The phone's pose: the film's, moved aside for the row on narrow screens (rowPose). */
+    const poseNow = (p: number) => rowPose(stageAt, current!, poseAt(p, current!))
+
+    /** The phone's box as last painted (CSS px), and whether the matte was on it. */
+    let shownBox: { x: number; y: number; width: number; height: number } | null = null
+    let shownMatted = false
 
     /**
      * The frames a screen change is drawn from, as plain pictures: a decoded frame is converted
@@ -202,12 +292,13 @@ function ScrollHero() {
     function paintMove(p: number, point: MovePoint) {
       if (!current || !source || point.lambda <= 0 || point.lambda >= 1) return false
       const at = (v: number) => Math.round(v * dpr * 8) / 8
-      const rect = cropRect(poseAt(p, current), point.move.keys[point.k][0])
+      const base = point.move.keys[point.k][0]
+      const rect = cropRect(poseNow(p), base)
       const x = at(rect.x)
       const y = at(rect.y)
       const w = at(rect.width)
       const h = at(rect.height)
-      const key = `${point.move.name} ${point.k} ${point.lambda.toFixed(5)} ${x} ${y} ${w} ${h}`
+      const key = `${point.move.name} ${point.k} ${point.lambda.toFixed(5)} ${x} ${y} ${w} ${h} ${matteReady}`
       if (painted.key === key) return true
       const images = new Map<number, CanvasImageSource>()
       for (const index of moveSources(point)) {
@@ -221,7 +312,15 @@ function ScrollHero() {
       context!.imageSmoothingEnabled = true
       context!.imageSmoothingQuality = "high"
       drawMove(context!, point, (index) => images.get(index) ?? null, { x, y, scale: w / CINEMA_CROP.width })
+      const matted = matteReady && base >= CINEMA_MATTE_FROM
+      if (matted) {
+        context!.globalCompositeOperation = "destination-in"
+        context!.drawImage(matte, x, y, w, h)
+        context!.globalCompositeOperation = "source-over"
+      }
       if (process.env.NODE_ENV !== "production") canvasEl!.dataset.frame = String(moveFrame(point))
+      shownBox = rect
+      shownMatted = matted
       painted = { key, image: null }
       setStyle(still.current, "visibility", "hidden")
       return true
@@ -240,14 +339,17 @@ function ScrollHero() {
       // picture is a frame or two behind the one asked for (see cropRect). To an eighth of a
       // device pixel: whole-pixel steps make the phone wobble as it grows.
       const at = (v: number) => Math.round(v * dpr * 8) / 8
-      const rect = cropRect(poseAt(p, current), shown.index)
+      const rect = cropRect(poseNow(p), shown.index)
       const x = at(rect.x)
       const y = at(rect.y)
       const w = at(rect.width)
       const h = at(rect.height)
       // For checking scroll sync in development: the frame on screen (and, in update, the one asked for).
       if (process.env.NODE_ENV !== "production") canvasEl!.dataset.frame = String(shown.index)
-      const key = `${shown.index} ${x} ${y} ${w} ${h}`
+      const matted = matteReady && shown.index >= CINEMA_MATTE_FROM
+      shownBox = rect
+      shownMatted = matted
+      const key = `${shown.index} ${x} ${y} ${w} ${h} ${matted}`
       if (painted.key === key && painted.image === shown.image) return
       // Exactly one frame, fully opaque, replacing the last one whole: nothing of it stays behind.
       context!.clearRect(0, 0, canvasEl!.width, canvasEl!.height)
@@ -255,6 +357,12 @@ function ScrollHero() {
       context!.imageSmoothingEnabled = true
       context!.imageSmoothingQuality = "high"
       context!.drawImage(shown.image, x, y, w, h)
+      if (matted) {
+        // Keep only the hand and phone: the stage and its light show around them.
+        context!.globalCompositeOperation = "destination-in"
+        context!.drawImage(matte, x, y, w, h)
+        context!.globalCompositeOperation = "source-over"
+      }
       painted = { key, image: shown.image }
       // The canvas now shows the phone: the first-paint still underneath can go.
       setStyle(image, "visibility", "hidden")
@@ -262,8 +370,29 @@ function ScrollHero() {
 
     function overlays(p: number) {
       if (!current) return
+      const air = atmosphereAt(p)
+      // White, a light blue once NIA has passed, and NIA's dark between, reached both ways through
+      // a light blue (STAGE.mid) rather than the grey a straight blend would pass through.
+      const base = mixColour(STAGE.light, STAGE.blue, air.tint)
+      const stage =
+        air.dark < 0.5 ? mixRgb(base, STAGE.mid, air.dark * 2) : mixRgb(STAGE.mid, STAGE.dark, air.dark * 2 - 1)
+      setStyle(stageEl, "backgroundColor", air.dark > 0 || air.tint > 0 ? stage : "")
+      // NIA's reeded glass: as visible as the dark. It plays on its own clock (not the scroll), and only
+      // while NIA's dark shows.
+      // It fades in once the bloom has filled the stage, and out before it draws back.
+      const niaShow = Math.min(1, Math.max(0, (air.dark - 0.7) / 0.3))
+      setStyle(niaBox.current, "opacity", niaShow > 0 ? String(niaShow) : "")
+      const player = niaPlayer.current
+      if (niaShow > 0) player?.play()
+      else player?.pause()
+      // Dark ink on the light stages (up to the light-blue middle on the way to and from NIA),
+      // white only once the stage is nearly NIA's dark: never grey text on a light stage.
+      // (The bloom reaches the captions' sides at about half way.)
+      const inkWhite = Math.min(1, Math.max(0, (air.dark - 0.45) / 0.2))
+      setVar(stageEl, "--hero-ink", mixRgb(INK.light, INK.dark, inkWhite))
+      setVar(stageEl, "--hero-mark", mixRgb(MARK.light, MARK.blue, air.tint))
       // The headline scrolls away as the phone rises, fading out as the phone closes in.
-      const headline = copyAt(p, current.height, copyBottom, poseAt(p, current).top)
+      const headline = copyAt(p, current.height, copyBottom, poseNow(p).top)
       setStyle(copyEl, "transform", headline.y ? `translate3d(0,${headline.y}px,0)` : "")
       setStyle(copyEl, "opacity", headline.opacity < 1 ? String(headline.opacity) : "")
       setStyle(copyEl, "visibility", headline.opacity > 0 ? "" : "hidden")
@@ -293,24 +422,71 @@ function ScrollHero() {
       })
     }
 
+    /** The app row either side of the phone (stage scroll, not the film's: it plays in the hold). */
+    let boxes: ReturnType<typeof rowLayout> | null = null
+    function row(stageP: number) {
+      if (!current) return
+      boxes ??= rowLayout(current)
+      ROW_CARDS.forEach((card, k) => {
+        const refs = rowCards.current[k]
+        const box = boxes?.[card.key]
+        const state = rowCardAt(stageP, card.slot, box?.from ?? Math.sign(card.slot), box?.leads ?? false, current!.height, current!.width)
+        setStyle(refs.card, "visibility", state.visible ? "" : "hidden")
+        if (!state.visible) return
+        setStyle(refs.card, "opacity", String(state.opacity))
+        setStyle(refs.card, "transform", `translate3d(${state.x}px,${state.y}px,0)`)
+        setStyle(refs.label, "opacity", String(state.label.opacity))
+        setStyle(refs.label, "transform", `translate3d(0,${state.label.y}px,0)`)
+      })
+    }
+
+    /**
+     * The light behind the phone, after it is painted: until the matte is on the frame actually
+     * shown, they keep clear of its box (its white would cut them off in a hard edge).
+     */
+    function drawSky(p: number) {
+      if (!current || !glow) return
+      const air = atmosphereAt(p)
+      const box = shownBox ?? cropRect(poseNow(p), frameAt(p))
+      glow.draw({
+        phase: air.phase,
+        dark: air.dark,
+        amount: air.glow,
+        side: current.side,
+        tint: air.tint,
+        lift: air.lift,
+        clear: shownMatted ? air.clear : 1,
+        box: [
+          box.x / current.width,
+          box.y / current.height,
+          (box.x + box.width) / current.width,
+          (box.y + box.height) / current.height,
+        ],
+      })
+    }
+
     function update(force = false) {
       raf = 0
       if (disposed || !current) return
       if (force) lastP = Number.NaN
       const raw = (window.scrollY - pinStart) / current.height
       // Well past the hero: let the decoded frames go (they come back in a few frames' time).
-      if (raw > HERO_SCROLL + 1.5) {
+      if (raw > STAGE_SCROLL + 1.5) {
         source?.sleep()
         return
       }
-      const p = Math.min(HERO_SCROLL, Math.max(0, raw))
+      const stageP = Math.min(STAGE_SCROLL, Math.max(0, raw))
+      // The film's own position: held while the app row plays (see ROW in cinema-timeline.ts).
+      const p = filmP(stageP)
+      stageAt = stageP
       if (!warmed && window.scrollY > 0) {
         warmed = true
         source?.warm()
       }
-      if (p !== lastP) {
-        lastP = p
+      if (stageP !== lastP) {
+        lastP = stageP
         overlays(p)
+        row(stageP)
         const target = frameAt(p)
         // During a screen change, both frames it is drawn between (and any fixed one) are kept.
         const point = moveAt(p)
@@ -320,6 +496,7 @@ function ScrollHero() {
         }
       }
       paint(p)
+      drawSky(p)
     }
     render.current = update
     const schedule = () => {
@@ -337,6 +514,7 @@ function ScrollHero() {
       const firstScreen = copyEl!.offsetTop * 2
       copyBottom = copyEl!.offsetTop + copyEl!.offsetHeight / 2
       dpr = Math.min(window.devicePixelRatio || 1, 3)
+      glow?.resize(width, height)
       const cw = Math.round(width * dpr)
       const ch = Math.round(height * dpr)
       if (canvasEl!.width !== cw || canvasEl!.height !== ch) {
@@ -347,6 +525,7 @@ function ScrollHero() {
       const changed =
         !current || current.width !== next.width || current.height !== next.height || current.side !== next.side
       current = next
+      boxes = null
       if (changed) setLayout(next)
       lastP = Number.NaN
       painted = { key: "", image: null }
@@ -380,6 +559,7 @@ function ScrollHero() {
       window.removeEventListener("scroll", schedule)
       image?.removeEventListener("load", schedule)
       source?.destroy()
+      glow?.destroy()
     }
   }, [])
 
@@ -388,12 +568,16 @@ function ScrollHero() {
       ref={track}
       className="relative"
       // The stage's own height, plus the scroll it stays pinned for.
-      style={{ height: `calc((100lvh - var(--nav-height, 4rem)) * ${1 + HERO_SCROLL})` }}
+      style={{ height: `calc((100lvh - var(--nav-height, 4rem)) * ${1 + STAGE_SCROLL})` }}
     >
       <div
         ref={stage}
         className="sticky top-[var(--nav-height,4rem)] h-[calc(100lvh-var(--nav-height,4rem))] overflow-hidden bg-white [container-type:size]"
       >
+        <canvas ref={sky} aria-hidden className="absolute inset-0 size-full" />
+        <div ref={niaBox} aria-hidden className="pointer-events-none absolute inset-0 opacity-0">
+          <canvas ref={niaCanvas} className="size-full" />
+        </div>
         <Image
           ref={still}
           src={cinemaUrl("start.webp")}
@@ -406,6 +590,8 @@ function ScrollHero() {
           className="pointer-events-none absolute select-none [--hero-start-h:var(--start-side)] max-lg:portrait:[--hero-start-h:var(--start-narrow)]"
           style={START_STYLE}
         />
+        {/* Behind the phone and hand, so they always stay in front of the cards. */}
+        {layout && <AppRow register={registerRow} layout={layout} />}
         <canvas ref={canvas} role="img" aria-label={PHONE_LABEL} className="absolute inset-0 size-full" />
 
         {/* Centred in the first screen, as the page has always opened; the scroll carries it away. */}
@@ -419,6 +605,49 @@ function ScrollHero() {
 
         {layout && <Captions register={registerCaption} layout={layout} />}
       </div>
+    </div>
+  )
+}
+
+type RowPart = "card" | "label"
+
+/**
+ * The app row (Figma 10807:8689…8869): NIA and Pix left of the phone, Qix and Trax right of it,
+ * each card its exported picture with its label above it, as on the design board. Hidden until
+ * the scroll brings it in (see rowCardAt).
+ */
+function AppRow({ register, layout }: { register: Register<RowPart>; layout: Layout }) {
+  const boxes = rowLayout(layout)
+  return (
+    <div className="pointer-events-none absolute inset-0">
+      {ROW_CARDS.map((card, k) => {
+        const box = boxes[card.key]
+        return (
+          <div
+            key={card.key}
+            ref={register(k, "card")}
+            className="absolute will-change-transform"
+            style={{ left: box.left, top: box.top, width: box.width, height: box.height, visibility: "hidden", opacity: 0 }}
+          >
+            <p
+              ref={register(k, "label")}
+              className="absolute -top-7 left-0 text-xs font-medium tracking-[0.02em] text-[#8a8a8e] uppercase lg:text-sm"
+              style={{ opacity: 0 }}
+            >
+              {card.label}
+            </p>
+            <Image
+              src={card.src}
+              alt={card.alt}
+              width={1308}
+              height={Math.round(1308 / ROW_CARD_ASPECT)}
+              sizes={`${Math.ceil(box.width)}px`}
+              className="size-full object-cover shadow-[0_18px_40px_-18px_rgb(0_0_0/0.28)]"
+              style={{ borderRadius: box.width * ROW_CARD_RADIUS }}
+            />
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -453,7 +682,7 @@ function Captions({ register, layout }: { register: Register<CaptionPart>; layou
               <div className="absolute top-1/2 left-[6%] w-[28%] -translate-y-1/2 text-left">
                 <p
                   ref={leftRef}
-                  className="text-2xl leading-tight font-bold tracking-[-0.04em] text-balance text-[#3f3f42] lg:text-5xl"
+                  className="text-2xl leading-tight font-bold tracking-[-0.04em] text-balance text-(--hero-ink,#3f3f42) lg:text-5xl"
                   style={{ opacity: 0 }}
                 >
                   {leftLine}
@@ -462,7 +691,7 @@ function Captions({ register, layout }: { register: Register<CaptionPart>; layou
               <div className="absolute top-1/2 right-[6%] w-[22%] -translate-y-1/2 text-left">
                 <p
                   ref={rightRef}
-                  className="text-2xl leading-tight font-semibold tracking-[-0.04em] text-balance text-muted-foreground lg:text-5xl"
+                  className="text-2xl leading-tight font-semibold tracking-[-0.04em] text-balance text-(--hero-ink,#3f3f42) lg:text-5xl"
                   style={{ opacity: 0 }}
                 >
                   {chapter.right}
@@ -481,15 +710,15 @@ function Captions({ register, layout }: { register: Register<CaptionPart>; layou
           >
             <p
               ref={leftRef}
-              className="[grid-area:1/1] text-2xl leading-tight font-bold tracking-[-0.04em] text-balance text-[#3f3f42] sm:text-3xl"
+              className="[grid-area:1/1] text-2xl leading-tight font-bold tracking-[-0.04em] text-balance text-(--hero-ink,#3f3f42) sm:text-3xl"
               style={{ opacity: 0 }}
             >
               {leftLine}
             </p>
             <p
               ref={rightRef}
-              // The same size as the left line; lighter, as the second line.
-              className="[grid-area:1/1] text-2xl leading-tight font-semibold tracking-[-0.04em] text-balance text-muted-foreground sm:text-3xl"
+              // The same size and ink as the left line; a lighter weight, as the second line.
+              className="[grid-area:1/1] text-2xl leading-tight font-semibold tracking-[-0.04em] text-balance text-(--hero-ink,#3f3f42) sm:text-3xl"
               style={{ opacity: 0 }}
             >
               {chapter.right}
@@ -566,7 +795,7 @@ function Marked({
           </span>
         </span>
       ) : (
-        <span className="text-brand-blue">{mark}</span>
+        <span className="text-(--hero-mark,#3979ff)">{mark}</span>
       )}
       {nia && <br />}
       {after}
