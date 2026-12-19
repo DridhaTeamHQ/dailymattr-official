@@ -46,7 +46,9 @@ export default function CmsLayout({ children }: { children: React.ReactNode }) {
           {/* Beside the account menu; on wide screens, out at the header's right edge. */}
           <ThemeToggle className="min-[1280px]:absolute min-[1280px]:top-1/2 min-[1280px]:right-8 min-[1280px]:-translate-y-1/2" />
           {/* Phones and tablets: the page links move behind this menu button. */}
-          <MobileNav />
+          <Suspense fallback={<Skeleton className="size-9 shrink-0 rounded-full lg:hidden" />}>
+            <HeaderMobileNav />
+          </Suspense>
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">{children}</main>
@@ -61,7 +63,7 @@ async function HeaderNav() {
 
   return (
     <>
-      <NavLinks />
+      <NavLinks role={user.role} />
       <div className="ml-auto shrink-0">
         <UserMenu
           user={{ name: user.name, email: user.email, image: user.image, role: user.role }}
@@ -70,6 +72,11 @@ async function HeaderNav() {
       </div>
     </>
   )
+}
+
+async function HeaderMobileNav() {
+  const user = await requireApprovedUser()
+  return <MobileNav role={user.role} />
 }
 
 function HeaderSkeleton() {

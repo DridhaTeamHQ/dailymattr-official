@@ -29,7 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { requireApprovedUser } from "@/lib/dal"
+import { requireStaff } from "@/lib/dal"
 
 import { loadSeoOverview, percent } from "./seo/load"
 
@@ -43,7 +43,7 @@ export default function DashboardPage() {
 }
 
 async function Dashboard() {
-  const user = await requireApprovedUser()
+  const user = await requireStaff()
   const firstName = user.name?.split(" ")[0]
   const seo = await loadSeoOverview()
 

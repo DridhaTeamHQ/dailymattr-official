@@ -9,7 +9,7 @@ import { StatCard } from "@/components/cms/stat-card"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { requireApprovedUser } from "@/lib/dal"
+import { requireStaff } from "@/lib/dal"
 import { normalizePath } from "@/lib/seo/fields"
 
 import { loadSeoOverview, percent } from "./load"
@@ -48,7 +48,7 @@ export default function SeoPage({ searchParams }: PageProps<"/seo">) {
 }
 
 async function SeoList({ searchParams }: Pick<PageProps<"/seo">, "searchParams">) {
-  await requireApprovedUser()
+  await requireStaff()
   const { in: rawFolder } = await searchParams
   const folder = typeof rawFolder === "string" ? normalizePath(rawFolder) : null
 

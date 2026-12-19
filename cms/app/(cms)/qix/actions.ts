@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache"
 
-import { requireApprovedUser } from "@/lib/dal"
+import { requireStaff } from "@/lib/dal"
 import { prisma } from "@/lib/db"
 import { bool, int, media, text, UUID, validIds, type FieldErrors } from "@/lib/formats/data"
 import { MAX_QIX_STEPS } from "@/lib/formats/limits"
@@ -45,7 +45,7 @@ export type QixStoryInput = {
 }
 
 export async function saveQixStory(input: QixStoryInput): Promise<SaveResult> {
-  const user = await requireApprovedUser()
+  const user = await requireStaff()
   const errors: FieldErrors = {}
   const data = {
     title: text(errors, "title", input?.title, { required: true, max: 120 })!,
@@ -83,7 +83,7 @@ export async function setQixStoryFlags(
   id: string,
   flags: Partial<Pick<QixStoryInput, "published" | "inHero" | "inGallery" | "inHome">>
 ): Promise<SaveResult> {
-  const user = await requireApprovedUser()
+  const user = await requireStaff()
   if (typeof id !== "string" || !UUID.test(id)) return { ok: false, error: "Unknown story." }
   const data: Partial<Record<"published" | "inHero" | "inGallery" | "inHome", boolean>> = {}
   for (const key of ["published", "inHero", "inGallery", "inHome"] as const) {
@@ -94,7 +94,7 @@ export async function setQixStoryFlags(
 }
 
 export async function deleteQixStory(id: string): Promise<SaveResult> {
-  await requireApprovedUser()
+  await requireStaff()
   if (typeof id !== "string" || !UUID.test(id)) return { ok: false, error: "Unknown story." }
   const story = await prisma.qixStory.findUnique({ where: { id } })
   await prisma.qixStory.deleteMany({ where: { id } })
@@ -103,7 +103,7 @@ export async function deleteQixStory(id: string): Promise<SaveResult> {
 }
 
 export async function reorderQixStories(ids: string[]): Promise<SaveResult> {
-  await requireApprovedUser()
+  await requireStaff()
   if (!validIds(ids)) return { ok: false, error: "Unknown stories." }
   await prisma.$transaction(ids.map((id, i) => prisma.qixStory.updateMany({ where: { id }, data: { sortOrder: i + 1 } })))
   return done()
@@ -128,7 +128,7 @@ export type PublishStep = {
  * draft (1 to MAX_QIX_STEPS frames, in order), then deletes the files nothing uses any more.
  */
 export async function publishQixSteps(steps: PublishStep[]): Promise<SaveResult> {
-  const user = await requireApprovedUser()
+  const user = await requireStaff()
   if (!Array.isArray(steps) || steps.length < 1) return { ok: false, error: "Add at least one frame." }
   if (steps.length > MAX_QIX_STEPS) return { ok: false, error: `${MAX_QIX_STEPS} frames filled. No more frames allowed.` }
 

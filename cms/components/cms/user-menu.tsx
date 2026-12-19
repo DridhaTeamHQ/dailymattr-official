@@ -2,7 +2,7 @@
 
 import { useTransition } from "react"
 import Link from "next/link"
-import { LogOut, Users } from "lucide-react"
+import { ChartLine, LogOut, Users } from "lucide-react"
 
 import { signOutAction } from "@/app/actions"
 import { UserAvatar } from "@/components/cms/user-avatar"
@@ -17,9 +17,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
-type MenuUser = { name: string | null; email: string; image: string | null; role: "admin" | "member" }
+type MenuUser = { name: string | null; email: string; image: string | null; role: "admin" | "member" | "content_creator" }
 
-/** Account menu in the top nav. For admins it's also the only way to reach /users. */
+/** Account menu in the top nav. For admins it's also the only way to reach /users and /search-console. */
 export function UserMenu({ user, pendingCount }: { user: MenuUser; pendingCount: number }) {
   const [signingOut, startSignOut] = useTransition()
   const isAdmin = user.role === "admin"
@@ -32,7 +32,7 @@ export function UserMenu({ user, pendingCount }: { user: MenuUser; pendingCount:
       >
         <span className="hidden text-right leading-tight sm:block">
           <span className="block max-w-48 truncate text-sm font-medium">{user.name ?? user.email}</span>
-          <span className="block text-xs text-muted-foreground">{isAdmin ? "Admin" : "Editor"}</span>
+          <span className="block text-xs text-muted-foreground">{isAdmin ? "Admin" : user.role === "content_creator" ? "Content creator" : "Editor"}</span>
         </span>
         <UserAvatar name={user.name} email={user.email} image={user.image} />
       </DropdownMenuTrigger>
@@ -57,6 +57,12 @@ export function UserMenu({ user, pendingCount }: { user: MenuUser; pendingCount:
                 {pendingCount}
               </Badge>
             )}
+          </DropdownMenuItem>
+        )}
+        {isAdmin && (
+          <DropdownMenuItem render={<Link href="/search-console" />}>
+            <ChartLine />
+            Search Console
           </DropdownMenuItem>
         )}
         <DropdownMenuItem

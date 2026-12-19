@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache"
 
-import { requireApprovedUser } from "@/lib/dal"
+import { requireStaff } from "@/lib/dal"
 import { deleteUnusedMedia } from "@/lib/media/storage"
 import {
   deletePageOverrides,
@@ -105,7 +105,7 @@ export async function savePageSeo(
   target: { path: string } | { newPath: string },
   form: PageForm
 ): Promise<SaveResult> {
-  const user = await requireApprovedUser()
+  const user = await requireStaff()
   const errors: Errors = {}
 
   const rawPath = "path" in target ? target.path : target.newPath
@@ -142,7 +142,7 @@ export async function savePageSeo(
  * left alone (no refresh, so the form isn't reloaded).
  */
 export async function savePageImage(rawPath: string, image: string): Promise<SaveResult> {
-  const user = await requireApprovedUser()
+  const user = await requireStaff()
   const path = normalizePath(rawPath)
   if (!path) return { ok: false, error: "Unknown page." }
   const errors: Errors = {}
@@ -158,7 +158,7 @@ export async function savePageImage(rawPath: string, image: string): Promise<Sav
 
 /** The site's default share image, saved the same way as savePageImage. */
 export async function saveSiteImage(image: string): Promise<SaveResult> {
-  const user = await requireApprovedUser()
+  const user = await requireStaff()
   const errors: Errors = {}
   const url = urlOrPath(image, "defaultImage", errors)
   if (errors.defaultImage) return { ok: false, error: errors.defaultImage, fieldErrors: errors }
@@ -172,7 +172,7 @@ export async function saveSiteImage(image: string): Promise<SaveResult> {
 
 /** Drops every override for a page, so the website goes back to its defaults. */
 export async function resetPageSeo(rawPath: string): Promise<SaveResult> {
-  await requireApprovedUser()
+  await requireStaff()
   const path = normalizePath(rawPath)
   if (!path) return { ok: false, error: "Unknown page." }
   const before = await getSeoPage(path)
@@ -184,7 +184,7 @@ export async function resetPageSeo(rawPath: string): Promise<SaveResult> {
 }
 
 export async function saveSiteSettings(form: SiteForm): Promise<SaveResult> {
-  const user = await requireApprovedUser()
+  const user = await requireStaff()
   const errors: Errors = {}
 
   const titleTemplate = text(form.titleTemplate, 120, "titleTemplate", errors)

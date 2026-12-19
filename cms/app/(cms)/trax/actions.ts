@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache"
 
-import { requireApprovedUser } from "@/lib/dal"
+import { requireStaff } from "@/lib/dal"
 import { prisma } from "@/lib/db"
 import { bool, int, media, text, UUID, validIds, type FieldErrors } from "@/lib/formats/data"
 import { deleteUnusedMedia } from "@/lib/media/storage"
@@ -36,7 +36,7 @@ export type TraxEpisodeInput = {
 }
 
 export async function saveTraxEpisode(input: TraxEpisodeInput): Promise<SaveResult> {
-  const user = await requireApprovedUser()
+  const user = await requireStaff()
   const errors: FieldErrors = {}
   const data = {
     title: text(errors, "title", input?.title, { required: true, max: 80 })!,
@@ -81,7 +81,7 @@ export async function setTraxFlags(
   id: string,
   flags: Partial<Pick<TraxEpisodeInput, "published" | "inHero" | "inFeaturedCards" | "heroStart">>
 ): Promise<SaveResult> {
-  const user = await requireApprovedUser()
+  const user = await requireStaff()
   if (typeof id !== "string" || !UUID.test(id)) return { ok: false, error: "Unknown episode." }
   const data: Partial<Record<"published" | "inHero" | "inFeaturedCards" | "heroStart", boolean>> = {}
   for (const key of ["published", "inHero", "inFeaturedCards", "heroStart"] as const) {
@@ -95,7 +95,7 @@ export async function setTraxFlags(
 }
 
 export async function deleteTraxEpisode(id: string): Promise<SaveResult> {
-  await requireApprovedUser()
+  await requireStaff()
   if (typeof id !== "string" || !UUID.test(id)) return { ok: false, error: "Unknown episode." }
   const episode = await prisma.traxEpisode.findUnique({ where: { id } })
   await prisma.traxEpisode.deleteMany({ where: { id } })
@@ -104,7 +104,7 @@ export async function deleteTraxEpisode(id: string): Promise<SaveResult> {
 }
 
 export async function reorderTraxEpisodes(ids: string[]): Promise<SaveResult> {
-  await requireApprovedUser()
+  await requireStaff()
   if (!validIds(ids)) return { ok: false, error: "Unknown episodes." }
   await prisma.$transaction(ids.map((id, i) => prisma.traxEpisode.updateMany({ where: { id }, data: { sortOrder: i + 1 } })))
   return done()

@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { WebsiteUnavailable } from "@/components/cms/seo/website-unavailable"
-import { requireApprovedUser } from "@/lib/dal"
+import { requireStaff } from "@/lib/dal"
 import { uploadSetup } from "@/lib/media/storage"
 import { getSeoPage, toPageOverrides } from "@/lib/seo/data"
 import { normalizePath } from "@/lib/seo/fields"
@@ -25,7 +25,7 @@ export default function EditSeoPage({ searchParams }: PageProps<"/seo/edit">) {
 }
 
 async function Editor({ searchParams }: Pick<PageProps<"/seo/edit">, "searchParams">) {
-  await requireApprovedUser()
+  await requireStaff()
   const { path: raw } = await searchParams
   const path = typeof raw === "string" ? normalizePath(raw) : null
   if (!path) notFound()

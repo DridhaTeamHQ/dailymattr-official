@@ -7,7 +7,7 @@ import { StatCard } from "@/components/cms/stat-card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { requireApprovedUser } from "@/lib/dal"
+import { requireStaff } from "@/lib/dal"
 import { loadQix } from "@/lib/formats/data"
 import { uploadSetupProblem } from "@/lib/media/storage"
 import { websiteUrl } from "@/lib/seo/website"
@@ -50,7 +50,7 @@ export default function QixPage() {
 }
 
 async function QixContent() {
-  await requireApprovedUser()
+  await requireStaff()
   let data: Awaited<ReturnType<typeof loadQix>>
   try {
     data = await loadQix()

@@ -17,6 +17,11 @@ const links = [
   { href: "/messages", label: "Messages" },
 ]
 
+/** Content creators only have the News page, so their nav shows just that. */
+function linksFor(role: string) {
+  return role === "content_creator" ? links.filter((link) => link.href === "/news") : links
+}
+
 function isActive(href: string, pathname: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href)
 }
@@ -25,12 +30,12 @@ function isActive(href: string, pathname: string) {
  * Page links as pills, like the website's news section pills: the current page in blue.
  * Shown from laptop width (1024px) up; phones and tablets get `MobileNav` instead.
  */
-export function NavLinks() {
+export function NavLinks({ role }: { role: string }) {
   const pathname = usePathname()
 
   return (
     <nav className="-my-2 hidden min-w-0 items-center gap-1 overflow-x-auto py-2 lg:flex">
-      {links.map((link) => {
+      {linksFor(role).map((link) => {
         const active = isActive(link.href, pathname)
         return (
           <Link
@@ -54,7 +59,7 @@ export function NavLinks() {
  * Phones: a round menu button (matching the theme toggle) that drops the page links down
  * under the header as full-width pills. Closes on navigation, Escape or a tap outside.
  */
-export function MobileNav() {
+export function MobileNav({ role }: { role: string }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [shownPath, setShownPath] = useState(pathname)
@@ -95,7 +100,7 @@ export function MobileNav() {
             className="absolute inset-x-0 top-full border-b bg-card px-4 py-3 shadow-lg"
           >
             <ul className="flex flex-col gap-1">
-              {links.map((link) => {
+              {linksFor(role).map((link) => {
                 const active = isActive(link.href, pathname)
                 return (
                   <li key={link.href}>
