@@ -1,3 +1,5 @@
+import { connection } from "next/server"
+
 import { getNewsSitemapStories } from "@/lib/news"
 import { absoluteUrl, site } from "@/lib/site"
 import { xmlEscape, xmlResponse } from "@/lib/xml"
@@ -8,6 +10,9 @@ import { xmlEscape, xmlResponse } from "@/lib/xml"
  * robots.txt lists it so new stories are found within minutes.
  */
 export async function GET() {
+  // Built per request, cached by the CDN for 5 minutes (lib/xml.ts). Without this the route
+  // is prerendered at build time and the sitemap stays frozen at the last deploy.
+  await connection()
   const stories = await getNewsSitemapStories()
   const urls = stories
     .map(
