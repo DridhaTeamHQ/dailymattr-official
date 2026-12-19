@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 
 import { WebsiteUnavailable } from "@/components/cms/seo/website-unavailable"
-import { requireApprovedUser } from "@/lib/dal"
+import { requireStaff } from "@/lib/dal"
 import { uploadSetup } from "@/lib/media/storage"
 import { toSiteOverrides } from "@/lib/seo/data"
 
@@ -22,7 +22,7 @@ export default function SeoSettingsPage() {
 }
 
 async function Settings() {
-  await requireApprovedUser()
+  await requireStaff()
   const base = await loadSeoBase()
   if (base.error !== null) return <WebsiteUnavailable url={base.websiteUrl} message={base.error} />
 

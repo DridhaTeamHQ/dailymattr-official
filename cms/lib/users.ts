@@ -66,7 +66,7 @@ export async function setUserStatus(userId: string, status: UserStatus, reviewer
 }
 
 /**
- * Makes an approved user an admin or a member. Accounts on AUTH_ADMIN_EMAILS and the
+ * Makes an approved user an admin, a member or a content creator. Accounts on AUTH_ADMIN_EMAILS and the
  * admin making the change are left alone. Returns whether a row changed.
  */
 export async function setUserRole(userId: string, role: UserRole, changedBy: { id: string; email: string }) {

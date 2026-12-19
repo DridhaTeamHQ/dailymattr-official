@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { Check, Ellipsis, ShieldCheck, UserRound, X } from "lucide-react"
+import { Check, Ellipsis, Newspaper, ShieldCheck, UserRound, X } from "lucide-react"
 
 import {
   AlertDialog,
@@ -27,9 +27,30 @@ import type { UserRole, UserStatus } from "@/lib/generated/prisma/enums"
 
 import { approveUser, changeUserRole, rejectUser } from "./actions"
 
+const ROLES: Record<UserRole, { name: string; action: string; icon: typeof UserRound; description: string }> = {
+  admin: {
+    name: "an admin",
+    action: "Make admin",
+    icon: ShieldCheck,
+    description: "Admins can open the Users page, approve and reject sign-ins, change roles and revoke access.",
+  },
+  member: {
+    name: "a member",
+    action: "Make member",
+    icon: UserRound,
+    description: "Members use every CMS page, but not the Users page: they can't approve people or change roles.",
+  },
+  content_creator: {
+    name: "a content creator",
+    action: "Make content creator",
+    icon: Newspaper,
+    description: "Content creators see only the News page, where they can show or hide stories on the website.",
+  },
+}
+
 /**
- * The ⋯ menu at the end of an approved user's row: make them an admin or a member.
- * Asks before changing, since admins can approve people, change roles and revoke access.
+ * The ⋯ menu at the end of an approved user's row: make them an admin, a member or a
+ * content creator. Asks before changing, since each role opens or closes parts of the CMS.
  */
 export function RoleMenu({ userId, label, role }: { userId: string; label: string; role: UserRole }) {
   const [pending, setPending] = useState<UserRole | null>(null)
@@ -42,7 +63,7 @@ export function RoleMenu({ userId, label, role }: { userId: string; label: strin
     startSaving(async () => {
       const result = await changeUserRole(userId, next)
       if (result.ok) {
-        toast.add({ type: "success", title: next === "admin" ? `${label} is now an admin` : `${label} is now a member` })
+        toast.add({ type: "success", title: `${label} is now ${ROLES[next].name}` })
       } else {
         toast.add({ type: "error", title: "Role not changed", description: result.error })
       }
@@ -57,38 +78,30 @@ export function RoleMenu({ userId, label, role }: { userId: string; label: strin
         >
           {saving ? <Spinner /> : <Ellipsis />}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-44">
-          {role === "admin" ? (
-            <DropdownMenuItem onClick={() => setPending("member")}>
-              <UserRound />
-              Make member
-            </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem onClick={() => setPending("admin")}>
-              <ShieldCheck />
-              Make admin
-            </DropdownMenuItem>
-          )}
+        <DropdownMenuContent align="end" className="w-52">
+          {(Object.keys(ROLES) as UserRole[])
+            .filter((r) => r !== role)
+            .map((r) => {
+              const Icon = ROLES[r].icon
+              return (
+                <DropdownMenuItem key={r} onClick={() => setPending(r)}>
+                  <Icon />
+                  {ROLES[r].action}
+                </DropdownMenuItem>
+              )
+            })}
         </DropdownMenuContent>
       </DropdownMenu>
 
       <AlertDialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {pending === "admin" ? `Make ${label} an admin?` : `Make ${label} a member?`}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {pending === "admin"
-                ? "Admins can open the Users page, approve and reject sign-ins, change roles and revoke access."
-                : "They'll keep using the CMS, but lose the Users page and can't approve people or change roles."}
-            </AlertDialogDescription>
+            <AlertDialogTitle>{pending && `Make ${label} ${ROLES[pending].name}?`}</AlertDialogTitle>
+            <AlertDialogDescription>{pending && ROLES[pending].description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirm}>
-              {pending === "admin" ? "Make admin" : "Make member"}
-            </AlertDialogAction>
+            <AlertDialogAction onClick={confirm}>{pending && ROLES[pending].action}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

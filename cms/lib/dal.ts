@@ -30,9 +30,24 @@ export async function requireApprovedUser() {
   return viewer.user
 }
 
-/** For admin pages and actions: non-admins are sent to the home page. */
+/** Where each role lands: content creators only have the News page. */
+export function homeFor(role: string) {
+  return role === "content_creator" ? "/news" : "/"
+}
+
+/**
+ * For every page and action outside News: admins and members only. Content creators are
+ * sent to the News page, the one part of the CMS they can use.
+ */
+export async function requireStaff() {
+  const user = await requireApprovedUser()
+  if (user.role === "content_creator") redirect("/news")
+  return user
+}
+
+/** For admin pages and actions: non-admins are sent to their home page. */
 export async function requireAdmin() {
   const user = await requireApprovedUser()
-  if (user.role !== "admin") redirect("/")
+  if (user.role !== "admin") redirect(homeFor(user.role))
   return user
 }

@@ -18,8 +18,12 @@ export async function requestUpload(input: {
   type: string
   size: number
 }): Promise<{ ok: true; upload: SignedUpload } | { ok: false; error: string }> {
-  await requireApprovedUser()
+  const user = await requireApprovedUser()
   if (!FOLDERS.includes(input?.folder) || !["image", "video", "audio"].includes(input?.kind)) {
+    return { ok: false, error: "Unknown upload." }
+  }
+  // Content creators only work on News, so they only upload news share images.
+  if (user.role === "content_creator" && input.folder !== "news/share") {
     return { ok: false, error: "Unknown upload." }
   }
   try {

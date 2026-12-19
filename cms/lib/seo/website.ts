@@ -6,7 +6,7 @@ import type { WebsiteDefaults } from "./fields"
 
 /**
  * WEBSITE_URL: the dailymattr website's address, e.g. http://localhost:3000 in dev and
- * https://dailymattr-new.vercel.app when deployed. Several addresses can be given,
+ * https://www.dailymattr.com when deployed. Several addresses can be given,
  * comma-separated (say the Vercel address and the real domain): the first is where the
  * CMS reads the SEO defaults, and every one is refreshed after a save.
  */
@@ -17,7 +17,7 @@ export const websiteUrls = (process.env.WEBSITE_URL ?? "")
 
 export const websiteUrl = websiteUrls[0] ?? ""
 
-const example = "https://dailymattr-new.vercel.app"
+const example = "https://www.dailymattr.com"
 
 /** A setup mistake that stops the CMS reaching the website, in plain words, or null. */
 export function websiteSetupProblem(): string | null {

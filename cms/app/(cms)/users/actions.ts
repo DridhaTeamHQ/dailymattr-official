@@ -19,11 +19,11 @@ async function review(userId: string, status: UserStatus) {
   refresh()
 }
 
-/** Makes an approved user an admin or a member. Not for yourself or AUTH_ADMIN_EMAILS accounts. */
+/** Makes an approved user an admin, a member or a content creator (News only). Not for yourself or AUTH_ADMIN_EMAILS accounts. */
 export async function changeUserRole(userId: string, role: UserRole): Promise<{ ok: boolean; error?: string }> {
   const admin = await requireAdmin()
   if (!UUID.test(userId)) return { ok: false, error: "Invalid user id" }
-  if (role !== "admin" && role !== "member") return { ok: false, error: "Unknown role" }
+  if (role !== "admin" && role !== "member" && role !== "content_creator") return { ok: false, error: "Unknown role" }
   if (userId === admin.id) return { ok: false, error: "You can't change your own role." }
   const changed = await setUserRole(userId, role, admin)
   if (!changed) return { ok: false, error: "This user's role can't be changed." }

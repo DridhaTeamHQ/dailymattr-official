@@ -129,7 +129,7 @@ function UsersTable({
                   </TableCell>
                   <TableCell>
                     <Badge variant={user.role === "admin" ? "info" : "outline"}>
-                      {user.role === "admin" ? "Admin" : "Member"}
+                      {user.role === "admin" ? "Admin" : user.role === "content_creator" ? "Content creator" : "Member"}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-muted-foreground">

@@ -16,6 +16,8 @@ datasource db {
 enum UserRole {
   admin
   member
+  /// Sees only the News page: can show or hide stories on the website.
+  content_creator
 
   @@map("user_role")
 }
@@ -285,4 +287,18 @@ model ContactMessage {
 
   @@index([createdAt], map: "contact_messages_created_idx")
   @@map("contact_messages")
+}
+
+/// The Google account an admin connected on the CMS's Search Console page (one row, id "default").
+/// The refresh token is encrypted with a key derived from AUTH_SECRET (lib/search-console.ts).
+model SearchConsoleConnection {
+  id           String   @id @default("default")
+  googleEmail  String   @map("google_email")
+  refreshToken String   @map("refresh_token")
+  siteUrl      String?  @map("site_url")
+  connectedBy  String   @map("connected_by")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("search_console_connections")
 }
