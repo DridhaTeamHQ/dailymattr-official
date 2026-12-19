@@ -18,7 +18,7 @@ everything a pure function of scroll, Lenis settings unchanged.
   restart only when the run can't deliver); eviction never drops the target, kept frames or the
   warm window; `seek(index, keep)` + `peek(index)`. The <video> fallback (iPhone) seeks to the
   kept frames in turn and keeps canvas copies, so it draws in-betweens too.
-- `components/hero/hero-cinema.tsx`: `paintMove` (composite, matte, dev dataset `move`), RGB
+- `components/hero/hero-cinema.tsx`: `paintMove` (composite, dev dataset `move`), RGB
   copies of the decoded frames a move needs (each VideoFrame converted once, LRU of 4).
 
 ## Test results (headless Chrome, CDP scripts in the session scratchpad)
