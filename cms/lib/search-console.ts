@@ -230,12 +230,51 @@ export async function listSites(token?: string): Promise<Site[]> {
 // ── Search performance ──────────────────────────────────────────────────────────────────────
 
 export type PerformanceRow = { key: string; clicks: number; impressions: number; ctr: number; position: number }
-export type Performance = {
+export type Totals = Omit<PerformanceRow, "key">
+
+/**
+ * Where in Google the numbers come from. Discover and Google News (news.google.com and the
+ * app) have no search terms or positions; the others are the tabs of Google Search.
+ */
+export const SEARCH_TYPES = {
+  web: { label: "Search", hasQueries: true },
+  news: { label: "News tab", hasQueries: true },
+  image: { label: "Images", hasQueries: true },
+  video: { label: "Videos", hasQueries: true },
+  discover: { label: "Discover", hasQueries: false },
+  googleNews: { label: "Google News", hasQueries: false },
+} as const
+export type SearchType = keyof typeof SEARCH_TYPES
+
+/** Date ranges, as in Search Console. Google keeps 16 months of data. */
+export const RANGES = {
+  "7d": { label: "7 days", days: 7 },
+  "28d": { label: "28 days", days: 28 },
+  "3m": { label: "3 months", days: 90 },
+  "6m": { label: "6 months", days: 180 },
+  "12m": { label: "12 months", days: 365 },
+  "16m": { label: "16 months", days: 486 },
+} as const
+export type RangeKey = keyof typeof RANGES
+
+/** One part of the report, loaded on its own so a part Google refuses doesn't hide the rest. */
+export type Part<T> = { ok: true; data: T } | { ok: false; error: string }
+
+export type Report = {
+  type: SearchType
   startDate: string
   endDate: string
-  totals: Omit<PerformanceRow, "key">
-  pages: PerformanceRow[]
-  queries: PerformanceRow[]
+  previousStartDate: string
+  previousEndDate: string
+  totals: Part<Totals>
+  previousTotals: Part<Totals>
+  /** One row per day, oldest first (key = YYYY-MM-DD). */
+  daily: Part<PerformanceRow[]>
+  queries: Part<PerformanceRow[]> | null
+  pages: Part<PerformanceRow[]>
+  countries: Part<PerformanceRow[]>
+  devices: Part<PerformanceRow[]>
+  appearance: Part<PerformanceRow[]> | null
 }
 
 type AnalyticsResponse = {
@@ -246,34 +285,76 @@ function isoDate(date: Date) {
   return date.toISOString().slice(0, 10)
 }
 
-/**
- * Clicks, impressions, click-through rate and average position over `days` days. Search data
- * runs about three days behind, so the range ends three days ago.
- */
-export async function loadPerformance(site: string, days = 28, limit = 50): Promise<Performance> {
-  const end = new Date(Date.now() - 3 * 86_400_000)
-  const start = new Date(end.getTime() - (days - 1) * 86_400_000)
-  const range = { startDate: isoDate(start), endDate: isoDate(end), dataState: "final" }
-  const url = `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(site)}/searchAnalytics/query`
-  const query = (dimensions: string[]) =>
-    google<AnalyticsResponse>(url, { method: "POST", body: { ...range, dimensions, rowLimit: limit } })
+const DAY = 86_400_000
+const zero: Totals = { clicks: 0, impressions: 0, ctr: 0, position: 0 }
 
-  const [totals, pages, queries] = await Promise.all([query([]), query(["page"]), query(["query"])])
-  const rows = (res: AnalyticsResponse) =>
-    (res.rows ?? []).map((r) => ({ key: r.keys?.[0] ?? "", clicks: r.clicks, impressions: r.impressions, ctr: r.ctr, position: r.position }))
-  const total = totals.rows?.[0]
+async function part<T>(load: () => Promise<T>): Promise<Part<T>> {
+  try {
+    return { ok: true, data: await load() }
+  } catch (error) {
+    if (!(error instanceof SearchConsoleError)) console.error("[search-console] A report part failed:", error)
+    return { ok: false, error: error instanceof SearchConsoleError ? error.message : "Couldn't load this part." }
+  }
+}
+
+/**
+ * Everything the Search Analytics API gives for one search type and date range: totals (and the
+ * same-length period before, for the change), a day-by-day trend, and the top searches, pages,
+ * countries, devices and search appearances. The range ends yesterday and includes Google's
+ * fresh data, so the last two days can still go up, as in Search Console.
+ */
+export async function loadReport(site: string, type: SearchType, range: RangeKey, limit = 250): Promise<Report> {
+  const days = RANGES[range].days
+  const end = new Date(Date.now() - DAY)
+  const start = new Date(end.getTime() - (days - 1) * DAY)
+  const previousEnd = new Date(start.getTime() - DAY)
+  const previousStart = new Date(previousEnd.getTime() - (days - 1) * DAY)
+  const url = `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(site)}/searchAnalytics/query`
+
+  const query = async (dimensions: string[], from: Date, to: Date, rowLimit = limit) => {
+    const res = await google<AnalyticsResponse>(url, {
+      method: "POST",
+      body: { startDate: isoDate(from), endDate: isoDate(to), type, dataState: "all", dimensions, rowLimit },
+    })
+    return (res.rows ?? []).map((r) => ({
+      key: r.keys?.[0] ?? "",
+      clicks: r.clicks,
+      impressions: r.impressions,
+      ctr: r.ctr,
+      position: r.position,
+    }))
+  }
+  const total = async (from: Date, to: Date): Promise<Totals> => {
+    const [row] = await query([], from, to, 1)
+    return row ? { clicks: row.clicks, impressions: row.impressions, ctr: row.ctr, position: row.position } : zero
+  }
+  const hasQueries = SEARCH_TYPES[type].hasQueries
+
+  const [totals, previousTotals, daily, queries, pages, countries, devices, appearance] = await Promise.all([
+    part(() => total(start, end)),
+    part(() => total(previousStart, previousEnd)),
+    part(async () => (await query(["date"], start, end, 1000)).sort((a, b) => a.key.localeCompare(b.key))),
+    hasQueries ? part(() => query(["query"], start, end)) : null,
+    part(() => query(["page"], start, end)),
+    part(() => query(["country"], start, end, 100)),
+    part(() => query(["device"], start, end, 10)),
+    hasQueries ? part(() => query(["searchAppearance"], start, end, 50)) : null,
+  ])
 
   return {
-    startDate: range.startDate,
-    endDate: range.endDate,
-    totals: {
-      clicks: total?.clicks ?? 0,
-      impressions: total?.impressions ?? 0,
-      ctr: total?.ctr ?? 0,
-      position: total?.position ?? 0,
-    },
-    pages: rows(pages),
-    queries: rows(queries),
+    type,
+    startDate: isoDate(start),
+    endDate: isoDate(end),
+    previousStartDate: isoDate(previousStart),
+    previousEndDate: isoDate(previousEnd),
+    totals,
+    previousTotals,
+    daily,
+    queries,
+    pages,
+    countries,
+    devices,
+    appearance,
   }
 }
 
@@ -281,23 +362,29 @@ export async function loadPerformance(site: string, days = 28, limit = 50): Prom
 
 export type Sitemap = {
   path: string
+  type: string | null
+  isIndex: boolean
   lastSubmitted: string | null
   lastDownloaded: string | null
   isPending: boolean
   errors: number
   warnings: number
   submitted: number
+  /** URLs by kind (web, image, video, news, ...), as Google read them. */
+  contents: { type: string; submitted: number }[]
 }
 
 type SitemapsResponse = {
   sitemap?: {
     path: string
+    type?: string
+    isSitemapsIndex?: boolean
     lastSubmitted?: string
     lastDownloaded?: string
     isPending?: boolean
     errors?: string
     warnings?: string
-    contents?: { submitted?: string }[]
+    contents?: { type?: string; submitted?: string }[]
   }[]
 }
 
@@ -305,12 +392,15 @@ export async function loadSitemaps(site: string): Promise<Sitemap[]> {
   const res = await google<SitemapsResponse>(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(site)}/sitemaps`)
   return (res.sitemap ?? []).map((s) => ({
     path: s.path,
+    type: s.type ?? null,
+    isIndex: s.isSitemapsIndex ?? false,
     lastSubmitted: s.lastSubmitted ?? null,
     lastDownloaded: s.lastDownloaded ?? null,
     isPending: s.isPending ?? false,
     errors: Number(s.errors ?? 0),
     warnings: Number(s.warnings ?? 0),
     submitted: (s.contents ?? []).reduce((sum, c) => sum + Number(c.submitted ?? 0), 0),
+    contents: (s.contents ?? []).map((c) => ({ type: c.type ?? "unknown", submitted: Number(c.submitted ?? 0) })),
   }))
 }
 
@@ -328,8 +418,13 @@ export type Inspection = {
   googleCanonical: string | null
   userCanonical: string | null
   sitemaps: string[]
+  /** Pages Google found linking here. */
+  referringUrls: string[]
   mobileVerdict: string | null
+  mobileIssues: string[]
   richResultsVerdict: string | null
+  /** Rich result types found on the page ("Breadcrumbs", "Article"...), with any issues. */
+  richResults: { type: string; items: number; issues: string[] }[]
   inspectionLink: string | null
 }
 
@@ -347,9 +442,13 @@ type InspectionResponse = {
       googleCanonical?: string
       userCanonical?: string
       sitemap?: string[]
+      referringUrls?: string[]
     }
-    mobileUsabilityResult?: { verdict?: string }
-    richResultsResult?: { verdict?: string }
+    mobileUsabilityResult?: { verdict?: string; issues?: { message?: string; issueType?: string }[] }
+    richResultsResult?: {
+      verdict?: string
+      detectedItems?: { richResultType?: string; items?: { issues?: { issueMessage?: string; severity?: string }[] }[] }[]
+    }
   }
 }
 
@@ -373,10 +472,61 @@ export async function inspectUrl(site: string, url: string): Promise<Inspection>
     googleCanonical: index?.googleCanonical ?? null,
     userCanonical: index?.userCanonical ?? null,
     sitemaps: index?.sitemap ?? [],
+    referringUrls: index?.referringUrls ?? [],
     mobileVerdict: result?.mobileUsabilityResult?.verdict ?? null,
+    mobileIssues: (result?.mobileUsabilityResult?.issues ?? []).map((i) => i.message ?? i.issueType ?? "").filter(Boolean),
     richResultsVerdict: result?.richResultsResult?.verdict ?? null,
+    richResults: (result?.richResultsResult?.detectedItems ?? []).map((d) => ({
+      type: d.richResultType ?? "Unknown",
+      items: d.items?.length ?? 0,
+      issues: [
+        ...new Set(
+          (d.items ?? []).flatMap((item) =>
+            (item.issues ?? []).map((i) => `${i.severity === "ERROR" ? "Error" : "Warning"}: ${i.issueMessage ?? ""}`)
+          )
+        ),
+      ],
+    })),
     inspectionLink: result?.inspectionResultLink ?? null,
   }
+}
+
+/** The most URLs one bulk check inspects (Google allows 600 a minute and 2,000 a day). */
+export const BULK_LIMIT = 20
+
+/** Inspects several URLs, five at a time; each result is the inspection or its error. */
+export async function inspectMany(site: string, urls: string[]) {
+  const results: ({ ok: true; inspection: Inspection } | { ok: false; url: string; error: string })[] = []
+  for (let i = 0; i < urls.length; i += 5) {
+    const batch = await Promise.all(
+      urls.slice(i, i + 5).map(async (url) => {
+        try {
+          return { ok: true as const, inspection: await inspectUrl(site, url) }
+        } catch (error) {
+          return {
+            ok: false as const,
+            url,
+            error: error instanceof SearchConsoleError ? error.message : "Couldn't check this page.",
+          }
+        }
+      })
+    )
+    results.push(...batch)
+  }
+  return results
+}
+
+/** The website's address for a property: "sc-domain:dailymattr.com" -> "https://www.dailymattr.com". */
+export function siteOrigin(site: string) {
+  return site.startsWith("sc-domain:") ? `https://www.${site.slice("sc-domain:".length)}` : site.replace(/\/$/, "")
+}
+
+/** The newest story URLs, from the website's own 48-hour news sitemap (hidden stories aren't in it). */
+export async function latestStoryUrls(site: string, count = BULK_LIMIT): Promise<string[]> {
+  const response = await fetch(`${siteOrigin(site)}/news/sitemap.xml`, { cache: "no-store", signal: AbortSignal.timeout(10_000) })
+  if (!response.ok) throw new SearchConsoleError(`The website's news sitemap didn't load (HTTP ${response.status}).`)
+  const xml = await response.text()
+  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, "&")).slice(0, count)
 }
 
 /**
