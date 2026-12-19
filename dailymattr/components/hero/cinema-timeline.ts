@@ -495,15 +495,15 @@ export function atmosphereAt(p: number): Atmosphere {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The app row: once "dailymattr" is on the phone's screen, the film holds while NIA and Pix come
-// in from the left and Qix and Trax from the right, fading in either side of the phone; their
-// labels rise in as the captions do; then the row swipes up and away and the tour carries on.
+// The app row: once "dailymattr" is on the phone's screen, the film holds while Pix and Trax come
+// in from the left and Qix and NIA from the right, fading in either side of the phone. They stay
+// until the stage lets go, then scroll away with the phone and hand, all together.
 
 /**
  * Where the row plays (stage heights of scroll): the film holds at `at` (the dailymattr splash on
  * the screen, the phone settled) for `length`, then everything before and after runs as before.
  */
-export const ROW = { at: 0.8, length: 1.6 }
+export const ROW = { at: 0.8, length: 1.2 }
 
 /**
  * The hero's whole pinned scroll: the rise, then the row, and no more. Once the row has swiped
@@ -518,12 +518,16 @@ export const STAGE_SCROLL = ROW.at + ROW.length
  */
 export const filmP = (p: number) => Math.min(p, ROW.at)
 
-/** The row's cards, left to right around the phone: −2, −1 to its left, 1, 2 to its right. */
+/**
+ * The row's cards, left to right around the phone (−2, −1 to its left, 1, 2 to its right):
+ * 100 Stories, Listen, then the phone, then Watch, NIA. On narrow screens, in this order in two
+ * rows of two.
+ */
 export const ROW_CARDS = [
-  { key: "nia", label: "NIA", slot: -2, src: "/images/hero-row/nia.png", alt: "Ask NIA: your personal news and infotainment assistant." },
-  { key: "pix", label: "PIX", slot: -1, src: "/images/hero-row/pix.webp", alt: "100 Stories: one daily destination." },
-  { key: "qix", label: "QIX", slot: 1, src: "/images/hero-row/qix.webp", alt: "Watch: two minutes, the whole story." },
-  { key: "trax", label: "TRAX", slot: 2, src: "/images/hero-row/trax.webp", alt: "Listen: the world, in your ears." },
+  { key: "pix", slot: -2, src: "/images/hero-row/pix.webp", alt: "100 Stories: one daily destination." },
+  { key: "trax", slot: -1, src: "/images/hero-row/trax.webp", alt: "Listen: the world, in your ears." },
+  { key: "qix", slot: 1, src: "/images/hero-row/qix.webp", alt: "Watch: two minutes, the whole story." },
+  { key: "nia", slot: 2, src: "/images/hero-row/nia.png", alt: "Ask NIA: your personal news and infotainment assistant." },
 ] as const
 
 /** Figma 10807:8689…8869: each card 436 × 531, corners 26.8. */
@@ -534,24 +538,21 @@ export const ROW_CARD_RADIUS = 26.8 / 436
 const PHONE_ASPECT = 0.49
 
 /** A card's resting box (stage px), and the side it comes in from (−1 left, 1 right). */
-export type RowBox = { left: number; top: number; width: number; height: number; from: number; leads: boolean }
-
-/** Room left above each card for its label (px). */
-const LABEL_ROOM = 26
+export type RowBox = { left: number; top: number; width: number; height: number; from: number }
 
 /**
  * On narrow portrait screens there is no room beside the phone: the four cards sit in two rows
- * above it (NIA, PIX; then QIX, TRAX) while the phone steps down and shrinks below them. This is
+ * above it (100 Stories, Listen; then Watch, NIA) while the phone steps down and shrinks below them. This is
  * the grid's size and the phone's place under it.
  */
 function narrowRow(layout: Layout) {
   const { width: W, height: H, tour } = layout
   const gap = 12
   const margin = Math.max(14, W * 0.04)
-  const cardW = Math.min((W - 2 * margin - gap) / 2, ((0.6 * H - 2 * LABEL_ROOM - gap) / 2) * ROW_CARD_ASPECT)
+  const cardW = Math.min((W - 2 * margin - gap) / 2, ((0.6 * H - gap) / 2) * ROW_CARD_ASPECT)
   const cardH = cardW / ROW_CARD_ASPECT
-  const gridTop = Math.max(10, H * 0.02) + LABEL_ROOM
-  const gridBottom = gridTop + 2 * cardH + gap + LABEL_ROOM
+  const gridTop = Math.max(14, H * 0.03)
+  const gridBottom = gridTop + 2 * cardH + gap
   const top = gridBottom + 18
   // The frame's bottom (a cut through the hand) stays below the stage's.
   const below = (CROP_H - REST_TOP) / PHONE_HEIGHT
@@ -574,12 +575,10 @@ export function rowLayout(layout: Layout): Record<string, RowBox> {
       const line = Math.floor(k / 2)
       boxes[card.key] = {
         left: W / 2 + (column ? gap / 2 : -gap / 2 - cardW),
-        top: gridTop + line * (cardH + gap + LABEL_ROOM),
+        top: gridTop + line * (cardH + gap),
         width: cardW,
         height: cardH,
         from: column ? 1 : -1,
-        // The top row leaves first, so no card crosses another on the way up.
-        leads: line === 0,
       }
     })
     return boxes
@@ -606,7 +605,6 @@ export function rowLayout(layout: Layout): Record<string, RowBox> {
       width: cardW,
       height: cardH,
       from: side,
-      leads: Math.abs(card.slot) === 2,
     }
   }
   return boxes
@@ -614,13 +612,13 @@ export function rowLayout(layout: Layout): Record<string, RowBox> {
 
 /**
  * The phone's pose while the row plays: on narrow screens it steps down and shrinks to make room
- * for the cards above it as they come in, and goes back as they leave; elsewhere it stays.
+ * for the cards above it as they come in, and stays there as the stage leaves; elsewhere it stays.
  */
 export function rowPose(p: number, layout: Layout, pose: Pose): Pose {
   if (layout.side) return pose
   const t = (p - ROW.at) / ROW.length
-  if (t <= 0 || t >= 1) return pose
-  const away = easeInOut(range(t, 0, ROW_PACE.enter[1])) * (1 - easeInOut(range(t, ROW_PACE.leave[0], ROW_PACE.leave[1])))
+  if (t <= 0) return pose
+  const away = easeInOut(range(t, 0, ROW_PACE.enter[1]))
   return away > 0 ? mixPose(pose, narrowRow(layout).phone, away) : pose
 }
 
@@ -631,29 +629,21 @@ const ROW_PACE = {
   stagger: 0.08,
   /** How far out each card starts, as a share of the stage's width. */
   travel: 0.18,
-  /** The labels rise in as the captions do (CAPTION.RISE), once their cards have landed. */
-  label: [0.3, 0.44],
-  /** Then the row swipes up and out, the outer cards leading by `stagger`. */
-  leave: [0.7, 0.98],
 }
-const LABEL_RISE = 24
 
-/** One card at a scroll position on the stage: how far in it is and where it is pushed. */
-export function rowCardAt(p: number, slot: number, from: number, leads: boolean, H: number, W: number) {
+/**
+ * One card at a scroll position on the stage: how far in it is and where it is pushed. Once in it
+ * holds: the cards never leave on their own, they go up with the stage, phone and hand together.
+ */
+export function rowCardAt(p: number, slot: number, from: number, W: number) {
   const t = (p - ROW.at) / ROW.length
-  if (t <= 0 || t >= 1) return { visible: false, opacity: 0, x: 0, y: 0, label: { opacity: 0, y: 0 } }
-  const outer = Math.abs(slot) === 2
-  const delay = outer ? ROW_PACE.stagger : 0
+  if (t <= 0) return { visible: false, opacity: 0, x: 0 }
+  const delay = Math.abs(slot) === 2 ? ROW_PACE.stagger : 0
   const arrive = easeOut(range(t, ROW_PACE.enter[0] + delay, ROW_PACE.enter[1] + delay))
-  const leave = easeIn(range(t, ROW_PACE.leave[0] + (leads ? 0 : ROW_PACE.stagger), ROW_PACE.leave[1] - (leads ? ROW_PACE.stagger : 0)))
-  const label = easeOut(range(t, ROW_PACE.label[0] + delay, ROW_PACE.label[1] + delay))
-  const opacity = arrive * (1 - leave)
   return {
-    visible: opacity > 0,
-    opacity,
-    // In from its own side, then up and away.
+    visible: arrive > 0,
+    opacity: arrive,
+    // In from its own side.
     x: from * (1 - arrive) * ROW_PACE.travel * W,
-    y: -leave * 0.55 * H,
-    label: { opacity: label * (1 - leave), y: (1 - label) * LABEL_RISE },
   }
 }

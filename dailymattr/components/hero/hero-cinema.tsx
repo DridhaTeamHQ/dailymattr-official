@@ -178,7 +178,7 @@ function ScrollHero() {
     },
     [],
   )
-  const rowCards = useRef<Parts<RowPart>[]>(ROW_CARDS.map(() => ({ card: null, label: null })))
+  const rowCards = useRef<Parts<RowPart>[]>(ROW_CARDS.map(() => ({ card: null })))
   const registerRow = useCallback<Register<RowPart>>(
     (index, part) => (el) => {
       rowCards.current[index][part] = el
@@ -430,13 +430,11 @@ function ScrollHero() {
       ROW_CARDS.forEach((card, k) => {
         const refs = rowCards.current[k]
         const box = boxes?.[card.key]
-        const state = rowCardAt(stageP, card.slot, box?.from ?? Math.sign(card.slot), box?.leads ?? false, current!.height, current!.width)
+        const state = rowCardAt(stageP, card.slot, box?.from ?? Math.sign(card.slot), current!.width)
         setStyle(refs.card, "visibility", state.visible ? "" : "hidden")
         if (!state.visible) return
-        setStyle(refs.card, "opacity", String(state.opacity))
-        setStyle(refs.card, "transform", `translate3d(${state.x}px,${state.y}px,0)`)
-        setStyle(refs.label, "opacity", String(state.label.opacity))
-        setStyle(refs.label, "transform", `translate3d(0,${state.label.y}px,0)`)
+        setStyle(refs.card, "opacity", state.opacity < 1 ? String(state.opacity) : "")
+        setStyle(refs.card, "transform", state.x ? `translate3d(${state.x}px,0,0)` : "")
       })
     }
 
@@ -609,11 +607,11 @@ function ScrollHero() {
   )
 }
 
-type RowPart = "card" | "label"
+type RowPart = "card"
 
 /**
- * The app row (Figma 10807:8689…8869): NIA and Pix left of the phone, Qix and Trax right of it,
- * each card its exported picture with its label above it, as on the design board. Hidden until
+ * The app row (Figma 10807:8689…8869): 100 Stories and Listen left of the phone, Watch and NIA
+ * right of it, each card its exported picture. Hidden until
  * the scroll brings it in (see rowCardAt).
  */
 function AppRow({ register, layout }: { register: Register<RowPart>; layout: Layout }) {
@@ -629,13 +627,6 @@ function AppRow({ register, layout }: { register: Register<RowPart>; layout: Lay
             className="absolute will-change-transform"
             style={{ left: box.left, top: box.top, width: box.width, height: box.height, visibility: "hidden", opacity: 0 }}
           >
-            <p
-              ref={register(k, "label")}
-              className="absolute -top-7 left-0 text-xs font-medium tracking-[0.02em] text-[#8a8a8e] uppercase lg:text-sm"
-              style={{ opacity: 0 }}
-            >
-              {card.label}
-            </p>
             <Image
               src={card.src}
               alt={card.alt}
