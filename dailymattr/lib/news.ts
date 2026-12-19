@@ -349,13 +349,31 @@ export type StoryArticle = {
   shareImage: { url: string; width?: number; height?: number } | null
 }
 
-/** One story with its key points, by Pix ID; null when it doesn't exist or is hidden. */
+/**
+ * The latest stories for a story page's previous, older and more links. The same list as
+ * getStories, but kept for the long "stable" life of the story itself (next.config.ts), since a
+ * page lives only as long as the shortest cache it reads and these links needn't be up to the
+ * minute. A CMS show / hide still refreshes it at once (CMS_NEWS_TAG).
+ */
+export async function getStoriesForStoryPage(): Promise<Story[]> {
+  "use cache"
+  cacheTag(CMS_NEWS_TAG)
+  cacheLife("stable")
+  return getStories()
+}
+
+/**
+ * One story with its key points, by Pix ID; null when it doesn't exist or is hidden. Kept long
+ * ("stable"): a story rarely changes after it's published, and a CMS show / hide refreshes it
+ * at once. A failed read throws rather than returning null, so a database hiccup is never
+ * cached as a 404 for the story.
+ */
 export async function getStory(
   id: string
 ): Promise<{ story: Story; body: StoryBody; article: StoryArticle; seo: StorySeoOverride } | null> {
   "use cache"
   cacheTag(CMS_NEWS_TAG)
-  cacheLife("minutes")
+  cacheLife("stable")
 
   const pool = getPixPool()
   if (!pool || !/^\d+$/.test(id)) return null
@@ -373,7 +391,9 @@ export async function getStory(
     return { story: toStory(row, seo), body: toBody(row), article: toArticle(row), seo: seo[row.id] ?? {} }
   } catch (error) {
     console.warn(`[news] Couldn't read story ${id}:`, error)
-    return null
+    // Not cached: the page fails this once (and a cached copy, if any, keeps being served)
+    // instead of a working story being remembered as missing.
+    throw error
   }
 }
 

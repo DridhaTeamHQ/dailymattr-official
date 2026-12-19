@@ -1,6 +1,6 @@
 import { notFound, permanentRedirect } from "next/navigation"
 
-import { getStories, getStory } from "@/lib/news"
+import { getStories, getStoriesForStoryPage, getStory } from "@/lib/news"
 import { seoMetadata } from "@/lib/seo"
 
 import { getNewsCategory, newsCategories, newsPath } from "@/components/news/content"
@@ -15,7 +15,8 @@ import { storyIdFromSlug } from "@/components/news/stories"
  * Navigations here may block (instant-navigation validation, cacheComponents): the page awaits
  * params at the top so an unknown slug is a real 404, which leaves no params-free App Shell to
  * show first. Every section and the latest stories are prerendered below; any other story is
- * rendered on its first visit and cached from then on.
+ * rendered on its first visit and cached from then on, for the long "stable" life of its data
+ * (next.config.ts), so search engines re-reading old stories get the cached page.
  */
 export const instant = false
 
@@ -54,7 +55,7 @@ export default async function NewsSlugPage({ params, searchParams }: PageProps<"
   if (category) return <NewsPageView category={category} searchParams={searchParams} />
 
   const id = storyIdFromSlug(slug)
-  const [found, stories] = await Promise.all([id ? getStory(id) : null, getStories()])
+  const [found, stories] = await Promise.all([id ? getStory(id) : null, getStoriesForStoryPage()])
   if (!found) notFound()
   // One URL per story, as on the old site: an old or mistyped headline part redirects to it.
   if (slug !== found.story.slug) permanentRedirect(`/news/${found.story.slug}`)

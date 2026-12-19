@@ -58,7 +58,8 @@ let lastGood: CmsSeo | null = null
 export async function getCmsSeo(): Promise<CmsSeo> {
   "use cache"
   cacheTag(CMS_SEO_TAG)
-  cacheLife("minutes")
+  // Long-lived: every page reads this, and a CMS save drops it at once (app/api/revalidate).
+  cacheLife("stable")
 
   const prisma = getPrisma()
   if (!prisma) return { settings: {}, pages: {} }

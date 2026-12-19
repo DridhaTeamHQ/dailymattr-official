@@ -85,6 +85,14 @@ const nextConfig: NextConfig = {
     ];
   },
   cacheComponents: true,
+  cacheLife: {
+    // Data that changes rarely and that the CMS refreshes on demand when it's saved
+    // (app/api/revalidate): story pages and the CMS's SEO settings. Checked in the background at
+    // most hourly, so edits made in Pix still show within the hour, and never dropped just for
+    // going unvisited. Search engines re-read old stories weeks apart; with the "minutes" profile
+    // (1 hour expiry) nearly every such visit waited 3-4 s for a fresh render.
+    stable: { stale: 300, revalidate: 60 * 60, expire: 60 * 60 * 24 * 90 },
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {
