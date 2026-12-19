@@ -9,8 +9,6 @@ import { cta, hero, sections } from "./content"
 
 // Same layout as the Privacy Policy page (components/privacy/sections.tsx), with Newsroom copy.
 
-const sectionId = (i: number) => `section-${i + 1}`
-
 /**
  * Centred intro copy over the newsroom photo. It fills the rest of the first screen below
  * the announcement bar and nav (--chrome-height, set by the header).
@@ -66,7 +64,7 @@ export function NewsroomArticle() {
       <div className="mx-auto grid max-w-[75rem] grid-cols-[minmax(0,1fr)] pt-6 lg:grid-cols-[17.5rem_minmax(0,46.5rem)] lg:gap-24 lg:px-10 lg:pt-14">
         <aside className="hidden lg:block">
           <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain">
-            <ContentsNav items={sections.map((s, i) => ({ id: sectionId(i), label: s.nav }))} />
+            <ContentsNav items={sections.map((s) => ({ id: s.id, label: s.nav }))} />
           </div>
         </aside>
 
@@ -74,8 +72,8 @@ export function NewsroomArticle() {
           {sections.map((s, i) => (
             <section
               key={s.title}
-              id={sectionId(i)}
-              aria-labelledby={`${sectionId(i)}-title`}
+              id={s.id}
+              aria-labelledby={`${s.id}-title`}
               className={cn("scroll-mt-24 py-[2.125rem]", i === 0 ? "pt-0" : "border-t border-white/8")}
             >
               {/* Only the content reveals: the section boxes stay put for the contents' scroll-spy. */}
@@ -84,7 +82,7 @@ export function NewsroomArticle() {
                   {String(i + 1).padStart(2, "0")}
                 </p>
                 <h2
-                  id={`${sectionId(i)}-title`}
+                  id={`${s.id}-title`}
                   className="pt-2.5 text-2xl leading-tight font-bold tracking-[-0.03125rem] text-white lg:text-[1.6875rem] lg:leading-[2.1094rem]"
                 >
                   {s.title}

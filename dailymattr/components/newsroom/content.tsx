@@ -1,3 +1,5 @@
+import Link from "next/link"
+
 import { B, Callout, Hl, Li, List, P } from "@/components/privacy/prose"
 
 // Copy for the Newsroom page. Same layout as the Privacy Policy page (Figma 8697:507).
@@ -18,6 +20,8 @@ export const cta = {
 }
 
 export type NewsroomSection = {
+  /** The section's anchor (/benchmark/#corrections); site.newsroom in lib/site.ts links to these. */
+  id: string
   /** Label in the "On this page" contents. */
   nav: string
   title: string
@@ -52,6 +56,7 @@ function Steps({ items }: { items: { title: string; body: string }[] }) {
 
 export const sections: NewsroomSection[] = [
   {
+    id: "behind-the-headlines",
     nav: "Behind the Headlines",
     title: "What happens behind the headlines?",
     body: (
@@ -75,6 +80,7 @@ export const sections: NewsroomSection[] = [
     ),
   },
   {
+    id: "how-we-work",
     nav: "How Our Newsroom Works",
     title: "How our newsroom works",
     body: (
@@ -108,6 +114,7 @@ export const sections: NewsroomSection[] = [
     ),
   },
   {
+    id: "editorial-principles",
     nav: "Our Editorial Principles",
     title: "Our editorial principles",
     body: (
@@ -133,6 +140,7 @@ export const sections: NewsroomSection[] = [
     ),
   },
   {
+    id: "corrections",
     nav: "Corrections and Updates",
     title: "Corrections and updates",
     body: (
@@ -143,7 +151,11 @@ export const sections: NewsroomSection[] = [
         </P>
         <P>
           If we get something wrong, we correct it. Readers who notice an error or have feedback about our
-          coverage are encouraged to <Hl>get in touch with us</Hl>.
+          coverage are encouraged to{" "}
+          <Link href="/support/" className="font-semibold text-[#3979ff] underline-offset-2 hover:underline">
+            get in touch with us
+          </Link>
+          .
         </P>
       </>
     ),

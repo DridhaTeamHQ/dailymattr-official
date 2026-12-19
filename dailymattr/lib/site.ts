@@ -36,6 +36,17 @@ export const site = {
   supportEmail: "support@dailymattr.com",
   /** The byline on every story (NewsArticle.author), as on the old site. */
   editorialTeam: { name: "dailymattr Editorial Team" },
+  /**
+   * The Newsroom page (/benchmark/): how stories are made, the editorial principles and the
+   * corrections policy. The story byline and the structured data link here. The anchors are the
+   * section ids in components/newsroom/content.tsx.
+   */
+  newsroom: {
+    path: "/benchmark/",
+    howWeWork: "/benchmark/#how-we-work",
+    principles: "/benchmark/#editorial-principles",
+    corrections: "/benchmark/#corrections",
+  },
   apps: {
     android: "https://play.google.com/store/apps/details?id=com.dailymattr&pcampaignid=web_share",
     ios: "https://apps.apple.com/in/app/dailymattr/id6791996138",
@@ -85,6 +96,10 @@ export function organizationLd() {
     },
     sameAs: [site.apps.android, site.apps.ios, ...Object.values(site.social), site.facebook],
     contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: site.supportEmail },
+    // The newsroom's standards (the Newsroom page), which Google reads as the publisher's policies.
+    publishingPrinciples: absoluteUrl(site.newsroom.principles),
+    ethicsPolicy: absoluteUrl(site.newsroom.principles),
+    correctionsPolicy: absoluteUrl(site.newsroom.corrections),
   }
 }
 

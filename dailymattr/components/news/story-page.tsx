@@ -3,6 +3,7 @@ import Link from "next/link"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { appStoreLinks } from "@/components/footer/footer-links"
+import { site } from "@/lib/site"
 import { cn } from "@/lib/utils"
 import logoMark from "@/public/Figma_logos/LOGO with blue background (2).svg"
 import { getNewsCategory, newsSectionHref } from "./content"
@@ -152,7 +153,10 @@ export function StoryPageView({ story, body, stories }: { story: Story; body: St
 
             <p className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] leading-4 text-[#6b6b73]">
               <span>
-                By <span className="font-semibold text-[#141417]">dailymattr Editorial Team</span>
+                By{" "}
+                <Link href={site.newsroom.path} className="font-semibold text-[#141417] hover:underline">
+                  {site.editorialTeam.name}
+                </Link>
               </span>
               <time dateTime={story.published}>{story.date}</time>
               {category && (
@@ -185,6 +189,11 @@ export function StoryPageView({ story, body, stories }: { story: Story; body: St
                 </a>
               </p>
             )}
+            <p className="mt-2 text-sm leading-5 text-[#6b6b73]">
+              <Link href={site.newsroom.corrections} className="font-medium text-brand-blue-deep hover:underline">
+                How we report and correct stories
+              </Link>
+            </p>
 
             <div className="mt-6">
               <AppBanner />

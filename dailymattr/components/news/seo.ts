@@ -190,7 +190,7 @@ export function storyJsonLd(found: FoundStory) {
         ...(images.length > 0 && { image: images }),
         ...(keywords.length > 0 && { keywords: keywords.join(", ") }),
         publisher: organizationLd(),
-        author: { "@type": "Organization", name: site.editorialTeam.name },
+        author: { "@type": "Organization", name: site.editorialTeam.name, url: absoluteUrl(site.newsroom.path) },
         ...(section && { articleSection: section.label }),
         ...(body.source && { isBasedOn: body.source.url, citation: body.source.url }),
       },
