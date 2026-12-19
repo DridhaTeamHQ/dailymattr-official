@@ -9,6 +9,7 @@
     "lint": "eslint",
     "videos": "node scripts/encode-videos.mjs",
     "hero-cinema": "node scripts/encode-hero-cinema.mjs",
+    "hero-matte": "node scripts/make-hero-matte.mjs",
     "logo-sprite": "node scripts/encode-logo-sprite.mjs",
     "trax-songs": "node scripts/make-trax-songs.mjs",
     "postinstall": "prisma generate",
@@ -16,6 +17,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@lottiefiles/dotlottie-react": "^0.22.3",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "class-variance-authority": "^0.7.1",
