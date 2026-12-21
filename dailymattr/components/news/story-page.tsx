@@ -117,7 +117,7 @@ export function StoryPageView({ story, body, stories }: { story: Story; body: St
             </li>
             <li aria-hidden>›</li>
             <li className="shrink-0">
-              <Link href="/news/" className="hover:text-[#141417]">
+              <Link href="/news" className="hover:text-[#141417]">
                 News
               </Link>
             </li>
@@ -246,7 +246,7 @@ export function StoryPageView({ story, body, stories }: { story: Story; body: St
             <h2 id="more-stories" className="text-xl leading-7 font-bold tracking-[-0.02em] text-[#141417] sm:text-2xl">
               More stories
             </h2>
-            <Link href="/news/" className="text-sm leading-5 font-semibold text-brand-blue-deep hover:underline">
+            <Link href="/news" className="text-sm leading-5 font-semibold text-brand-blue-deep hover:underline">
               See all news →
             </Link>
           </div>

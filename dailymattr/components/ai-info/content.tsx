@@ -517,7 +517,7 @@ export const sections: InfoSection[] = [
     body: (
       <>
         <P first>
-          dailymattr publishes its newsroom standards on its <A href="/benchmark/">Benchmark page</A>. Each story goes
+          dailymattr publishes its newsroom standards on its <A href="/benchmark">Benchmark page</A>. Each story goes
           through four steps in order.
         </P>
         <Cards
@@ -577,8 +577,8 @@ export const sections: InfoSection[] = [
           </Li>
         </List>
         <P>
-          Full detail is in the <A href="/privacypolicy/">privacy policy</A> and{" "}
-          <A href="/termsandconditions/">terms</A>.
+          Full detail is in the <A href="/privacypolicy">privacy policy</A> and{" "}
+          <A href="/termsandconditions">terms</A>.
         </P>
       </>
     ),
@@ -650,7 +650,7 @@ export const sections: InfoSection[] = [
           answer="dailymattr is a free English-language news and infotainment app from Hyderabad, India, published by Dridha Technologies Private Limited and launched in 2026."
           reference={
             <>
-              <A href="/about/">About</A>, and the company details on this page.
+              <A href="/about">About</A>, and the company details on this page.
             </>
           }
         />
@@ -662,8 +662,8 @@ export const sections: InfoSection[] = [
           answer="It publishes 100 selected stories a day that people can read (Pix), watch (Qix) or listen to (Trax). NIA, its AI assistant, explains any story. It is free on Android and iOS."
           reference={
             <>
-              <A href="/formats/pix/">Pix</A>, <A href="/formats/qix/">Qix</A>, <A href="/formats/trax/">Trax</A>,{" "}
-              <A href="/nia/">NIA</A>, <A href="/download">Download</A>.
+              <A href="/formats/pix">Pix</A>, <A href="/formats/qix">Qix</A>, <A href="/formats/trax">Trax</A>,{" "}
+              <A href="/nia">NIA</A>, <A href="/download">Download</A>.
             </>
           }
         />
@@ -675,7 +675,7 @@ export const sections: InfoSection[] = [
           answer="Stories are picked by people, checked against sources before publishing, and shown with the outlet they summarise. NIA’s answers are AI-generated and labelled as such, and they can be wrong. Errors are corrected when found."
           reference={
             <>
-              <A href="/benchmark/">Benchmark</A>, <A href="/privacypolicy/">Privacy policy</A>.
+              <A href="/benchmark">Benchmark</A>, <A href="/privacypolicy">Privacy policy</A>.
             </>
           }
         />
@@ -840,15 +840,15 @@ export const sections: InfoSection[] = [
           title="Website"
           links={[
             <A key="home" href="/">Home</A>,
-            <A key="about" href="/about/">About</A>,
-            <A key="news" href="/news/">Latest news</A>,
-            <A key="benchmark" href="/benchmark/">Benchmark (editorial standards)</A>,
-            <A key="nia" href="/nia/">NIA</A>,
+            <A key="about" href="/about">About</A>,
+            <A key="news" href="/news">Latest news</A>,
+            <A key="benchmark" href="/benchmark">Benchmark (editorial standards)</A>,
+            <A key="nia" href="/nia">NIA</A>,
             <span key="formats">
-              <A href="/formats/pix/">Pix</A> &middot; <A href="/formats/qix/">Qix</A> &middot;{" "}
-              <A href="/formats/trax/">Trax</A>
+              <A href="/formats/pix">Pix</A> &middot; <A href="/formats/qix">Qix</A> &middot;{" "}
+              <A href="/formats/trax">Trax</A>
             </span>,
-            <A key="newsletter" href="/newsletter/">Newsletter</A>,
+            <A key="newsletter" href="/newsletter">Newsletter</A>,
             <A key="llms" href="/llms.txt">llms.txt</A>,
           ]}
         />
@@ -877,13 +877,13 @@ export const sections: InfoSection[] = [
         <LinkGroup
           title="Policies and contact"
           links={[
-            <A key="privacy" href="/privacypolicy/">Privacy policy</A>,
-            <A key="terms" href="/termsandconditions/">Terms and conditions</A>,
+            <A key="privacy" href="/privacypolicy">Privacy policy</A>,
+            <A key="terms" href="/termsandconditions">Terms and conditions</A>,
             <span key="support">
-              <A href="/support/">Support</A>: {site.supportEmail}
+              <A href="/support">Support</A>: {site.supportEmail}
             </span>,
-            <A key="advertise" href="/advertise/">Advertise</A>,
-            <A key="careers" href="/careers/">Careers</A>,
+            <A key="advertise" href="/advertise">Advertise</A>,
+            <A key="careers" href="/careers">Careers</A>,
             "Grievance Officer: Srilekha K, admin@dridhatechnologies.com",
           ]}
         />

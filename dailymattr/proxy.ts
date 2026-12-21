@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import { storeFor } from "@/lib/store-link"
-import { isNoSlashPage, isStoryPath } from "@/lib/urls"
 
 /*
  * Two jobs, both from the old site:
@@ -22,13 +21,10 @@ import { isNoSlashPage, isStoryPath } from "@/lib/urls"
  *    sees the page. An iPad in desktop mode reports itself as a Mac, so the server can't tell it
  *    apart; the page spots its touch screen and sends it on (components/download/store-redirect.tsx).
  *
- * 2. The old site's URL forms, so every URL search engines know keeps working and each page has
- *    one address (next.config.ts turns Next's own trailing-slash redirects off for this):
- *    - pages end in a slash: /about -> /about/ (308)
- *    - story pages don't: /news/<headline>-<id>/ -> /news/<headline>-<id> (308)
- *    - nor do /download and /ai-info (NO_SLASH_PAGES in lib/urls.ts): /ai-info/ -> /ai-info (308)
- *    - news lists page with /page/N/: /news/?page=2 -> /news/page/2/ (308), and /news/page/2/
- *      is served by the /news page as ?page=2 (a rewrite); /news/page/1/ -> /news/.
+ * 2. One address per page, so every URL search engines know keeps working (lib/urls.ts):
+ *    - no page ends in a slash: the old site's /about/ -> /about (308)
+ *    - news lists page with ?page=N: the old /news/page/2/ -> /news?page=2 (308), and
+ *      /news?page=1 or a page that isn't a number -> /news.
  */
 
 const PREVIEW_BOT = /whatsapp|facebookexternalhit|twitterbot|telegrambot|slackbot|discordbot|linkedinbot/i
@@ -81,35 +77,42 @@ function oldSiteUrls(request: NextRequest) {
     return NextResponse.redirect(target, 308)
   }
 
-  // /news/page/N/: the list page, given the page number as ?page=N.
+  // The old site's /news/page/N/ -> /news?page=N (any ?date= kept). A client-side fetch of
+  // it can't be redirected, so it is served the same page directly.
   const paged = NEWS_LIST_PAGE.exec(pathname)
   if (paged) {
-    const [, section, digits, slash] = paged
-    const base = section ? `/news/${section}/` : "/news/"
+    const [, section, digits] = paged
+    const base = section ? `/news/${section}` : "/news"
     const n = Number(digits)
-    if (n <= 1) return moved(base)
-    if (!slash || digits !== String(n)) return moved(`${base}page/${n}/`)
+    const query = withPage(searchParams, n > 1 ? String(n) : "")
+    if (!isFetch) return moved(base, query)
     const target = url.clone()
-    target.pathname = section ? `/news/${section}` : "/news"
-    target.searchParams.set("page", String(n))
+    target.pathname = base
+    target.search = query.toString()
     return NextResponse.rewrite(target)
   }
 
-  // /news/?page=N (the new site's earlier form) -> /news/page/N/
+  // /news?page=N: one address per page, so ?page=1, ?page=02 or ?page=abc are tidied up.
   const list = NEWS_LIST.exec(pathname)
   if (list && searchParams.has("page")) {
-    const base = list[1] ? `/news/${list[1]}/` : "/news/"
-    const n = Number.parseInt(searchParams.get("page") ?? "", 10)
-    const query = new URLSearchParams(searchParams)
-    query.delete("page")
-    return moved(Number.isFinite(n) && n > 1 ? `${base}page/${n}/` : base, query)
+    const raw = searchParams.get("page") ?? ""
+    const n = Number.parseInt(raw, 10)
+    const tidy = Number.isFinite(n) && n > 1 ? String(n) : ""
+    if (raw !== tidy || searchParams.getAll("page").length > 1) {
+      return moved(list[1] ? `/news/${list[1]}` : "/news", withPage(searchParams, tidy))
+    }
   }
 
-  if (pathname === "/") return NextResponse.next()
-  const bare = pathname.replace(/\/+$/, "")
-  // Story pages and NO_SLASH_PAGES (/download, /ai-info) have no trailing slash.
-  if (isStoryPath(bare) || isNoSlashPage(bare)) return pathname === bare ? NextResponse.next() : moved(bare)
-  return pathname.endsWith("/") && !pathname.endsWith("//") ? NextResponse.next() : moved(`${bare}/`)
+  // No page ends in a slash: /about/ -> /about (the home page is /).
+  const bare = pathname.replace(/\/+$/, "") || "/"
+  return pathname === bare ? NextResponse.next() : moved(bare)
+}
+
+/** The query with ?page= first (as the site's links write it, newsListHref), or none when "". */
+function withPage(params: URLSearchParams, page: string) {
+  const query = new URLSearchParams(page ? { page } : {})
+  params.forEach((value, key) => key !== "page" && query.append(key, value))
+  return query
 }
 
 export const config = {

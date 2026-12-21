@@ -82,8 +82,8 @@ export const newsCategories: NewsCategory[] = [
 /** A section's route, as SEO entries are keyed: "/news/india". */
 export const newsPath = (slug: string) => `/news/${slug}`
 
-/** A section's public URL, the old site's form: "/news/india/". Use it for links. */
-export const newsSectionHref = (slug: string) => `/news/${slug}/`
+/** A section's public URL, the old site's form: "/news/india". Use it for links. */
+export const newsSectionHref = (slug: string) => `/news/${slug}`
 
 export const getNewsCategory = (slug: string) => newsCategories.find((c) => c.slug === slug)
 

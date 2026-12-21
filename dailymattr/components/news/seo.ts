@@ -16,13 +16,16 @@ import type { Story, StoryBody } from "./stories"
 export type NewsListQuery = { page: number; date: string }
 
 /**
- * A news list page's public URL: /news/, /news/india/, /news/page/2/, /news/india/page/3/,
- * and ?date= for one day, as on the old site. `basePath` is the route ("/news/india").
+ * A news list page's public URL: /news, /news/india, /news?page=2, /news/india?page=3,
+ * and &date= for one day. Page 1 and an empty date are left out. `basePath` is the route
+ * ("/news/india"). The old site's /news/page/2/ form redirects here (proxy.ts).
  */
 export function newsListHref(basePath: string, { page, date }: NewsListQuery) {
-  const base = canonicalPath(basePath)
-  const path = page > 1 ? `${base}page/${page}/` : base
-  return date ? `${path}?date=${date}` : path
+  const query = new URLSearchParams()
+  if (page > 1) query.set("page", String(page))
+  if (date) query.set("date", date)
+  const search = query.toString()
+  return `${canonicalPath(basePath)}${search ? `?${search}` : ""}`
 }
 
 const dayFormat = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" })
