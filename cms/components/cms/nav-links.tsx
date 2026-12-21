@@ -11,19 +11,21 @@ import { cn } from "@/lib/utils"
 const links = [
   { href: "/", label: "Dashboard" },
   { href: "/news", label: "News" },
+  { href: "/news-studio", label: "News Studio" },
   { href: "/seo", label: "SEO" },
   { href: "/qix", label: "Qix" },
   { href: "/trax", label: "Trax" },
   { href: "/messages", label: "Messages" },
 ]
 
-/** Content creators only have the News page, so their nav shows just that. */
+/** Content creators only have the News and News Studio pages, so their nav shows just those. */
 function linksFor(role: string) {
-  return role === "content_creator" ? links.filter((link) => link.href === "/news") : links
+  return role === "content_creator" ? links.filter((link) => link.href === "/news" || link.href === "/news-studio") : links
 }
 
 function isActive(href: string, pathname: string) {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href)
+  // "/news" isn't current on "/news-studio": whole path segments only.
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)
 }
 
 /**

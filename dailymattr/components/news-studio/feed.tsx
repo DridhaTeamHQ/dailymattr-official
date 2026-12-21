@@ -8,6 +8,7 @@ import type { StudioStory } from "@/lib/news-studio"
 import { cn } from "@/lib/utils"
 import { LeadStory, RailStory, SideStory, StudioCard } from "./cards"
 import { breakingScore, dayHeading, dayOf, dedupeStories, isBreaking } from "./format"
+import { NewsletterSignup } from "./newsletter-signup"
 
 // The News Studio front page, after the old site's: a Breaking strip, the Top stories band
 // (a big lead between a pair of side stories and a list of headlines), then each day's stories.
@@ -68,6 +69,7 @@ function BreakingStrip({ stories }: { stories: StudioStory[] }) {
 export function StudioFeed({
   initial,
   initialHasMore,
+  initialNextOffset,
   section,
   query,
   today,
@@ -75,6 +77,8 @@ export function StudioFeed({
 }: {
   initial: StudioStory[]
   initialHasMore: boolean
+  /** Where the next page starts in the database (rows read so far, shown or not). */
+  initialNextOffset: number
   /** The section filter (a label slug like "national") and search, for "Load more". */
   section: string
   query: string
@@ -84,6 +88,7 @@ export function StudioFeed({
 }) {
   const [pages, setPages] = useState<StudioStory[]>([])
   const [hasMore, setHasMore] = useState(initialHasMore)
+  const [nextOffset, setNextOffset] = useState(initialNextOffset)
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -147,14 +152,15 @@ export function StudioFeed({
     setLoading(true)
     setFailed(false)
     try {
-      const params = new URLSearchParams({ offset: String(initial.length + pages.length) })
+      const params = new URLSearchParams({ offset: String(nextOffset) })
       if (section) params.set("section", section)
       if (query) params.set("q", query)
       const res = await fetch(`/api/news-studio?${params}`)
       if (!res.ok) throw new Error(String(res.status))
-      const data = (await res.json()) as { items: StudioStory[]; hasMore: boolean }
+      const data = (await res.json()) as { items: StudioStory[]; hasMore: boolean; nextOffset: number }
       setPages((p) => [...p, ...data.items])
       setHasMore(data.hasMore)
+      setNextOffset(data.nextOffset)
     } catch {
       setFailed(true)
     } finally {
@@ -186,6 +192,9 @@ export function StudioFeed({
           </div>
         </section>
       )}
+
+      {/* The newsletter carries these stories: offer it once the reader has seen the top ones. */}
+      <NewsletterSignup />
 
       {days.map((day) => (
         <section key={day.key}>

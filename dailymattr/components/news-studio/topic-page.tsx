@@ -5,6 +5,7 @@ import { NEWS_STUDIO_PATH, type StudioStory, type StudioTopic } from "@/lib/news
 import { cn } from "@/lib/utils"
 import { StudioCard } from "./cards"
 import { dayHeading, dayOf, shortDate } from "./format"
+import { NewsletterSignup } from "./newsletter-signup"
 import { StudioImage } from "./studio-image"
 
 // A trending topic's timeline (/news-studio/topic/<title>-<id>), after the old site's: the
@@ -95,6 +96,9 @@ export function StudioTopicPage({ topic, stories, today }: { topic: StudioTopic;
             ))}
           </ol>
         )}
+        <div className="mt-14">
+          <NewsletterSignup />
+        </div>
       </section>
     </main>
   )

@@ -157,6 +157,38 @@ model NewsSeo {
   @@map("news_seo")
 }
 
+/// News Studio stories (website /news-studio) the CMS has shown or hidden with its Customize
+/// button. The stories live in the email agent's database; one whose showOnWebsite is false is
+/// left out of News Studio, and every other one shows.
+model NewsStudioVisibility {
+  postId        String   @id @map("post_id") @db.Uuid
+  showOnWebsite Boolean  @default(true) @map("show_on_website")
+  updatedBy     String?  @map("updated_by")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([showOnWebsite], map: "news_studio_visibility_show_idx")
+  @@map("news_studio_visibility")
+}
+
+/// A News Studio story's SEO set in the CMS's Customize dialog. Null (or an empty list) = the
+/// story's own.
+model NewsStudioSeo {
+  postId      String   @id @map("post_id") @db.Uuid
+  title       String?
+  description String?
+  slug        String?
+  image       String?
+  categories  String[]
+  keywords    String[]
+  altKeywords String[] @map("alt_keywords")
+  updatedBy   String?  @map("updated_by")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("news_studio_seo")
+}
+
 // ── Qix and Trax (the CMS's Qix and Trax pages) ────────────────────────────────────────────
 // Media URLs are a path on the website ("/stories/mrf.mp4", in dailymattr/public) or a full
 // URL (uploads go to the public "cms-media" storage bucket). Lists show in sort_order; rows with

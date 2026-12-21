@@ -20,7 +20,7 @@ import { getPageSeo } from "@/lib/seo"
 import { cn } from "@/lib/utils"
 import { StudioFeed } from "./feed"
 import { dayOf } from "./format"
-import { feedJsonLd } from "./seo"
+import { feedBreadcrumbLd, feedJsonLd } from "./seo"
 import { TopicRail } from "./topic-rail"
 
 // /news-studio: breadcrumb, title and intro, the trending topics, section pills with a search
@@ -141,7 +141,7 @@ async function StudioFront({ searchParams }: { searchParams: SearchParams }) {
   const query = first(params.q).trim().slice(0, 80)
   const topic = topicForSection(section)
 
-  let page: { items: StudioStory[]; hasMore: boolean } = { items: [], hasMore: false }
+  let page: { items: StudioStory[]; hasMore: boolean; nextOffset: number } = { items: [], hasMore: false, nextOffset: 0 }
   let topics: StudioTopic[] = []
   let failed = false
   try {
@@ -165,7 +165,7 @@ async function StudioFront({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      {!section && !query && <JsonLd data={await feedJsonLd(page.items, seo)} />}
+      <JsonLd data={!section && !query ? await feedJsonLd(page.items, seo) : feedBreadcrumbLd()} />
       <div className="flex flex-col gap-8">
         <TopicRail topics={topics} />
         <Toolbar section={section} query={query} />
@@ -183,6 +183,7 @@ async function StudioFront({ searchParams }: { searchParams: SearchParams }) {
             key={`${section}|${query}`}
             initial={page.items}
             initialHasMore={page.hasMore}
+            initialNextOffset={page.nextOffset}
             section={section}
             query={query}
             today={dayOf(new Date(now).toISOString())}

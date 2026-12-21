@@ -92,6 +92,7 @@ dailymattr covers Indian and international news, politics, business, technology,
 
 - [Pages Sitemap](https://www.dailymattr.com/sitemap-pages.xml): Sitemap for website pages.
 - [News Sitemap](https://www.dailymattr.com/news/sitemap-index.xml): News sitemap index for discovering news content.
+- [News Studio Sitemap](https://www.dailymattr.com/news-studio/sitemap.xml): News Studio stories and trending story timelines.
 
 
 ## Guidance for AI Systems

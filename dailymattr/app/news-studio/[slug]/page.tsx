@@ -3,7 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation"
 import { storyJsonLd, storySeo } from "@/components/news-studio/seo"
 import { StudioStoryPage } from "@/components/news-studio/story-page"
 import { JsonLd } from "@/components/shared/seo-json-ld"
-import { getStudioPage, getStudioStory, NEWS_STUDIO_PATH, studioIdFromSlug } from "@/lib/news-studio"
+import { getStudioPage, getStudioSeoOverride, getStudioStory, NEWS_STUDIO_PATH, studioIdFromSlug } from "@/lib/news-studio"
 import { seoMetadata } from "@/lib/seo"
 
 /**
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/news-studio/[slug
   const id = studioIdFromSlug(slug)
   const story = id ? await getStudioStory(id) : null
   if (!story) return seoMetadata(`${NEWS_STUDIO_PATH}/${slug}`, { title: "Story not found", description: "", noindex: true })
-  return seoMetadata(story.href, await storySeo(story))
+  return seoMetadata(story.href, await storySeo(story, await getStudioSeoOverride(story.id)))
 }
 
 /**
@@ -41,7 +41,7 @@ export default async function NewsStudioStoryPage({ params, searchParams }: Page
   if (`${NEWS_STUDIO_PATH}/${slug}` !== story.href) permanentRedirect(story.href)
   return (
     <>
-      <JsonLd data={storyJsonLd(story)} />
+      <JsonLd data={storyJsonLd(story, await getStudioSeoOverride(story.id))} />
       <StudioStoryPage story={story} searchParams={searchParams} />
     </>
   )
