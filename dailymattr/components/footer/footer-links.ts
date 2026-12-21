@@ -23,6 +23,7 @@ export const footerGroups: FooterGroup[] = [
       { label: "Sports", href: "/news/sports" },
       { label: "Entertainment", href: "/news/entertainment" },
       { label: "Lifestyle", href: "/news/lifestyle" },
+      { label: "News Studio", href: "/news-studio" },
     ],
   },
   {

@@ -88,6 +88,14 @@ export const defaultSeo: Record<string, PageSeo> = {
     priority: 0.5,
     changeFrequency: "monthly",
   },
+  // News Studio (/news-studio), with the old site's title and description.
+  "/news-studio": {
+    title: "News Studio",
+    description:
+      "The day's biggest stories across India, world, business, sports and tech - summarised, fact-checked and grouped by day on dailymattr News Studio.",
+    priority: 0.8,
+    changeFrequency: "hourly",
+  },
   "/circle": {
     title: "dailymattr Circle",
     description:
