@@ -1,7 +1,7 @@
 import "server-only"
 
 import { truncateAtWord } from "@/components/news/seo"
-import { NEWS_STUDIO_PATH, type StudioStory, type StudioTopic } from "@/lib/news-studio"
+import { NEWS_STUDIO_PATH, type StudioSeoOverride, type StudioStory, type StudioTopic } from "@/lib/news-studio"
 import { breadcrumbLd, type PageSeo } from "@/lib/seo"
 import { getSiteSeo } from "@/lib/site-seo"
 import { absoluteUrl, organizationId, organizationLd, site, websiteId } from "@/lib/site"
@@ -19,6 +19,9 @@ const itemList = (stories: { href: string; headline: string }[]) => ({
   "@type": "ItemList",
   itemListElement: stories.map((s, i) => ({ "@type": "ListItem", position: i + 1, url: absoluteUrl(s.href), name: s.headline })),
 })
+
+/** Just the breadcrumb (Home > News Studio), for the feed's section and search views. */
+export const feedBreadcrumbLd = () => ({ "@context": "https://schema.org", ...breadcrumbLd(studioCrumbs) })
 
 /** The feed's structured data: a CollectionPage of the stories on it, and its breadcrumb. */
 export async function feedJsonLd(stories: StudioStory[], seo: PageSeo) {
@@ -43,27 +46,42 @@ export async function feedJsonLd(stories: StudioStory[], seo: PageSeo) {
   }
 }
 
-/** A story's description: its summary cut at a word near 155 characters. */
-const storyDescription = (story: StudioStory) => truncateAtWord(story.summary, 155) || story.headline
+/** A story's description: the CMS's, else its summary cut at a word near 155 characters. */
+const storyDescription = (story: StudioStory, seo: StudioSeoOverride) =>
+  seo.description ?? (truncateAtWord(story.summary, 155) || story.headline)
 
-/** A story page's SEO: "<headline> | dailymattr", the summary, the outlet's photo, the dates. */
-export async function storySeo(story: StudioStory): Promise<PageSeo> {
+/** Focus keywords, then the alternative ones, without repeats. */
+const storyKeywords = (seo: StudioSeoOverride) => [...new Set([...(seo.keywords ?? []), ...(seo.altKeywords ?? [])])]
+
+/**
+ * A story page's SEO: "<headline> | dailymattr", the summary, the outlet's photo, the dates.
+ * What the CMS's Customize dialog sets (title, description, share image, categories, keywords)
+ * replaces those; a custom slug is already in story.href.
+ */
+export async function storySeo(story: StudioStory, seo: StudioSeoOverride = {}): Promise<PageSeo> {
   const siteSeo = await getSiteSeo()
+  const title = seo.title ?? story.headline
+  const image = seo.image ?? story.image
+  const keywords = storyKeywords(seo)
   return {
-    title: `${story.headline} | ${siteSeo.name}`,
+    title: `${title} | ${siteSeo.name}`,
     absoluteTitle: true,
-    ogTitle: story.headline,
-    description: storyDescription(story),
-    ...(story.image && { image: story.image, imageAlt: story.headline }),
+    ogTitle: title,
+    description: storyDescription(story, seo),
+    ...(image && { image, imageAlt: title }),
+    ...(keywords.length && { keywords }),
+    ...(seo.categories?.length && { categories: seo.categories }),
     ogType: "article",
     article: { publishedTime: story.publishedAt, modifiedTime: story.publishedAt, ...(story.section && { section: story.section }) },
   }
 }
 
 /** A story's structured data: WebPage, NewsArticle (based on the outlet's report) and breadcrumb. */
-export function storyJsonLd(story: StudioStory) {
+export function storyJsonLd(story: StudioStory, seo: StudioSeoOverride = {}) {
   const url = absoluteUrl(story.href)
-  const description = storyDescription(story)
+  const description = storyDescription(story, seo)
+  const keywords = storyKeywords(seo)
+  const images = [...new Set([seo.image, story.image].filter((i): i is string => !!i))]
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -90,7 +108,8 @@ export function storyJsonLd(story: StudioStory) {
         dateModified: story.publishedAt,
         inLanguage: site.language,
         isAccessibleForFree: true,
-        ...(story.image && { image: [story.image] }),
+        ...(images.length > 0 && { image: images }),
+        ...(keywords.length > 0 && { keywords: keywords.join(", ") }),
         publisher: organizationLd(),
         author: { "@type": "Organization", name: site.editorialTeam.name, url: absoluteUrl(site.newsroom.path) },
         ...(story.section && { articleSection: story.section }),

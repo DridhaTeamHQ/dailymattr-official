@@ -135,7 +135,7 @@ export async function deleteUnusedMedia(urls: (string | null | undefined)[]) {
   try {
     const { prisma } = await import("@/lib/db")
     const any = { in: candidates }
-    const [stories, steps, episodes, seoPages, seoSettings, newsSeo] = await Promise.all([
+    const [stories, steps, episodes, seoPages, seoSettings, newsSeo, studioSeo] = await Promise.all([
       prisma.qixStory.findMany({
         where: { OR: [{ coverUrl: any }, { videoUrl: any }, { videoWebmUrl: any }, { posterUrl: any }] },
         select: { coverUrl: true, videoUrl: true, videoWebmUrl: true, posterUrl: true },
@@ -151,9 +151,10 @@ export async function deleteUnusedMedia(urls: (string | null | undefined)[]) {
       prisma.seoPage.findMany({ where: { image: any }, select: { image: true } }),
       prisma.seoSettings.findMany({ where: { defaultImage: any }, select: { defaultImage: true } }),
       prisma.newsSeo.findMany({ where: { image: any }, select: { image: true } }),
+      prisma.newsStudioSeo.findMany({ where: { image: any }, select: { image: true } }),
     ])
     const inUse = new Set(
-      [...stories, ...steps, ...episodes, ...seoPages, ...seoSettings, ...newsSeo].flatMap((row) => Object.values(row))
+      [...stories, ...steps, ...episodes, ...seoPages, ...seoSettings, ...newsSeo, ...studioSeo].flatMap((row) => Object.values(row))
     )
     const paths = candidates.filter((u) => !inUse.has(u)).map((u) => decodeURIComponent(u.slice(prefix.length)))
     if (!paths.length) return

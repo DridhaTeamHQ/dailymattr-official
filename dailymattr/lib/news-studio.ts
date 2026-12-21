@@ -2,6 +2,7 @@ import "server-only"
 
 import { cacheLife, cacheTag } from "next/cache"
 
+import { getPrisma } from "./db"
 import { storySlug } from "./news"
 
 /**
@@ -16,6 +17,10 @@ import { storySlug } from "./news"
  *
  * The anon key is public (row-level security decides what it can read), as in the old app.
  * Reads are cached for a few minutes, so new stories appear within minutes.
+ *
+ * The CMS's News Studio page can hide a story or set its SEO (its news_studio_visibility and
+ * news_studio_seo tables, read here as the website's read-only role): hidden stories are left
+ * out everywhere, and a custom slug changes the story's address.
  */
 
 const SUPABASE_URL = (process.env.NEWS_STUDIO_SUPABASE_URL || "https://ygxdrphajvrbjcaxhvcn.supabase.co").replace(/\/+$/, "")
@@ -152,6 +157,77 @@ async function rest<T>(path: string): Promise<T> {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
+/** A story's SEO set in the CMS's Customize dialog; unset fields keep the story's own. */
+export type StudioSeoOverride = Partial<{
+  title: string
+  description: string
+  /** The words part of the URL; the story id always follows. */
+  slug: string
+  image: string
+  categories: string[]
+  keywords: string[]
+  altKeywords: string[]
+}>
+
+type StudioCms = { hidden: Set<string>; seo: Record<string, StudioSeoOverride> }
+
+const noCms = (): StudioCms => ({ hidden: new Set(), seo: {} })
+
+// The last good read, so a short CMS database outage keeps the stories hidden (per instance).
+let lastCms: { hidden: string[]; seo: Record<string, StudioSeoOverride> } | null = null
+
+/**
+ * The CMS's choices for News Studio: the hidden story ids and each story's SEO. Without the CMS
+ * database (or before its News Studio tables exist), the last good copy, else nothing set.
+ */
+async function getStudioCmsData(): Promise<{ hidden: string[]; seo: Record<string, StudioSeoOverride> }> {
+  "use cache"
+  cacheTag(NEWS_STUDIO_TAG)
+  cacheLife("minutes")
+
+  const prisma = getPrisma()
+  if (!prisma) return { hidden: [], seo: {} }
+  try {
+    const [hidden, seo] = await Promise.all([
+      prisma.newsStudioVisibility.findMany({ where: { showOnWebsite: false }, select: { postId: true } }),
+      prisma.newsStudioSeo.findMany(),
+    ])
+    lastCms = {
+      hidden: hidden.map((row) => row.postId),
+      seo: Object.fromEntries(
+        seo.map((row) => [
+          row.postId,
+          Object.fromEntries(
+            Object.entries({
+              title: row.title,
+              description: row.description,
+              slug: row.slug,
+              image: row.image,
+              categories: row.categories,
+              keywords: row.keywords,
+              altKeywords: row.altKeywords,
+            }).filter(([, value]) => value != null && !(Array.isArray(value) && value.length === 0))
+          ) as StudioSeoOverride,
+        ])
+      ),
+    }
+    return lastCms
+  } catch (error) {
+    console.warn("[news-studio] Couldn't read News Studio's settings from the CMS database:", error)
+    return lastCms ?? { hidden: [], seo: {} }
+  }
+}
+
+async function getStudioCms(): Promise<StudioCms> {
+  const data = await getStudioCmsData().catch(() => null)
+  return data ? { hidden: new Set(data.hidden), seo: data.seo } : noCms()
+}
+
+/** A story's SEO from the CMS ({} when none is set). */
+export async function getStudioSeoOverride(id: string): Promise<StudioSeoOverride> {
+  return (await getStudioCms()).seo[id] ?? {}
+}
+
 /** "<headline>-<uuid>" -> the uuid, or null. */
 export function studioIdFromSlug(slug: string) {
   const match = /(?:^|-)([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(slug)
@@ -172,11 +248,12 @@ export async function getStudioPage({
   query?: string
   offset?: number
   limit?: number
-}): Promise<{ items: StudioStory[]; hasMore: boolean }> {
+}): Promise<{ items: StudioStory[]; hasMore: boolean; nextOffset: number }> {
   "use cache"
   cacheTag(NEWS_STUDIO_TAG)
   cacheLife("minutes")
 
+  const cms = await getStudioCms()
   const filters = [PUBLIC_STATUSES, GENERAL_ONLY]
   if (topic && SECTION_LABEL[topic]) filters.push(`topic=eq.${encodeURIComponent(topic)}`)
   const q = searchTerm(query)
@@ -188,7 +265,13 @@ export async function getStudioPage({
   const rows = await rest<ArticleRow[]>(
     `public_articles_feed?select=${COLUMNS}&${filters.join("&")}&order=scraped_at.desc,id.desc&offset=${Math.max(0, offset)}&limit=${limit}`
   )
-  return { items: rows.map(toStory).filter(isComplete), hasMore: rows.length === limit }
+  // Hidden and incomplete stories are dropped from the page, so the next page starts after the
+  // rows read here (nextOffset), not after the stories shown.
+  return {
+    items: rows.filter((row) => !cms.hidden.has(row.id)).map((row) => toStory(row, cms.seo)).filter(isComplete),
+    hasMore: rows.length === limit,
+    nextOffset: Math.max(0, offset) + rows.length,
+  }
 }
 
 /** One story by id; null when it doesn't exist or isn't public. */
@@ -198,8 +281,12 @@ export async function getStudioStory(id: string): Promise<StudioStory | null> {
   cacheLife("hours")
 
   if (!UUID.test(id)) return null
-  const rows = await rest<ArticleRow[]>(`public_articles_feed?select=${COLUMNS}&id=eq.${id}&${PUBLIC_STATUSES}&limit=1`)
-  const story = rows[0] ? toStory(rows[0]) : null
+  const [cms, rows] = await Promise.all([
+    getStudioCms(),
+    rest<ArticleRow[]>(`public_articles_feed?select=${COLUMNS}&id=eq.${id}&${PUBLIC_STATUSES}&limit=1`),
+  ])
+  if (cms.hidden.has(id)) return null
+  const story = rows[0] ? toStory(rows[0], cms.seo) : null
   return story && isComplete(story) ? story : null
 }
 
@@ -211,8 +298,49 @@ export async function getStudioStoriesByIds(ids: string[]): Promise<StudioStory[
 
   const valid = ids.filter((id) => UUID.test(id))
   if (!valid.length) return []
-  const rows = await rest<ArticleRow[]>(`public_articles_feed?select=${COLUMNS}&id=in.(${valid.join(",")})&${PUBLIC_STATUSES}`)
-  return rows.map(toStory).filter(isComplete).sort(newestFirst)
+  const [cms, rows] = await Promise.all([
+    getStudioCms(),
+    rest<ArticleRow[]>(`public_articles_feed?select=${COLUMNS}&id=in.(${valid.join(",")})&${PUBLIC_STATUSES}`),
+  ])
+  return rows
+    .filter((row) => !cms.hidden.has(row.id))
+    .map((row) => toStory(row, cms.seo))
+    .filter(isComplete)
+    .sort(newestFirst)
+}
+
+/** How many days back the News Studio sitemap lists stories. */
+const SITEMAP_DAYS = 30
+
+/**
+ * Every story of the last 30 days for the News Studio sitemap (/news-studio/sitemap.xml):
+ * its address and time, read in pages of 1,000 (the database's most per request).
+ */
+export async function getStudioSitemapStories(): Promise<{ href: string; publishedAt: string }[]> {
+  "use cache"
+  cacheTag(NEWS_STUDIO_TAG)
+  cacheLife("hours")
+
+  const since = encodeURIComponent(new Date(Date.now() - SITEMAP_DAYS * 86_400_000).toISOString())
+  // Only stories with text (the pages show none without it).
+  const hasText = `and=${encodeURIComponent("(or(summary.not.is.null,edited_summary.not.is.null))")}`
+  const cms = await getStudioCms()
+  const out: { href: string; publishedAt: string }[] = []
+  for (let offset = 0; offset < 20_000; offset += 1000) {
+    const rows = await rest<Pick<ArticleRow, "id" | "title" | "edited_title" | "reviewed_at" | "scraped_at" | "created_at">[]>(
+      `public_articles_feed?select=id,title,edited_title,reviewed_at,scraped_at,created_at&${PUBLIC_STATUSES}&${GENERAL_ONLY}&${hasText}&scraped_at=gte.${since}&order=scraped_at.desc,id.desc&offset=${offset}&limit=1000`
+    )
+    for (const row of rows) {
+      const headline = text(row.edited_title || row.title)
+      if (cms.hidden.has(row.id) || !/[\p{L}\p{N}]/u.test(headline)) continue
+      out.push({
+        href: storyHref(headline, row.id, cms.seo),
+        publishedAt: new Date(row.reviewed_at || row.scraped_at || row.created_at || 0).toISOString(),
+      })
+    }
+    if (rows.length < 1000) break
+  }
+  return out
 }
 
 type TopicRow = {
@@ -241,9 +369,14 @@ export async function getStudioTopics(): Promise<StudioTopic[]> {
   cacheTag(NEWS_STUDIO_TAG)
   cacheLife("minutes")
 
-  const rows = await rest<TopicRow[]>(
-    `topics?select=id,title,description,approved_at,topic_articles(article_id,position,added_at,articles(source,image_url,reviewed_at,scraped_at))&order=approved_at.desc&limit=${TOPICS_CONSIDERED}`
-  )
+  const [cms, fetched] = await Promise.all([
+    getStudioCms(),
+    rest<TopicRow[]>(
+      `topics?select=id,title,description,approved_at,topic_articles(article_id,position,added_at,articles(source,image_url,reviewed_at,scraped_at))&order=approved_at.desc&limit=${TOPICS_CONSIDERED}`
+    ),
+  ])
+  // Stories hidden in the CMS leave their topics too (and a topic left with fewer than 3 goes).
+  const rows = fetched.map((t) => ({ ...t, topic_articles: (t.topic_articles ?? []).filter((m) => !cms.hidden.has(m.article_id)) }))
   const now = Date.now()
   return rows
     .filter((t) => (t.topic_articles ?? []).length >= 3 && text(t.title))
@@ -310,13 +443,19 @@ const searchTerm = (q: string) => q.replace(/[,()*%\\"]/g, " ").replace(/\s+/g, 
 /** A story needs a headline and some text to be shown. */
 const isComplete = (s: StudioStory) => /[\p{L}\p{N}]/u.test(s.headline) && /[\p{L}\p{N}]/u.test(s.summary)
 
-function toStory(row: ArticleRow): StudioStory {
+/** A story's address: the CMS's slug when set, else the old site's slug of its headline, then the id. */
+function storyHref(headline: string, id: string, seo: Record<string, StudioSeoOverride>) {
+  const custom = seo[id]?.slug
+  return `${NEWS_STUDIO_PATH}/${custom ? `${custom}-${id}` : storySlug(headline, id)}`
+}
+
+function toStory(row: ArticleRow, seo: Record<string, StudioSeoOverride>): StudioStory {
   const headline = text(row.edited_title || row.title)
   const sourceUrl = httpUrl((row.url ?? "").split("#shortly")[0])
   const notes = row.fact_notes && typeof row.fact_notes === "object" ? row.fact_notes : null
   return {
     id: row.id,
-    href: `${NEWS_STUDIO_PATH}/${storySlug(headline, row.id)}`,
+    href: storyHref(headline, row.id, seo),
     headline,
     summary: stripArtifacts(text(row.edited_summary || row.summary)),
     source: text(row.source),

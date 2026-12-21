@@ -5,6 +5,7 @@ import { after } from "next/server"
 import { CMS_SEO_TAG, getCmsSeo } from "@/lib/cms"
 import { CMS_FORMATS_TAG, getQixContent, getTraxContent } from "@/lib/formats"
 import { CMS_NEWS_TAG, getLatestPix, getNewsPage, getStories } from "@/lib/news"
+import { NEWS_STUDIO_TAG } from "@/lib/news-studio"
 
 /**
  * POST /api/revalidate: the CMS calls this after every SEO save, news show / hide and Qix / Trax edit,
@@ -21,6 +22,8 @@ export async function POST(request: Request) {
   revalidateTag(CMS_SEO_TAG, { expire: 0 })
   revalidateTag(CMS_NEWS_TAG, { expire: 0 })
   revalidateTag(CMS_FORMATS_TAG, { expire: 0 })
+  // The CMS News Studio page's show / hide and story SEO (lib/news-studio.ts).
+  revalidateTag(NEWS_STUDIO_TAG, { expire: 0 })
   // Then read the new data right away, once this response is out. Otherwise the first
   // visitor after a save triggers the refresh and is still shown the old copy.
   after(() => warmCache())

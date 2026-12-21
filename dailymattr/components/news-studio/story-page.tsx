@@ -15,6 +15,7 @@ import { site } from "@/lib/site"
 import { cn } from "@/lib/utils"
 import { FactChip } from "./cards"
 import { dedupeStories, readMinutes, shortDate, timeLabel } from "./format"
+import { NewsletterSignup } from "./newsletter-signup"
 import { FactPanel, ReadingModes } from "./reading-modes"
 import { StudioImage } from "./studio-image"
 
@@ -161,6 +162,7 @@ export function StudioStoryPage({ story, searchParams }: { story: StudioStory; s
 
           <aside className="flex w-full flex-col gap-5 lg:sticky lg:top-24 lg:w-[23rem] lg:shrink-0">
             <KeyPoints story={story} />
+            <NewsletterSignup compact />
             {/* The same "get the app" strip as the /news story pages. */}
             <AppBanner stacked />
             <Suspense fallback={<div className="h-80 rounded-2xl border border-[#ececf0]" aria-hidden />}>

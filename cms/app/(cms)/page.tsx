@@ -159,6 +159,7 @@ async function Dashboard() {
               </CardHeader>
               <CardContent className="grid gap-1 px-2">
                 <QuickAction href="/news" icon={Newspaper} tone="violet" title="Website news" hint="Show or hide Pix stories" />
+                <QuickAction href="/news-studio" icon={Newspaper} tone="amber" title="News Studio" hint="Show or hide stories, set their SEO" />
                 <QuickAction href="/seo" icon={Search} tone="blue" title="Edit page SEO" hint="Titles, descriptions, share cards" />
                 <QuickAction href="/seo/settings" icon={Settings2} tone="teal" title="Site settings" hint="Name, title template, verification" />
                 <QuickAction href="/seo/new" icon={FilePlus2} tone="orange" title="Add a page" hint="A new address on the website" />
