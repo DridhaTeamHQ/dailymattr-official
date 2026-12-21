@@ -9,6 +9,7 @@ dailymattr covers Indian and international news, politics, business, technology,
 - [Homepage](https://www.dailymattr.com/): Official dailymattr website and news discovery platform.
 - [About Us](https://www.dailymattr.com/about): Information about dailymattr, its mission, and its platform.
 - [Latest News](https://www.dailymattr.com/news): News articles, updates, and current affairs.
+- [News Studio](https://www.dailymattr.com/news-studio): The day's biggest stories, summarised, fact-checked and grouped by day, with trending story timelines.
 
 ## News Categories
 
