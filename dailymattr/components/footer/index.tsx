@@ -51,7 +51,7 @@ export function Footer() {
               </p>
               <Button
                 nativeButton={false}
-                render={<Link href="/newsletter/" />}
+                render={<Link href="/newsletter" />}
                 className="relative top-1.5 mt-4 h-10 gap-2 rounded-lg pr-2 pl-4 max-sm:top-0 max-sm:mt-2 max-sm:h-12 max-sm:gap-3 max-sm:rounded-xl max-sm:pr-3 max-sm:pl-5 text-base leading-6 font-medium tracking-[-0.01rem]"
               >
                 Subscribe to newsletter

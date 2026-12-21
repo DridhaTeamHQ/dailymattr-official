@@ -17,12 +17,12 @@ import { newsListHref, newsListJsonLd } from "./seo"
 import { NewsCard } from "./story-card"
 
 // The news list on /news and /news/<section>: section pills and a date filter, then a page of
-// story cards with numbered pages under them. The page and day live in the URL, in the old
-// site's form (/news/india/page/2/?date=2026-11-21; proxy.ts hands the page number to the
-// page as ?page=), and the server reads only that page of stories (lib/news.ts).
+// story cards with numbered pages under them. The page and day live in the URL's query
+// (/news/india?page=2&date=2026-11-21), and the server reads only that page of stories
+// (lib/news.ts). The old site's /news/india/page/2/ redirects there (proxy.ts).
 
 const tabs = [
-  { slug: undefined, label: "Latest", href: "/news/" },
+  { slug: undefined, label: "Latest", href: "/news" },
   ...newsCategories.map((c) => ({ slug: c.slug, label: c.label, href: newsSectionHref(c.slug) })),
 ]
 
@@ -43,7 +43,7 @@ export function parseNewsQuery(params: Record<string, string | string[] | undefi
   return { page: Number.isFinite(page) && page > 0 ? Math.min(page, 100_000) : 1, date }
 }
 
-/** A list page's address: /news/india/page/3/?date=..., leaving out page 1 and an empty date. */
+/** A list page's address: /news/india?page=3&date=..., leaving out page 1 and an empty date. */
 export const newsHref = newsListHref
 
 const formatDay = (iso: string) =>
@@ -112,7 +112,7 @@ export async function NewsResults({
             Show all dates
           </Link>
         ) : (
-          <Link href="/news/" className={pagerButton}>
+          <Link href="/news" className={pagerButton}>
             See the latest news
           </Link>
         )}
@@ -157,7 +157,7 @@ function pageItems(current: number, last: number): (number | "gap")[] {
   return items
 }
 
-/** shadcn Pagination: Previous, numbered pages and Next, each a link to its /page/N/. */
+/** shadcn Pagination: Previous, numbered pages and Next, each a link to its ?page=N. */
 function NewsPagination({ basePath, query, pages }: { basePath: string; query: NewsQuery; pages: number }) {
   const current = Math.min(query.page, pages)
   const href = (page: number) => newsHref(basePath, { page, date: query.date })

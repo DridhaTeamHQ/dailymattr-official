@@ -64,7 +64,7 @@ export function MobileMenu() {
                 <div className="flex flex-col max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:border-b max-sm:border-border max-sm:pb-4">
                 {/* NIA leads the list, as it does in the desktop Features dropdown */}
                 <Link
-                  href="/nia/"
+                  href="/nia"
                   onClick={close}
                   className="flex items-center gap-2 rounded-md py-2 pr-2 pl-5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground max-sm:min-h-12 max-sm:flex-wrap max-sm:content-center max-sm:gap-x-2 max-sm:gap-y-0 max-sm:rounded-xl max-sm:bg-muted max-sm:pr-4 max-sm:pl-4 max-sm:py-1.5"
                 >

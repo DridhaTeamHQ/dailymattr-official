@@ -7,9 +7,9 @@ export async function generateMetadata({ searchParams }: PageProps<"/news">) {
 }
 
 /**
- * /news/: Latest news, every section's stories, from the Pix database (lib/news.ts), one page
- * at a time: /news/page/2/ (proxy.ts passes the number as ?page=), and ?date=YYYY-MM-DD for
- * one day, the old site's URLs.
+ * /news: Latest news, every section's stories, from the Pix database (lib/news.ts), one page
+ * at a time: ?page=2, and ?date=YYYY-MM-DD for one day. The old site's /news/page/2/
+ * redirects to ?page=2 (proxy.ts).
  */
 export default function NewsPage({ searchParams }: PageProps<"/news">) {
   return <NewsPageView searchParams={searchParams} />

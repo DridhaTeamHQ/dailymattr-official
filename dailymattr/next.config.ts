@@ -27,10 +27,9 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
-  // The old site's URLs end in a slash (/about/, /news/india/) but its story pages don't
-  // (/news/<headline>-<Pix ID>), which no trailingSlash setting can express. Next's own
-  // slash redirects are off; proxy.ts redirects to each page's old form (lib/urls.ts), and
-  // links are written in that form, which Link keeps as written.
+  // No page ends in a slash (/about, /news/india). Next's own slash redirects are off:
+  // proxy.ts does them (the old site's /about/ -> /about), so client-side fetches aren't
+  // redirected and the old /news/page/2/ can go to /news?page=2 in one step.
   skipTrailingSlashRedirect: true,
   // The old site's redirects (its vercel.json), plus old new-site paths (PAGE-SLUGS.md).
   redirects() {
@@ -44,7 +43,7 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       { source: "/index.html", destination: "/", permanent: true },
-      { source: "/privacy", destination: "/privacypolicy/", permanent: true },
+      { source: "/privacy", destination: "/privacypolicy", permanent: true },
       // A LinkedIn campaign link (temporary on the old site too).
       {
         source: "/tamada-media",

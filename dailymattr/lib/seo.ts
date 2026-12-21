@@ -15,8 +15,8 @@ import { canonicalPath } from "./urls"
  *
  * The titles, descriptions, canonical URLs and structured data of the pages the old site
  * had are copied from it (README-OLD-SITE.md), so search engines see the same pages after
- * the move. Paths are written without the trailing slash; the public URL adds it
- * (canonicalPath in lib/urls.ts: "/about" -> "/about/").
+ * the move. Paths and public URLs have no trailing slash
+ * (canonicalPath in lib/urls.ts).
  */
 export type PageSeo = {
   /** Short page title; the site's title template ("%s - dailymattr") is added around it. */
@@ -263,8 +263,21 @@ function fullTitleOf(path: string, seo: PageSeo, siteSeo: SiteSeo) {
   return path === "/" || seo.absoluteTitle ? seo.title : siteSeo.titleTemplate.replace("%s", seo.title)
 }
 
-/** The page's public URL path: the CMS's canonical, else the old site's form of its path. */
-const canonicalOf = (path: string, seo: PageSeo) => seo.canonical ?? canonicalPath(path)
+/**
+ * The page's public URL: the CMS's canonical, else its path. Either way without a trailing
+ * slash, so a canonical saved in the CMS in the old site's form ("/about/") still matches.
+ */
+function canonicalOf(path: string, seo: PageSeo) {
+  const canonical = seo.canonical ?? path
+  if (canonical.startsWith("/")) return canonicalPath(canonical)
+  try {
+    const url = new URL(canonical)
+    url.pathname = canonicalPath(url.pathname)
+    return url.href
+  } catch {
+    return canonical
+  }
+}
 
 /**
  * Builds a page's metadata from its SEO entry: title, description, canonical URL, robots and

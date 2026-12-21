@@ -7,19 +7,19 @@ dailymattr covers Indian and international news, politics, business, technology,
 ## Official Website
 
 - [Homepage](https://www.dailymattr.com/): Official dailymattr website and news discovery platform.
-- [About Us](https://www.dailymattr.com/about/): Information about dailymattr, its mission, and its platform.
-- [Latest News](https://www.dailymattr.com/news/): News articles, updates, and current affairs.
+- [About Us](https://www.dailymattr.com/about): Information about dailymattr, its mission, and its platform.
+- [Latest News](https://www.dailymattr.com/news): News articles, updates, and current affairs.
 
 ## News Categories
 
-- [India News](https://www.dailymattr.com/news/india/): Latest India news, national news headlines, politics news, government updates, and current affairs.
-- [World News](https://www.dailymattr.com/news/world/): Latest world news, international news headlines, global affairs, and major developments from around the world.
-- [Business News](https://www.dailymattr.com/news/business/): Latest business news, financial updates, market developments, company news, and economic current affairs.
-- [Technology News](https://www.dailymattr.com/news/technology/): Latest technology news, artificial intelligence updates, digital innovation, gadgets, and tech industry developments.
-- [Sports News](https://www.dailymattr.com/news/sports/): Latest sports news, cricket updates, sports headlines, tournaments, and major sporting events.
-- [Entertainment News](https://www.dailymattr.com/news/entertainment/): Latest entertainment news, cinema news, movie updates, celebrity news, and film industry headlines.
-- [Lifestyle News](https://www.dailymattr.com/news/lifestyle/): Lifestyle news, health news, wellness topics, culture, and everyday-interest stories.
-- [State News](https://www.dailymattr.com/news/states/): Latest state news, regional news, district news, local news updates, and important developments across India.
+- [India News](https://www.dailymattr.com/news/india): Latest India news, national news headlines, politics news, government updates, and current affairs.
+- [World News](https://www.dailymattr.com/news/world): Latest world news, international news headlines, global affairs, and major developments from around the world.
+- [Business News](https://www.dailymattr.com/news/business): Latest business news, financial updates, market developments, company news, and economic current affairs.
+- [Technology News](https://www.dailymattr.com/news/technology): Latest technology news, artificial intelligence updates, digital innovation, gadgets, and tech industry developments.
+- [Sports News](https://www.dailymattr.com/news/sports): Latest sports news, cricket updates, sports headlines, tournaments, and major sporting events.
+- [Entertainment News](https://www.dailymattr.com/news/entertainment): Latest entertainment news, cinema news, movie updates, celebrity news, and film industry headlines.
+- [Lifestyle News](https://www.dailymattr.com/news/lifestyle): Lifestyle news, health news, wellness topics, culture, and everyday-interest stories.
+- [State News](https://www.dailymattr.com/news/states): Latest state news, regional news, district news, local news updates, and important developments across India.
 - Local and Hyperlocal News: Local news, latest local news, district news, village news, hyperlocal news, and community updates, where available.
 - Regional-Language News: English news, Hindi news, Telugu news, and regional-language news, where available.
 - News Summaries: Short news, news in brief, concise news summaries, and news in 60 words, where available.
@@ -83,9 +83,9 @@ dailymattr covers Indian and international news, politics, business, technology,
 
 ## Contact and Policies
 
-- [Support](https://www.dailymattr.com/support/): User support and assistance.
-- [Privacy Policy](https://www.dailymattr.com/privacypolicy/): Privacy and data-handling information.
-- [Terms and Conditions](https://www.dailymattr.com/termsandconditions/): Website and service terms.
+- [Support](https://www.dailymattr.com/support): User support and assistance.
+- [Privacy Policy](https://www.dailymattr.com/privacypolicy): Privacy and data-handling information.
+- [Terms and Conditions](https://www.dailymattr.com/termsandconditions): Website and service terms.
 
 ## Sitemaps
 
@@ -105,5 +105,5 @@ dailymattr covers Indian and international news, politics, business, technology,
 
 ## Additional Resources
 
-- [News Letter](https://www.dailymattr.com/newsletter/)
+- [News Letter](https://www.dailymattr.com/newsletter)
 

@@ -70,11 +70,16 @@ type PixStoryRow = PixRow & { detail_body: string | null; summary: string | null
 const LIST_COLUMNS = "id, published_id, headline, main_image_url, category_id, published_at"
 
 /**
- * A story is on the website, as on the old site, once it has a numeric Pix ID, its publish
- * time has passed and its headline has a letter or digit (the headline-less "Daily Wrap"
- * cards are app-only). The dailymattr_reader role only sees published, non-rejected rows.
+ * A story is on the website once it has a numeric Pix ID, its publish time has passed and it
+ * is complete: a headline with a letter or digit (the headline-less "Daily Wrap" cards are
+ * app-only), a photo, and key points or a summary to show under the headline. Incomplete
+ * stories are left out everywhere: lists, story pages (404) and sitemaps. The
+ * dailymattr_reader role only sees published, non-rejected rows.
  */
-const LIVE = "published_id ~ '^[0-9]+$' and published_at <= now() and headline ~ '[[:alnum:]]'"
+const LIVE = `published_id ~ '^[0-9]+$' and published_at <= now()
+  and headline ~ '[[:alnum:]]'
+  and main_image_url ~ '^https?://'
+  and (detail_body ~ '[[:alnum:]]' or summary ~ '[[:alnum:]]')`
 
 // The last good reads, so a short database outage keeps the news up (best effort, per instance).
 let lastStories: Story[] | null = null
@@ -548,10 +553,13 @@ function toStory(row: PixRow, seo: SeoMap): Story {
 
 /** Pix writes the key points as "• point" paragraphs; falls back to the summary. */
 function toBody(row: PixStoryRow): StoryBody {
-  const points = (row.detail_body || row.summary || "")
-    .split(/\n+/)
-    .map((line) => plain(line).replace(/^[•\-*·]\s*/, ""))
-    .filter(Boolean)
+  const toPoints = (text: string | null) =>
+    (text ?? "")
+      .split(/\n+/)
+      .map((line) => plain(line).replace(/^[•\-*·]\s*/, ""))
+      .filter((line) => /[\p{L}\p{N}]/u.test(line))
+  const detail = toPoints(row.detail_body)
+  const points = detail.length ? detail : toPoints(row.summary)
 
   let source: StoryBody["source"] = null
   if (row.source_url) {

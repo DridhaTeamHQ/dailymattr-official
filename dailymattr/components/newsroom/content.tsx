@@ -152,7 +152,7 @@ export const sections: NewsroomSection[] = [
         <P>
           If we get something wrong, we correct it. Readers who notice an error or have feedback about our
           coverage are encouraged to{" "}
-          <Link href="/support/" className="font-semibold text-[#3979ff] underline-offset-2 hover:underline">
+          <Link href="/support" className="font-semibold text-[#3979ff] underline-offset-2 hover:underline">
             get in touch with us
           </Link>
           .

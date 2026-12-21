@@ -42,10 +42,10 @@ export const site = {
    * section ids in components/newsroom/content.tsx.
    */
   newsroom: {
-    path: "/benchmark/",
-    howWeWork: "/benchmark/#how-we-work",
-    principles: "/benchmark/#editorial-principles",
-    corrections: "/benchmark/#corrections",
+    path: "/benchmark",
+    howWeWork: "/benchmark#how-we-work",
+    principles: "/benchmark#editorial-principles",
+    corrections: "/benchmark#corrections",
   },
   apps: {
     android: "https://play.google.com/store/apps/details?id=com.dailymattr&pcampaignid=web_share",
@@ -73,7 +73,7 @@ export const site = {
   googleSiteVerification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
 } as const
 
-/** An absolute URL on this site for a site-relative path ("/about/" -> "https://.../about/"). */
+/** An absolute URL on this site for a site-relative path ("/about" -> "https://.../about"). */
 export const absoluteUrl = (path: string) => (/^https?:\/\//.test(path) ? path : `${site.url}${path}`)
 
 export const organizationId = `${site.url}/#organization`

@@ -12,7 +12,7 @@ export function AnnouncementBar() {
         <span className="hidden sm:inline">Read, watch and listen to what matters today.</span>
       </span>
       <Link
-        href="/news/"
+        href="/news"
         className="ml-1.5 max-sm:ml-2 inline-flex shrink-0 items-center gap-1 self-stretch font-normal text-primary-foreground/85 hover:text-primary-foreground"
       >
         Read more
