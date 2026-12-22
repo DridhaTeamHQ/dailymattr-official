@@ -32,6 +32,20 @@
         "dev"
       ],
       "port": 3001
+    },
+    {
+      "name": "dailymattr-dev-3002",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "dailymattr",
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3002"
+      ],
+      "port": 3002
     }
   ]
 }
