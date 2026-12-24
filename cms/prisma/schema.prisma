@@ -16,7 +16,7 @@ datasource db {
 enum UserRole {
   admin
   member
-  /// Sees only the News page: can show or hide stories on the website.
+  /// Sees only the News, News Studio and Messages pages.
   content_creator
 
   @@map("user_role")

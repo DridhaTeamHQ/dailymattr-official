@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache"
 
-import { requireAdmin, requireStaff } from "@/lib/dal"
+import { requireAdmin, requireApprovedUser } from "@/lib/dal"
 import { deleteSubmission, setSubmissionHandled, type SubmissionKind } from "@/lib/submissions"
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -17,7 +17,7 @@ function valid(kind: unknown, id: unknown): kind is SubmissionKind {
 
 /** Marks a Circle request or Contact message as dealt with (or back to new). Any approved user. */
 export async function markSubmission(kind: SubmissionKind, id: string, handled: boolean): Promise<Result> {
-  const user = await requireStaff()
+  const user = await requireApprovedUser()
   if (!valid(kind, id)) return { ok: false, error: "Invalid submission" }
   const changed = await setSubmissionHandled(kind, id, handled === true, user.email)
   if (!changed) return { ok: false, error: "It may already have been deleted." }
