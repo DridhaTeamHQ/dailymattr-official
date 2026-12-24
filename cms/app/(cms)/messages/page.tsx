@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/cms/page-header"
 import { SubmissionsView } from "@/components/cms/submissions/submissions-view"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
-import { requireStaff } from "@/lib/dal"
+import { requireApprovedUser } from "@/lib/dal"
 import { countNewSubmissions, type SubmissionKind } from "@/lib/submissions"
 import { cn } from "@/lib/utils"
 
@@ -44,7 +44,7 @@ export default function MessagesPage({ searchParams }: PageProps<"/messages">) {
 }
 
 async function MessagesBody({ searchParams }: Pick<PageProps<"/messages">, "searchParams">) {
-  await requireStaff()
+  await requireApprovedUser()
   const { from } = await searchParams
   const current = sources.find((s) => s.kind === from) ?? sources[0]
   const counts = await Promise.all(sources.map((s) => countNewSubmissions(s.kind)))

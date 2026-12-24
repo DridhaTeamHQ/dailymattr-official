@@ -19,7 +19,7 @@ async function review(userId: string, status: UserStatus) {
   refresh()
 }
 
-/** Makes an approved user an admin, a member or a content creator (News only). Not for yourself or AUTH_ADMIN_EMAILS accounts. */
+/** Makes an approved user an admin, a member or a content creator (News, News Studio and Messages only). Not for yourself or AUTH_ADMIN_EMAILS accounts. */
 export async function changeUserRole(userId: string, role: UserRole): Promise<{ ok: boolean; error?: string }> {
   const admin = await requireAdmin()
   if (!UUID.test(userId)) return { ok: false, error: "Invalid user id" }

@@ -30,14 +30,14 @@ export async function requireApprovedUser() {
   return viewer.user
 }
 
-/** Where each role lands: content creators only have the News page. */
+/** Where each role lands: content creators have no Dashboard, so they start on News. */
 export function homeFor(role: string) {
   return role === "content_creator" ? "/news" : "/"
 }
 
 /**
- * For every page and action outside News: admins and members only. Content creators are
- * sent to the News page, the one part of the CMS they can use.
+ * For every page and action outside News, News Studio and Messages: admins and members only.
+ * Content creators are sent to the News page; those three are the parts of the CMS they can use.
  */
 export async function requireStaff() {
   const user = await requireApprovedUser()

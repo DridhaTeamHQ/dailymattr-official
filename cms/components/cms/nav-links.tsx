@@ -18,9 +18,11 @@ const links = [
   { href: "/messages", label: "Messages" },
 ]
 
-/** Content creators only have the News and News Studio pages, so their nav shows just those. */
+/** The only pages content creators have, so their nav shows just these. */
+const creatorPages = ["/news", "/news-studio", "/messages"]
+
 function linksFor(role: string) {
-  return role === "content_creator" ? links.filter((link) => link.href === "/news" || link.href === "/news-studio") : links
+  return role === "content_creator" ? links.filter((link) => creatorPages.includes(link.href)) : links
 }
 
 function isActive(href: string, pathname: string) {

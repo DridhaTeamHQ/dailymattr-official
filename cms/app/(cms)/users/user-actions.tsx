@@ -44,7 +44,7 @@ const ROLES: Record<UserRole, { name: string; action: string; icon: typeof UserR
     name: "a content creator",
     action: "Make content creator",
     icon: Newspaper,
-    description: "Content creators see only the News page, where they can show or hide stories on the website.",
+    description: "Content creators see only the News, News Studio and Messages pages. They can mark messages as done, but not delete them.",
   },
 }
 

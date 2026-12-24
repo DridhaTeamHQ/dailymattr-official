@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { requireStaff } from "@/lib/dal"
+import { requireApprovedUser } from "@/lib/dal"
 import { listSubmissions, type Submission, type SubmissionKind } from "@/lib/submissions"
 
 import { SubmissionActions } from "./submission-actions"
@@ -24,7 +24,7 @@ export function SubmissionsView({ kind, empty }: { kind: SubmissionKind; empty: 
 }
 
 async function SubmissionTabs({ kind, empty }: { kind: SubmissionKind; empty: string }) {
-  const viewer = await requireStaff()
+  const viewer = await requireApprovedUser()
   const all = await listSubmissions(kind)
   const open = all.filter((s) => !s.handled)
   const done = all.filter((s) => s.handled)
