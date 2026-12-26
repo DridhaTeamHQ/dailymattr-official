@@ -4,17 +4,20 @@ import Image from "next/image"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { glide, layout } from "@/components/shared/page-glide"
+import { layout } from "@/components/shared/page-glide"
 import { linkedinPosts } from "./linkedin-posts-content"
+import { deal } from "./page-deal"
 
 /**
  * LinkedIn posts under the explainer videos: five to a page from md up (two and a peek on
- * phones). The arrows step a page at a time with the Qix showcase's page change (the cards
- * slide one after another, each a beat behind the last, and ease into place); a swipe or
- * trackpad scroll slides the row and snaps to a card.
+ * phones). The arrows step a page at a time (page-deal.ts: the old cards fade back, the new
+ * ones come in one after another); a swipe or trackpad scroll slides the row and snaps to a
+ * card.
  */
 export function LinkedinPosts() {
   const trackRef = useRef<HTMLUListElement>(null)
+  /** The page a running change is heading to, so quick presses count on from it. */
+  const headingTo = useRef<number | null>(null)
   const [page, setPage] = useState(0)
   const [pages, setPages] = useState(1)
   const [range, setRange] = useState<[number, number]>([1, 5])
@@ -46,7 +49,11 @@ export function LinkedinPosts() {
     }
   }, [measure])
 
-  /** Scroll so the first card of page `n` sits at the left edge (the last page: the end). */
+  function step(by: number) {
+    goTo((headingTo.current ?? page) + by)
+  }
+
+  /** Bring in the page so the first card of page `n` sits at the left edge (the last page: the end). */
   function goTo(n: number) {
     const el = trackRef.current
     if (!el) return
@@ -56,7 +63,10 @@ export function LinkedinPosts() {
     const card = cards[Math.min(target * perPage, cards.length - 1)]
     const max = el.scrollWidth - el.clientWidth
     const left = target === pages - 1 ? max : card ? Math.min(max, card.offsetLeft - el.offsetLeft) : 0
-    glide(el, left)
+    headingTo.current = target
+    deal(el, left).then(() => {
+      if (headingTo.current === target) headingTo.current = null
+    })
   }
 
   return (
@@ -65,10 +75,10 @@ export function LinkedinPosts() {
         <p className="mr-1 text-sm leading-5 text-[#696969] tabular-nums" aria-live="polite">
           {range[0]}–{range[1]} of {linkedinPosts.length}
         </p>
-        <ArrowButton label="Previous posts" disabled={page === 0} onClick={() => goTo(page - 1)}>
+        <ArrowButton label="Previous posts" disabled={page === 0} onClick={() => step(-1)}>
           <ChevronLeft className="size-5" strokeWidth={2} aria-hidden />
         </ArrowButton>
-        <ArrowButton label="Next posts" disabled={page >= pages - 1} onClick={() => goTo(page + 1)}>
+        <ArrowButton label="Next posts" disabled={page >= pages - 1} onClick={() => step(1)}>
           <ChevronRight className="size-5" strokeWidth={2} aria-hidden />
         </ArrowButton>
       </div>
@@ -80,7 +90,7 @@ export function LinkedinPosts() {
         {linkedinPosts.map((post) => (
           <li
             key={post.name}
-            className="relative aspect-[5/8] w-[44%] shrink-0 snap-start overflow-hidden rounded-xl border border-[#ececf0] bg-white sm:w-[calc((100%-1.5rem)/3)] md:w-[calc((100%-3rem)/5)]"
+            className="relative aspect-[1080/1532] w-[44%] shrink-0 snap-start overflow-hidden rounded-xl border border-[#ececf0] bg-white sm:w-[calc((100%-1.5rem)/3)] md:w-[calc((100%-3rem)/5)]"
           >
             <Image
               src={post.src}
