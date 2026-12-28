@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { GrievanceCard } from "@/components/privacy/content"
+import { GrievanceCard, officeAddress } from "@/components/privacy/content"
 import { B, Callout, H3, Hl, Li, List, P, Ref } from "@/components/privacy/prose"
 
 // Copy for the Terms & Conditions page. Same layout as the Privacy Policy page (Figma 8697:507).
@@ -44,7 +44,7 @@ function PolicyLink() {
   )
 }
 
-const contactEmail = "admin@dridhatechnologies.com"
+const contactEmail = "support@dailymattr.com"
 
 export const sections: TermsSection[] = [
   {
@@ -55,8 +55,8 @@ export const sections: TermsSection[] = [
         <P first>
           These Terms and Conditions of Use (“Terms”), together with our <PolicyLink />, form a legally
           binding agreement (the “Agreement”) between you and <B>Dridha Technologies Private Limited</B>,
-          a company incorporated under the Companies Act, 2013, having its office at Madhapur, Hyderabad,
-          Telangana, India – 500081 (“Company”, “we”, “us” or “our”), governing your access to and use of
+          a company incorporated under the Companies Act, 2013, having its office at{" "}
+          {officeAddress} (“Company”, “we”, “us” or “our”), governing your access to and use of
           the dailymattr mobile application and any related services (together, the “App”).
         </P>
         <P>

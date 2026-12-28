@@ -16,10 +16,14 @@ export const cta = {
   button: { label: "Manage your privacy choices", href: "#section-2" },
 }
 
+/** The company's office, as both legal pages show it. */
+export const officeAddress =
+  "Encore Developers, Kavuri Hills Rd, Kakatiya Hills, Madhapur, Hyderabad, Telangana 500081"
+
 export const grievanceOfficer = {
   name: "Srilekha K",
-  email: "admin@dridhatechnologies.com",
-  address: "Dridha Technologies Private Limited, Madhapur, Hyderabad, Telangana – 500081, India",
+  email: "support@dailymattr.com",
+  address: `Dridha Technologies Private Limited, ${officeAddress}`,
 }
 
 export type PolicySection = {
@@ -38,7 +42,7 @@ export const sections: PolicySection[] = [
         <P first>
           dailymattr (“dailymattr” or the “App”) is a <Hl>news and infotainment platform</Hl> owned and
           operated by <B>Dridha Technologies Private Limited</B>, a company incorporated under the
-          Companies Act, 2013, with its office at Madhapur, Hyderabad, Telangana, India – 500081 (“we”,
+          Companies Act, 2013, with its office at {officeAddress} (“we”,
           “us”, “our” or the “Company”). For the purposes of the Digital Personal Data Protection Act,
           2023 (the “DPDP Act”) and the Digital Personal Data Protection Rules, 2025 (the “DPDP Rules”),
           the Company is the Data Fiduciary for personal data processed through the App.
