@@ -402,6 +402,169 @@ export async function getStory(
   }
 }
 
+/* ---------- Links around a story ---------- */
+
+/** The stories a story page links to, besides the latest ones. */
+export type StoryLinks = {
+  /** The next newer story of the same section. */
+  newer?: Story
+  /** The next older one, then the three before it. */
+  previous?: Story
+  older: Story[]
+  /** Stories on the same subject, topped up with others of the section from around that time. */
+  related: Story[]
+}
+
+const OLDER_STORIES = 3
+const RELATED_STORIES = 10
+/** How far either side of a story its related stories may be. */
+const RELATED_DAYS = 21
+/**
+ * What counts as related: at least two shared headline words with this total weight. A word
+ * weighs ln(stories / stories using it), so two everyday words ("India", "says") don't make a
+ * match and two unusual ones ("garment", "Bangladesh") do.
+ */
+const RELATED_MIN_SCORE = 11
+
+/**
+ * The stories around one story, read from the whole archive so that a story of any age links
+ * to others, and is linked from them. (The latest list, getStories, only covers a few days.)
+ * Kept long, like the story itself; a CMS show / hide refreshes it at once. Throws when the
+ * database can't be read, so missing links are never cached here.
+ */
+export async function getStoryLinks(id: string): Promise<StoryLinks> {
+  "use cache"
+  cacheTag(CMS_NEWS_TAG)
+  cacheLife("stable")
+
+  const pool = getPixPool()
+  if (!pool || !/^\d+$/.test(id)) return { older: [], related: [] }
+  const [hidden, seo] = await getCmsNews()
+  const { rows: found } = await pool.query<PixRow>(`select ${LIST_COLUMNS} from pix_posts where published_id = $1 and ${LIVE} limit 1`, [id])
+  const me = found[0]
+  if (!me) return { older: [], related: [] }
+
+  // The same section, or every story when it has none here.
+  const section = me.category_id != null ? sectionByPixCategory[me.category_id] : undefined
+  const categories = section ? pixCategoriesFor(section) : null
+  // The row is compared in SQL: a JS Date would round published_at to milliseconds.
+  const beside = (sign: ">" | "<", order: "asc" | "desc") =>
+    pool.query<PixRow>(
+      `select ${LIST_COLUMNS} from pix_posts
+        where ${LIVE} and not (id = any($1::uuid[])) and ($2::int[] is null or category_id = any($2::int[]))
+          and (published_at, id) ${sign} (select published_at, id from pix_posts where id = $3::uuid)
+        order by published_at ${order}, id ${order}
+        limit ${RELATED_STORIES}`,
+      [hidden, categories, me.id]
+    )
+  const [newer, older, matches] = await Promise.all([
+    beside(">", "asc"),
+    beside("<", "desc"),
+    pool.query<PixRow>(
+      `with me as materialized (
+         select id, published_at, tsvector_to_array(to_tsvector('english', headline)) as words from pix_posts where id = $2::uuid
+       ), docs as materialized (
+         select p.id, tsvector_to_array(to_tsvector('english', p.headline)) as words
+           from pix_posts p, me
+          where p.published_at between me.published_at - $3::int * interval '1 day' and me.published_at + $3::int * interval '1 day'
+            and p.published_id ~ '^[0-9]+$'
+       ), hits as materialized (
+         select docs.id, word from docs, me, unnest(docs.words) as word where docs.words && me.words and word = any(me.words)
+       ), weights as (
+         select word, ln((select count(*) from docs)::float / count(*)) as weight from hits group by word
+       ), scored as (
+         select hits.id as post_id, sum(weight) as score from hits join weights using (word)
+          group by hits.id having count(*) >= 2 and sum(weight) >= $4::float
+       )
+       select ${LIST_COLUMNS} from pix_posts join scored on post_id = id
+        where ${LIVE} and id <> $2::uuid and not (id = any($1::uuid[]))
+        order by score desc, published_at desc, id desc
+        limit ${RELATED_STORIES + OLDER_STORIES + 1}`,
+      [hidden, me.id, RELATED_DAYS, RELATED_MIN_SCORE]
+    ),
+  ])
+
+  const [previous, ...before] = older.rows
+  const listed = before.slice(0, OLDER_STORIES)
+  const used = new Set([previous, ...listed].filter(Boolean).map((row) => row.id))
+  const related: PixRow[] = []
+  // Matches first, then the section's nearest stories, newer and older in turn.
+  const nearby = newer.rows.flatMap((row, i) => [row, before[OLDER_STORIES + i]]).concat(before.slice(OLDER_STORIES + newer.rows.length))
+  for (const row of [...matches.rows, ...nearby]) {
+    if (!row || used.has(row.id) || related.length === RELATED_STORIES) continue
+    used.add(row.id)
+    related.push(row)
+  }
+  return {
+    ...(newer.rows[0] && { newer: toStory(newer.rows[0], seo) }),
+    ...(previous && { previous: toStory(previous, seo) }),
+    older: listed.map((row) => toStory(row, seo)),
+    related: related.map((row) => toStory(row, seo)),
+  }
+}
+
+/* ---------- Day pages ---------- */
+
+/** One day's page (/news/day/YYYY-MM-DD). Days are India time. */
+export const newsDayPath = (date: string) => `/news/day/${date}`
+
+/** true for a real calendar date as YYYY-MM-DD (so not 2026-02-31). */
+export function isNewsDate(date: string) {
+  if (!/^20\d{2}-\d{2}-\d{2}$/.test(date)) return false
+  const parsed = new Date(`${date}T00:00:00Z`)
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(date)
+}
+
+/**
+ * Every story of one day, newest first; none when the day has no stories. Today's list is
+ * kept for minutes, past days for the long "stable" life. A failed read throws, so a database
+ * hiccup is never cached as an empty day (a 404).
+ */
+export async function getNewsDay(date: string): Promise<Story[]> {
+  "use cache"
+  cacheTag(CMS_NEWS_TAG)
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: INDIA })
+  if (date < today) cacheLife("stable")
+  else cacheLife("minutes")
+
+  const pool = getPixPool()
+  if (!pool || !isNewsDate(date) || date > today) return []
+  const [hidden, seo] = await getCmsNews()
+  const { rows } = await pool.query<PixRow>(
+    `select ${LIST_COLUMNS} from pix_posts
+      where ${LIVE} and not (id = any($1::uuid[]))
+        and published_at >= $2::timestamptz and published_at < $2::timestamptz + interval '1 day'
+      order by published_at desc, id desc`,
+    [hidden, `${date}T00:00:00+05:30`]
+  )
+  return rows.map((row) => toStory(row, seo))
+}
+
+/** A day with stories: its date and when any of them last changed (ISO). */
+export type NewsDay = { date: string; modifiedAt: string }
+
+/**
+ * Every day that has stories, newest first: the day pages link to each other through it and
+ * their sitemap lists it. Checked hourly. Throws when the database can't be read.
+ */
+export async function getNewsDays(): Promise<NewsDay[]> {
+  "use cache"
+  cacheTag(CMS_NEWS_TAG)
+  cacheLife("stable")
+
+  const pool = getPixPool()
+  if (!pool) return []
+  const { rows } = await pool.query<{ date: string; modified: Date }>(
+    `select to_char(published_at at time zone '${INDIA}', 'YYYY-MM-DD') as date,
+            max(greatest(published_at, coalesce(updated_at, published_at))) as modified
+       from pix_posts
+      where ${LIVE} and not (id = any($1::uuid[]))
+      group by 1 order by 1 desc`,
+    [await getHiddenIds()]
+  )
+  return rows.map((row) => ({ date: row.date, modifiedAt: new Date(row.modified).toISOString() }))
+}
+
 /* ---------- Sitemaps ---------- */
 
 /** A story's entry in the news sitemaps. */

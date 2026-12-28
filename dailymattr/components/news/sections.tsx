@@ -4,11 +4,12 @@ import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { latestNews, type NewsCategory } from "./content"
 import { DateFilter, DateFilterPlaceholder } from "./date-filter"
+import { RecentDays } from "./day-links"
 import { NewsResults, NewsResultsSkeleton, SectionPills } from "./news-list"
 
 // News pages (/news and /news/<category>), laid out after the old site's /news page: breadcrumb,
 // title and intro, section pills with a date filter, then a page of story cards and the page
-// numbers. No reveal animations here: the list shows as soon as it loads. The stories come
+// numbers, and links to the last days' pages (/news/day/...). No reveal animations here: the list shows as soon as it loads. The stories come
 // from the Pix database (lib/news.ts), one page at a time (?page=, ?date=).
 
 /**
@@ -78,6 +79,7 @@ export function NewsPageView({
               <NewsResults category={category?.slug} sectionLabel={category?.label} searchParams={searchParams} />
             </Suspense>
           </div>
+          <RecentDays />
         </div>
       </section>
     </main>

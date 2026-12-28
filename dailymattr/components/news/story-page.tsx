@@ -3,18 +3,20 @@ import Link from "next/link"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { AppBanner } from "@/components/shared/app-banner"
+import { newsDayPath, type StoryLinks } from "@/lib/news"
 import { site } from "@/lib/site"
 import { cn } from "@/lib/utils"
 import { getNewsCategory, newsSectionHref } from "./content"
 import { NEWS_GUTTER } from "./sections"
 import { NewsCard } from "./story-card"
-import { isMediaImage, storiesFor, storyHref, type Story, type StoryBody } from "./stories"
+import { StoryRow } from "./story-row"
+import { isMediaImage, storyHref, type Story, type StoryBody } from "./stories"
 
 // A story's page (/news/<slug>), after the old site's story page: breadcrumb, the tall photo
 // beside the headline, byline, key points and source, the app banner, then the previous story
-// and older ones from the same section. Round arrows at the screen edges step through the
-// section. No reveal animations. The story and its neighbours come from the Pix database
-// (lib/news.ts).
+// and older ones from the same section, related stories and the latest ones. Round arrows at
+// the screen edges step through the section. No reveal animations. The story and the ones around
+// it come from the Pix database (lib/news.ts).
 
 const label = "text-xs leading-4 font-semibold tracking-[0.08em] text-[#6b6b73] uppercase"
 
@@ -53,22 +55,27 @@ function StoryImage({ src, sizes, preload }: { src: string | null; sizes: string
 }
 
 /**
- * One story's page. `stories` is the latest list (lib/news.ts getStories), for the previous,
- * older and more stories around it.
+ * One story's page. `links` are the stories around it (lib/news.ts getStoryLinks) and `stories`
+ * the latest list, for "More stories".
  */
-export function StoryPageView({ story, body, stories }: { story: Story; body: StoryBody; stories: Story[] }) {
+export function StoryPageView({
+  story,
+  body,
+  links,
+  stories,
+}: {
+  story: Story
+  body: StoryBody
+  links: StoryLinks
+  stories: Story[]
+}) {
   const category = story.category ? getNewsCategory(story.category) : undefined
 
-  // Neighbours within the story's section (or all stories, if it has none). The list runs
-  // newest first, so "previous" is the next one down, as on the old site. A story older than
-  // the list has no neighbours here, only "More stories".
-  const section = storiesFor(stories, story.category)
-  const at = section.findIndex((s) => s.id === story.id)
-  const newer = at > 0 ? section[at - 1] : undefined
-  const previous = at >= 0 ? section[at + 1] : undefined
-  const older = at >= 0 ? section.slice(at + 2, at + 5) : []
+  // Neighbours within the story's section (or all stories, if it has none). "Previous" is the
+  // next older one, as on the old site.
+  const { newer, previous, older, related } = links
 
-  const shown = new Set([story, previous, ...older].filter(Boolean).map((s) => s!.id))
+  const shown = new Set([story, previous, ...older, ...related].filter(Boolean).map((s) => s!.id))
   const more = stories.filter((s) => !shown.has(s.id)).slice(0, 5)
 
   return (
@@ -124,7 +131,9 @@ export function StoryPageView({ story, body, stories }: { story: Story; body: St
                   {site.editorialTeam.name}
                 </Link>
               </span>
-              <time dateTime={story.published}>{story.date}</time>
+              <Link href={newsDayPath(story.published)} className="hover:text-[#141417] hover:underline">
+                <time dateTime={story.published}>{story.date}</time>
+              </Link>
               {category && (
                 <Link href={newsSectionHref(category.slug)} className="font-semibold text-brand-blue-deep hover:underline">
                   {category.label}
@@ -188,14 +197,7 @@ export function StoryPageView({ story, body, stories }: { story: Story; body: St
                   <ul className="mt-2 divide-y divide-[#ececf0]">
                     {older.map((s) => (
                       <li key={s.id}>
-                        <Link href={storyHref(s)} className="group flex items-center gap-4 py-3">
-                          <span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-[#ececf0]">
-                            <StoryImage src={s.image} sizes="3.5rem" />
-                          </span>
-                          <span className="line-clamp-2 text-[0.9375rem] leading-[1.35] font-semibold text-[#141417] underline-offset-2 group-hover:underline">
-                            {s.headline}
-                          </span>
-                        </Link>
+                        <StoryRow story={s} />
                       </li>
                     ))}
                   </ul>
@@ -205,6 +207,26 @@ export function StoryPageView({ story, body, stories }: { story: Story; body: St
           </div>
         </div>
       </article>
+
+      {related.length > 0 && (
+        <section aria-labelledby="related-stories" className={cn(NEWS_GUTTER, "border-t border-[#ececf0] pt-12 pb-16 lg:pb-20")}>
+          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+            <h2 id="related-stories" className="text-xl leading-7 font-bold tracking-[-0.02em] text-[#141417] sm:text-2xl">
+              Related stories
+            </h2>
+            <Link href={newsDayPath(story.published)} className="text-sm leading-5 font-semibold text-brand-blue-deep hover:underline">
+              All news from {story.date} →
+            </Link>
+          </div>
+          <ul className="grid grid-cols-1 gap-x-8 pt-4 md:grid-cols-2">
+            {related.map((s) => (
+              <li key={s.id} className="border-b border-[#ececf0]">
+                <StoryRow story={s} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {more.length > 0 && (
         <section aria-labelledby="more-stories" className={cn(NEWS_GUTTER, "border-t border-[#ececf0] pt-12 pb-20 lg:pb-28")}>

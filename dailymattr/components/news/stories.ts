@@ -36,7 +36,3 @@ export const storyHref = (story: Story) => `/news/${story.slug}`
 
 /** The Pix ID at the end of a story slug ("...-20245" or a bare "20245" -> "20245"), or null. */
 export const storyIdFromSlug = (slug: string) => /(?:^|-)(\d{1,12})$/.exec(slug)?.[1] ?? null
-
-/** Stories for one section (by newsCategories slug), or every story for the Latest page. */
-export const storiesFor = (stories: Story[], category?: string) =>
-  category ? stories.filter((s) => s.category === category) : stories

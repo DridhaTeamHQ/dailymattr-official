@@ -1,6 +1,6 @@
 import { notFound, permanentRedirect } from "next/navigation"
 
-import { getStories, getStoriesForStoryPage, getStory } from "@/lib/news"
+import { getStories, getStoriesForStoryPage, getStory, getStoryLinks, type StoryLinks } from "@/lib/news"
 import { seoMetadata } from "@/lib/seo"
 
 import { getNewsCategory, newsCategories, newsPath } from "@/components/news/content"
@@ -22,6 +22,15 @@ export const instant = false
 
 /** How many of the newest stories to prerender at build time. */
 const PRERENDERED_STORIES = 40
+
+const noLinks: StoryLinks = { older: [], related: [] }
+
+/** The stories around this one; none when they can't be read, so the story itself still shows. */
+const storyLinksOrNone = (id: string) =>
+  getStoryLinks(id).catch((error) => {
+    console.warn(`[news] Couldn't read the stories around ${id}:`, error)
+    return noLinks
+  })
 
 /** Prerender every section page and the newest story pages. */
 export async function generateStaticParams() {
@@ -55,14 +64,18 @@ export default async function NewsSlugPage({ params, searchParams }: PageProps<"
   if (category) return <NewsPageView category={category} searchParams={searchParams} />
 
   const id = storyIdFromSlug(slug)
-  const [found, stories] = await Promise.all([id ? getStory(id) : null, getStoriesForStoryPage()])
+  const [found, stories, links] = await Promise.all([
+    id ? getStory(id) : null,
+    getStoriesForStoryPage(),
+    id ? storyLinksOrNone(id) : noLinks,
+  ])
   if (!found) notFound()
   // One URL per story, as on the old site: an old or mistyped headline part redirects to it.
   if (slug !== found.story.slug) permanentRedirect(`/news/${found.story.slug}`)
   return (
     <>
       <JsonLd data={storyJsonLd(found)} />
-      <StoryPageView story={found.story} body={found.body} stories={stories} />
+      <StoryPageView story={found.story} body={found.body} links={links} stories={stories} />
     </>
   )
 }

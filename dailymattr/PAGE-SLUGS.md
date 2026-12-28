@@ -38,6 +38,13 @@ redirects `/about/` to `/about`.
 - **Title:** Latest News
 - **Description:** News articles, updates and current affairs. Latest news, breaking news and the latest headlines today from India and around the world.
 
+### News by Day
+- **Slug:** `/news/day/<YYYY-MM-DD>`, e.g. `/news/day/2026-12-27`
+- **Old URL:** none (new on this site)
+- **Status:** Exists (`app/news/day/[date]/page.tsx`), linked from the "News by day" row under every news list, from each story's date and its "Related stories" heading, and from the other day pages. Every story of that day (India time) on one page, grouped by section. In search and in `/news/sitemap-days.xml`; a day without stories is a 404.
+- **Title:** News on 27 December 2026
+- **Description:** The number of stories and the day's newest headlines.
+
 ### Newsletter
 - **Slug:** `/newsletter/`
 - **Old URL:** https://www.dailymattr.com/newsletter/

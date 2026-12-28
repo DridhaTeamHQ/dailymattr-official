@@ -1,6 +1,6 @@
 import "server-only"
 
-import type { StoryArticle, StorySeoOverride } from "@/lib/news"
+import { newsDayPath, type StoryArticle, type StorySeoOverride } from "@/lib/news"
 import { breadcrumbLd, getPageSeo, seoMetadata, type PageSeo } from "@/lib/seo"
 import { getSiteSeo } from "@/lib/site-seo"
 import { absoluteUrl, organizationId, organizationLd, site, websiteId } from "@/lib/site"
@@ -104,6 +104,54 @@ export function truncateAtWord(text: string, max: number) {
   const cut = s.slice(0, max - 1)
   const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(" "))
   return (end > max * 0.6 ? cut.slice(0, end) : cut).replace(/[\s,;:\-\u2013\u2014]+$/, "") + "…"
+}
+
+/**
+ * A day page's SEO (/news/day/2026-12-27): "News on 27 December 2026", and the day's newest
+ * headlines as the description, so no two days share one.
+ */
+export function newsDaySeo(date: string, stories: Story[]): PageSeo {
+  const day = formatNewsDay(date)
+  return {
+    title: `News on ${day}`,
+    description: truncateAtWord(`${stories.length} news ${stories.length === 1 ? "story" : "stories"} from ${day}: ${stories.slice(0, 4).map((s) => s.headline).join("; ")}`, 155),
+  }
+}
+
+/** A day page's CollectionPage of its stories, and its breadcrumb (Home > News > day). */
+export async function newsDayJsonLd(date: string, stories: Story[]) {
+  const path = newsDayPath(date)
+  const [seo, siteSeo] = await Promise.all([getPageSeo(path, newsDaySeo(date, stories)), getSiteSeo()])
+  const url = absoluteUrl(path)
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": url,
+        name: siteSeo.titleTemplate.replace("%s", seo.title),
+        description: seo.description,
+        url,
+        inLanguage: site.language,
+        isPartOf: { "@id": websiteId },
+        publisher: organizationLd(),
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: stories.map((story, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            url: absoluteUrl(`/news/${story.slug}`),
+            name: story.headline,
+          })),
+        },
+      },
+      breadcrumbLd([
+        { name: "Home", path: "/" },
+        { name: "News", path: "/news" },
+        { name: formatNewsDay(date), path },
+      ]),
+    ],
+  }
 }
 
 type FoundStory = { story: Story; body: StoryBody; article: StoryArticle; seo: StorySeoOverride }
