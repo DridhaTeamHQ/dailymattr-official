@@ -18,6 +18,7 @@ import {
 } from "@/lib/news-studio"
 import { getPageSeo } from "@/lib/seo"
 import { cn } from "@/lib/utils"
+import { BreakingStrip, pickBreaking } from "./breaking-strip"
 import { StudioFeed } from "./feed"
 import { dayOf } from "./format"
 import { feedBreadcrumbLd, feedJsonLd } from "./seo"
@@ -108,7 +109,6 @@ function FeedSkeleton() {
           <span key={w} className="h-[2.0625rem] rounded-full bg-[#f3f3f6]" style={{ width: w }} />
         ))}
       </div>
-      <span className="h-10 rounded-full bg-[#ececf0]" />
       <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-3 lg:order-2">
           <span className={cn(block, "aspect-video w-full rounded-2xl")} />
@@ -195,12 +195,30 @@ async function StudioFront({ searchParams }: { searchParams: SearchParams }) {
   )
 }
 
+/**
+ * The Breaking strip under the site's navigation, for the URL's section (none while searching).
+ * It reads the same cached page of stories as the feed below, so it costs no extra request.
+ */
+async function StudioBreaking({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams
+  if (first(params.q).trim()) return null
+  const topic = topicForSection(first(params.section))
+  const page = await getStudioPage({ topic }).catch(() => null)
+  if (!page) return null
+  // "Breaking" depends on the time, so it is worked out per request.
+  await connection()
+  return <BreakingStrip stories={pickBreaking(page.items, requestTime())} />
+}
+
 /** The whole News Studio front page. */
 export async function StudioFeedPage({ searchParams }: { searchParams: SearchParams }) {
   const seo = await getPageSeo(NEWS_STUDIO_PATH)
   return (
     // data-footer-divider: the footer keeps its top hairline (footer/index.tsx)
     <main data-footer-divider className="flex-1 bg-white">
+      <Suspense fallback={<div className="h-10 bg-[#141417] sm:h-11" aria-hidden />}>
+        <StudioBreaking searchParams={searchParams} />
+      </Suspense>
       <section className={cn(NEWS_GUTTER, "pt-8 pb-20 sm:pt-10 lg:pb-28")}>
         <Breadcrumb />
         <h1 className="mt-6 text-[1.625rem] leading-[1.15] font-bold tracking-[-0.02em] text-[#141417] sm:mt-8 sm:text-[2.5rem]">

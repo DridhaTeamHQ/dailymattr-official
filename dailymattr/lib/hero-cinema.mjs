@@ -31,3 +31,10 @@ export const cinemaSegmentUrl = (index) => cinemaUrl(`s${index}.ivf`)
 /** Master frame of the still shown before the frames load (and with reduced motion). */
 export const CINEMA_START_FRAME = CINEMA_FIRST_FRAME
 export const CINEMA_STILL_FRAME = 399
+
+/**
+ * From this frame index on (master frame CINEMA_FIRST_FRAME + it) the phone rests in a hand that
+ * no longer moves, so one matte (matte.png, `npm run hero-matte`) cuts the white away from all of
+ * them: the hero lays it over each frame once the tour is on.
+ */
+export const CINEMA_MATTE_FROM = 160
