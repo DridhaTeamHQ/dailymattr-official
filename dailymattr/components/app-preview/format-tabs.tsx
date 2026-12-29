@@ -33,27 +33,22 @@ const niaGradient = "bg-[linear-gradient(246.16deg,#af75ff_3.11%,#4d90fd_93.93%)
 const formatTime =(s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`
 
 /**
- * Each tab's clip plays this many times, then the bar moves on to the next tab (after the
- * last, back to the first). Picking a tab yourself starts its count over. Clips only play
- * while on screen (SiteVideo), so the bar never runs ahead off screen; with reduced motion
- * nothing plays, so it stays put.
+ * Each tab's clip plays once, then the bar moves on to the next tab (after the last, back to
+ * the first). Clips only play while on screen (SiteVideo), so the bar never runs ahead off
+ * screen; with reduced motion nothing plays, so it stays put.
  */
-const PLAYS_PER_TAB = 3
-
 export function FormatTabs() {
   const [active, setActive] = useState(formats[0].value)
   const reduceMotion = useReducedMotion()
-  // Read in the video's event handlers: the tab on screen and how often its clip has finished.
+  // Read in the video's event handlers: the tab on screen.
   const activeRef = useRef(active)
-  const playsRef = useRef(0)
   const listRef = useRef<HTMLDivElement>(null)
   const activeFormat = formats.find((f) => f.value === active) ?? formats[0]
   // One id per instance, so two tab bars on a page never share an indicator.
   const pillId = `format-pill-${useId()}`
   // Length of a video on screen, read once its metadata loads; stills use the format's own text.
   const [durations, setDurations] = useState<Record<string, number>>({})
-  // Whole seconds played of each tab's clip, so the badge counts down as it plays (and starts
-  // over when the clip loops). Only whole seconds are stored, so it re-renders once a second.
+  // Whole seconds played of each tab's clip, so the badge counts down as it plays. Only whole seconds are stored, so it re-renders once a second.
   const [elapsed, setElapsed] = useState<Record<string, number>>({})
   const videoLength = durations[activeFormat.value]
   const durationText =
@@ -65,7 +60,6 @@ export function FormatTabs() {
 
   function select(value: string) {
     activeRef.current = value
-    playsRef.current = 0
     // A tab's clip mounts again from the start, so its countdown does too.
     setElapsed((prev) => ({ ...prev, [value]: 0 }))
     setActive(value)
@@ -137,19 +131,12 @@ export function FormatTabs() {
                   const v = activeFormat.value
                   setElapsed((prev) => (prev[v] === s ? prev : { ...prev, [v]: s }))
                 }}
-                // Replayed by hand rather than looped, so each finished play can be counted.
+                // Not looped, so the clip ends and hands over to the next tab.
                 loop={false}
-                onEnded={(e) => {
+                onEnded={() => {
                   const v = activeFormat.value
                   // A clip still fading out after a tab change no longer drives the bar.
                   if (v !== activeRef.current) return
-                  playsRef.current += 1
-                  if (playsRef.current < PLAYS_PER_TAB) {
-                    const video = e.currentTarget
-                    video.currentTime = 0
-                    video.play().catch(() => {})
-                    return
-                  }
                   const i = formats.findIndex((f) => f.value === v)
                   select(formats[(i + 1) % formats.length].value)
                 }}

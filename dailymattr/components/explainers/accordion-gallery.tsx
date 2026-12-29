@@ -16,17 +16,19 @@ export type GalleryItem = {
   title: string
   /** Local image path, e.g. "/explainers/money.jpg". Leave empty for the placeholder. */
   image?: string
-  /** An entry from lib/videos.ts (or a URL). Plays, looped and with sound, while the panel is active. */
+  /** An entry from lib/videos.ts (or a URL). Plays, with sound when allowed, while the panel is active. */
   video?: VideoAsset | string
 }
 
-/** Looping clip that only plays (with sound, when allowed) while its panel is the active one. */
+/** Clip that only plays (with sound, when allowed) while its panel is the active one. */
 function GalleryVideo({
   src,
   active,
   playing,
   sound,
   onSoundBlocked,
+  loop,
+  onEnded,
 }: {
   src: VideoAsset | string
   /** The open panel: shown in colour (others are greyscale), whether or not it is playing. */
@@ -34,6 +36,8 @@ function GalleryVideo({
   playing: boolean
   sound: boolean
   onSoundBlocked: () => void
+  loop: boolean
+  onEnded: () => void
 }) {
   return (
     <SiteVideo
@@ -41,6 +45,8 @@ function GalleryVideo({
       playing={playing}
       sound={playing && sound}
       onSoundBlocked={onSoundBlocked}
+      loop={loop}
+      onEnded={onEnded}
       className={cn(
         "absolute inset-0 size-full object-cover transition-[filter] duration-500",
         !active && "grayscale"
@@ -58,10 +64,14 @@ const ACTIVE_RATIO = 1920 / 1080
 const INACTIVE_SCALE = 0.09
 // Tallest the panels may get, as a fraction of the window height.
 const MAX_HEIGHT_VH = 0.7
+// How much of the gallery must be on screen before it starts playing.
+const START_VISIBLE = 0.4
 
 /**
  * Accordion gallery adapted from React Bits (reactbits.dev/components/accordion-gallery):
- * the hovered/focused panel grows while the others tilt away in 3D and dim.
+ * the open panel grows while the others tilt away in 3D and dim. Scrolling to the gallery
+ * opens the first panel and plays it; when its clip ends the next one opens and plays, and so
+ * on round. Hovering, focusing or tapping a panel jumps to it, and the run carries on from there.
  * Below md it becomes a horizontal scroll strip.
  */
 export function AccordionGallery({
@@ -72,7 +82,7 @@ export function AccordionGallery({
   className,
 }: {
   items: GalleryItem[]
-  /** Panel open on load; null (the default) starts with every panel closed, equal widths. */
+  /** Panel open on load; null (the default) keeps every panel closed until the gallery is scrolled to. */
   defaultIndex?: number | null
   /** flex-grow of the active panel (others are 1) below md; from md the 16:9 sizing applies. */
   activeGrow?: number
@@ -80,7 +90,7 @@ export function AccordionGallery({
   tilt?: number
   className?: string
 }) {
-  // Which panel is open; null = all closed. Hovering opens one, leaving the gallery closes it.
+  // Which panel is open; null = all closed (before the gallery is first scrolled to).
   const [active, setActive] = React.useState<number | null>(defaultIndex)
   // The active video plays with sound, unless the visitor muted it with the corner button
   // (SoundToggle). Browsers refuse unmuted autoplay until the visitor has clicked, tapped or
@@ -106,10 +116,7 @@ export function AccordionGallery({
 
   const reduceMotion = useReducedMotion()
 
-  // Videos play only while the gallery is hovered (or keyboard-focused), and pause when the
-  // pointer leaves. Touch screens cannot hover, so there the open panel simply plays.
-  const [hovered, setHovered] = React.useState(false)
-  const [keyboardFocused, setKeyboardFocused] = React.useState(false)
+  // Touch screens emulate mouse events on tap; there only the tap itself opens a panel.
   const [canHover, setCanHover] = React.useState(true)
   React.useEffect(() => {
     const mq = window.matchMedia("(hover: hover)")
@@ -118,7 +125,22 @@ export function AccordionGallery({
     mq.addEventListener("change", update)
     return () => mq.removeEventListener("change", update)
   }, [])
-  const engaged = !canHover || hovered || keyboardFocused
+
+  // Where the mouse last was. Panels also slide under a resting mouse (while scrolling, or as
+  // the run moves on), which fires mouseenter too; only a mouse that really moved opens one.
+  // mousemove comes after mouseenter, so in the handler this is still the previous position.
+  const mouse = React.useRef<{ x: number; y: number } | null>(null)
+  React.useEffect(() => {
+    const track = (e: MouseEvent) => {
+      mouse.current = { x: e.clientX, y: e.clientY }
+    }
+    window.addEventListener("mousemove", track, { passive: true })
+    return () => window.removeEventListener("mousemove", track)
+  }, [])
+  const onPanelEnter = (i: number, e: React.MouseEvent) => {
+    const last = mouse.current
+    if (canHover && last && (last.x !== e.clientX || last.y !== e.clientY)) setActive(i)
+  }
 
   // From md up, every panel shares one height H. The active panel is 16:9 (H × ACTIVE_RATIO
   // wide) and each inactive one INACTIVE_SCALE of that, so the row fills the available width.
@@ -126,6 +148,38 @@ export function AccordionGallery({
   // gutter to gutter, so the panels widen a little past their shape and the clips crop to fill.
   // Widths go through flex-grow (active INACTIVE_SCALE⁻¹, others 1) so open/close animates.
   const listRef = React.useRef<HTMLDivElement>(null)
+
+  // Play once a good part of the gallery is on screen, until it has scrolled right off. The
+  // first time, that opens the first panel.
+  const [inView, setInView] = React.useState(false)
+  React.useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return setInView(false)
+        if (entry.intersectionRatio < START_VISIBLE) return
+        setInView(true)
+        if (!reduceMotion) setActive((current) => current ?? 0)
+      },
+      { threshold: [0, START_VISIBLE] }
+    )
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [reduceMotion])
+
+  /** Panel `i`'s clip has finished: open the next one (after the last, the first), from its start. */
+  const playNext = (i: number) => {
+    if (i !== active) return
+    const next = (i + 1) % items.length
+    // The finished clip rewinds too, so its closed panel shows the opening shot, not the end card.
+    for (const n of [i, next]) {
+      const video = listRef.current?.children[n]?.querySelector("video")
+      if (video) video.currentTime = 0
+    }
+    setActive(next)
+  }
+
   const [layout, setLayout] = React.useState<{ height: number } | null>(null)
   React.useLayoutEffect(() => {
     const list = listRef.current
@@ -181,18 +235,6 @@ export function AccordionGallery({
       ref={listRef}
       role="list"
       aria-label="Explainer gallery"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => {
-        setHovered(false)
-        // Touch screens emulate mouse events on tap; there the panel stays open until another tap.
-        if (canHover) setActive(null)
-      }}
-      onFocus={(e) => setKeyboardFocused(e.target.matches(":focus-visible"))}
-      onBlur={(e) => {
-        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
-        setKeyboardFocused(false)
-        if (canHover && !hovered) setActive(null)
-      }}
       style={
         layout
           ? ({ "--panel-h": `${layout.height}px` } as React.CSSProperties)
@@ -216,7 +258,7 @@ export function AccordionGallery({
             initial={false}
             animate={{ flexGrow: isActive ? grow : 1 }}
             transition={transition}
-            onMouseEnter={() => canHover && setActive(i)}
+            onMouseEnter={(e) => onPanelEnter(i, e)}
             onFocus={() => setActive(i)}
             onClick={() => setActive(i)}
             onKeyDown={(e) => onKeyDown(i, e)}
@@ -239,9 +281,11 @@ export function AccordionGallery({
                 <GalleryVideo
                   src={item.video}
                   active={isActive}
-                  playing={isActive && engaged}
+                  playing={isActive && inView}
                   sound={soundOn}
                   onSoundBlocked={onSoundBlocked}
+                  loop={items.length === 1}
+                  onEnded={() => playNext(i)}
                 />
               ) : item.image && (
                 <Image
@@ -265,13 +309,13 @@ export function AccordionGallery({
               <span
                 className={cn(
                   "absolute top-1/2 left-1/2 flex size-12 -translate-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm lg:size-14 transition-[transform,opacity] duration-300 group-hover:scale-110",
-                  item.video && isActive && engaged && "opacity-0"
+                  item.video && isActive && inView && "opacity-0"
                 )}
               >
                 <Play className="size-4 fill-current" />
               </span>
               {/* Mute / unmute in the corner while the open panel plays */}
-              {item.video && isActive && engaged && <SoundToggle muted={!soundOn} onToggle={toggleSound} />}
+              {item.video && isActive && inView && <SoundToggle muted={!soundOn} onToggle={toggleSound} />}
             </motion.div>
 
             {/* Figma shows the category only; the title stays for screen readers */}
