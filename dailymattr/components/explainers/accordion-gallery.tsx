@@ -8,6 +8,7 @@ import { motion, useReducedMotion } from "motion/react"
 import { cn } from "@/lib/utils"
 import { SiteVideo } from "@/components/shared/site-video"
 import { fromSoundToggle, setVideosMuted, SoundToggle, useVideosMuted } from "@/components/shared/sound-toggle"
+import { VideoProgress } from "@/components/shared/video-progress"
 import type { VideoAsset } from "@/lib/videos"
 
 export type GalleryItem = {
@@ -176,16 +177,29 @@ export function AccordionGallery({
     }
   }, [reduceMotion])
 
+  // Held by the pause button under the row; choosing a panel or dot plays again.
+  const [paused, setPaused] = React.useState(false)
+  const running = inView && !paused
+  const videoAt = (i: number) => listRef.current?.children[i]?.querySelector("video")
+
   /** Panel `i`'s clip has finished: open the next one (after the last, the first), from its start. */
   const playNext = (i: number) => {
     if (i !== active) return
     const next = (i + 1) % items.length
     // The finished clip rewinds too, so its closed panel shows the opening shot, not the end card.
     for (const n of [i, next]) {
-      const video = listRef.current?.children[n]?.querySelector("video")
+      const video = videoAt(n)
       if (video) video.currentTime = 0
     }
     setActive(next)
+  }
+
+  /** A dot was chosen: open its panel and play the clip from the start. */
+  const jumpTo = (i: number) => {
+    const video = videoAt(i)
+    if (video) video.currentTime = 0
+    setPaused(false)
+    setActive(i)
   }
 
   const [layout, setLayout] = React.useState<{ height: number } | null>(null)
@@ -239,101 +253,117 @@ export function AccordionGallery({
   }
 
   return (
-    <div
-      ref={listRef}
-      role="list"
-      aria-label="Explainer gallery"
-      style={
-        layout
-          ? ({ "--panel-h": `${layout.height}px` } as React.CSSProperties)
-          : undefined
-      }
-      className={cn(
-        "@container mx-auto flex w-full gap-3 sm:gap-2 lg:gap-3 perspective-[87.5rem] max-md:snap-x max-md:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        className
-      )}
-    >
-      {items.map((item, i) => {
-        const isActive = i === active
-        const rotateY = active === null || isActive ? 0 : i < active ? tilt : -tilt
+    <>
+      <div
+        ref={listRef}
+        role="list"
+        aria-label="Explainer gallery"
+        style={
+          layout
+            ? ({ "--panel-h": `${layout.height}px` } as React.CSSProperties)
+            : undefined
+        }
+        className={cn(
+          "@container mx-auto flex w-full gap-3 sm:gap-2 lg:gap-3 perspective-[87.5rem] max-md:snap-x max-md:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          className
+        )}
+      >
+        {items.map((item, i) => {
+          const isActive = i === active
+          const rotateY = active === null || isActive ? 0 : i < active ? tilt : -tilt
 
-        return (
-          <motion.div
-            key={item.id}
-            role="listitem"
-            tabIndex={0}
-            aria-current={isActive || undefined}
-            initial={false}
-            animate={{ flexGrow: isActive ? grow : 1 }}
-            transition={transition}
-            onMouseEnter={(e) => onPanelEnter(i, e)}
-            onFocus={() => setActive(i)}
-            onClick={() => setActive(i)}
-            onKeyDown={(e) => onKeyDown(i, e)}
-            // Below md (a horizontal scroll strip) the open panel widens to the full strip at
-            // 16:9; closed panels are narrow portrait tiles. Phones (Figma 10111:6751): every
-            // tile, open or not, is a 200 × 296 portrait card, the clip cropped to fill it.
-            className={cn(
-              "group flex min-w-0 basis-0 flex-col gap-3 outline-none max-md:flex-none max-md:grow-0! max-md:snap-start max-md:transition-[width] max-md:duration-500 max-md:ease-out",
-              isActive ? "max-md:w-[100cqw]" : "max-md:w-28",
-              "max-sm:w-50!"
-            )}
-          >
+          return (
             <motion.div
+              key={item.id}
+              role="listitem"
+              tabIndex={0}
+              aria-current={isActive || undefined}
               initial={false}
-              animate={{ rotateY }}
+              animate={{ flexGrow: isActive ? grow : 1 }}
               transition={transition}
-              className="relative h-[var(--panel-h,max(18rem,33cqw))] overflow-hidden rounded-xl bg-placeholder transform-3d group-focus-visible:ring-3 group-focus-visible:ring-ring/50 max-md:h-[calc(100cqw*9/16)] max-md:transform-none! max-sm:h-74! max-sm:rounded-2xl"
+              onMouseEnter={(e) => onPanelEnter(i, e)}
+              onFocus={() => setActive(i)}
+              onClick={() => {
+                setPaused(false)
+                setActive(i)
+              }}
+              onKeyDown={(e) => onKeyDown(i, e)}
+              // Below md (a horizontal scroll strip) the open panel widens to the full strip at
+              // 16:9; closed panels are narrow portrait tiles. Phones (Figma 10111:6751): every
+              // tile, open or not, is a 200 × 296 portrait card, the clip cropped to fill it.
+              className={cn(
+                "group flex min-w-0 basis-0 flex-col gap-3 outline-none max-md:flex-none max-md:grow-0! max-md:snap-start max-md:transition-[width] max-md:duration-500 max-md:ease-out",
+                isActive ? "max-md:w-[100cqw]" : "max-md:w-28",
+                "max-sm:w-50!"
+              )}
             >
-              {item.video ? (
-                <GalleryVideo
-                  src={item.video}
-                  active={isActive}
-                  playing={isActive && inView}
-                  sound={soundOn}
-                  onSoundBlocked={onSoundBlocked}
-                  loop={items.length === 1}
-                  onEnded={() => playNext(i)}
-                />
-              ) : item.image && (
-                <Image
-                  src={item.image}
-                  alt=""
-                  fill
-                  sizes="(min-width: 768px) 30vw, 176px"
+              <motion.div
+                initial={false}
+                animate={{ rotateY }}
+                transition={transition}
+                className="relative h-[var(--panel-h,max(18rem,33cqw))] overflow-hidden rounded-xl bg-placeholder transform-3d group-focus-visible:ring-3 group-focus-visible:ring-ring/50 max-md:h-[calc(100cqw*9/16)] max-md:transform-none! max-sm:h-74! max-sm:rounded-2xl"
+              >
+                {item.video ? (
+                  <GalleryVideo
+                    src={item.video}
+                    active={isActive}
+                    playing={isActive && running}
+                    sound={soundOn}
+                    onSoundBlocked={onSoundBlocked}
+                    loop={items.length === 1}
+                    onEnded={() => playNext(i)}
+                  />
+                ) : item.image && (
+                  <Image
+                    src={item.image}
+                    alt=""
+                    fill
+                    sizes="(min-width: 768px) 30vw, 176px"
+                    className={cn(
+                      "object-cover transition-[filter] duration-500",
+                      !isActive && "grayscale"
+                    )}
+                  />
+                )}
+                {/* Dim inactive panels */}
+                <div
                   className={cn(
-                    "object-cover transition-[filter] duration-500",
-                    !isActive && "grayscale"
+                    "absolute inset-0 bg-foreground transition-opacity duration-500",
+                    isActive ? "opacity-0" : "opacity-15"
                   )}
                 />
-              )}
-              {/* Dim inactive panels */}
-              <div
-                className={cn(
-                  "absolute inset-0 bg-foreground transition-opacity duration-500",
-                  isActive ? "opacity-0" : "opacity-15"
-                )}
-              />
-              <span
-                className={cn(
-                  "absolute top-1/2 left-1/2 flex size-12 -translate-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm lg:size-14 transition-[transform,opacity] duration-300 group-hover:scale-110",
-                  item.video && isActive && inView && "opacity-0"
-                )}
-              >
-                <Play className="size-4 fill-current" />
-              </span>
-              {/* Mute / unmute in the corner while the open panel plays */}
-              {item.video && isActive && inView && <SoundToggle muted={!soundOn} onToggle={toggleSound} />}
-            </motion.div>
+                <span
+                  className={cn(
+                    "absolute top-1/2 left-1/2 flex size-12 -translate-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm lg:size-14 transition-[transform,opacity] duration-300 group-hover:scale-110",
+                    item.video && isActive && running && "opacity-0"
+                  )}
+                >
+                  <Play className="size-4 fill-current" />
+                </span>
+                {/* Mute / unmute in the corner while the open panel plays */}
+                {item.video && isActive && running && <SoundToggle muted={!soundOn} onToggle={toggleSound} />}
+              </motion.div>
 
-            {/* Figma shows the category only; the title stays for screen readers */}
-            <div className="min-w-0">
-              <p className="line-clamp-2 text-sm leading-5 font-semibold text-black sm:text-md lg:truncate">{item.category}</p>
-              <p className="sr-only">{item.title}</p>
-            </div>
-          </motion.div>
-        )
-      })}
-    </div>
+              {/* Figma shows the category only; the title stays for screen readers */}
+              <div className="min-w-0">
+                <p className="line-clamp-2 text-sm leading-5 font-semibold text-black sm:text-md lg:truncate">{item.category}</p>
+                <p className="sr-only">{item.title}</p>
+              </div>
+            </motion.div>
+          )
+        })}
+      </div>
+      {items.length > 1 && (
+        <VideoProgress
+          className="mt-6 sm:mt-8"
+          labels={items.map((item) => item.category)}
+          active={active ?? 0}
+          getVideo={() => videoAt(active ?? 0)}
+          paused={paused}
+          onPausedChange={setPaused}
+          onSelect={jumpTo}
+        />
+      )}
+    </>
   )
 }
