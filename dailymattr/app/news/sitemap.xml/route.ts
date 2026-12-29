@@ -4,13 +4,9 @@ import { getNewsSitemapStories } from "@/lib/news"
 import { absoluteUrl, site } from "@/lib/site"
 import { xmlEscape, xmlResponse } from "@/lib/xml"
 
-/**
- * /news/sitemap.xml, the Google News sitemap: stories from the last 48 hours, as on the old
- * site. It isn't in the sitemap index (every story is already in its month's archive);
- * robots.txt lists it so new stories are found within minutes.
- */
+// The root sitemap index and robots.txt both link to this rolling 48-hour feed.
 export async function GET() {
-  // Built per request, cached by the CDN for 5 minutes (lib/xml.ts). Without this the route
+  // Built per request, cached by the CDN for 20 seconds (lib/xml.ts). Without this the route
   // is prerendered at build time and the sitemap stays frozen at the last deploy.
   await connection()
   const stories = await getNewsSitemapStories()

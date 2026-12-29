@@ -37,6 +37,20 @@ export const NEWS_STUDIO_PATH = "/news-studio"
 /** Stories per feed request (the first page, and each "Load more"). */
 export const STUDIO_PAGE_SIZE = 30
 
+export function studioQuery(params: Record<string, string | string[] | undefined>) {
+  const section = typeof params.section === "string" && topicForSection(params.section) ? params.section : ""
+  const query = typeof params.q === "string" ? params.q.trim().slice(0, 80) : ""
+  const pageNumber = typeof params.page === "string" && /^[1-9]\d{0,3}$/.test(params.page) ? Number(params.page) : 1
+  const href = (number: number) => {
+    const search = new URLSearchParams()
+    if (section) search.set("section", section)
+    if (query) search.set("q", query)
+    if (number > 1) search.set("page", String(number))
+    return NEWS_STUDIO_PATH + (search.size ? "?" + search : "")
+  }
+  return { section, query, pageNumber, href }
+}
+
 /** Sections readers can filter by: the agent's feed topic, and the label the site shows. */
 export const studioSections = [
   { topic: "India", label: "National" },
@@ -327,12 +341,13 @@ export async function getStudioSitemapStories(): Promise<{ href: string; publish
   const cms = await getStudioCms()
   const out: { href: string; publishedAt: string }[] = []
   for (let offset = 0; offset < 20_000; offset += 1000) {
-    const rows = await rest<Pick<ArticleRow, "id" | "title" | "edited_title" | "reviewed_at" | "scraped_at" | "created_at">[]>(
-      `public_articles_feed?select=id,title,edited_title,reviewed_at,scraped_at,created_at&${PUBLIC_STATUSES}&${GENERAL_ONLY}&${hasText}&scraped_at=gte.${since}&order=scraped_at.desc,id.desc&offset=${offset}&limit=1000`
+    const rows = await rest<Pick<ArticleRow, "id" | "title" | "edited_title" | "summary" | "edited_summary" | "reviewed_at" | "scraped_at" | "created_at">[]>(
+      `public_articles_feed?select=id,title,edited_title,summary,edited_summary,reviewed_at,scraped_at,created_at&${PUBLIC_STATUSES}&${GENERAL_ONLY}&${hasText}&scraped_at=gte.${since}&order=scraped_at.desc,id.desc&offset=${offset}&limit=1000`
     )
     for (const row of rows) {
       const headline = text(row.edited_title || row.title)
-      if (cms.hidden.has(row.id) || !/[\p{L}\p{N}]/u.test(headline)) continue
+      const summary = stripArtifacts(text(row.edited_summary || row.summary))
+      if (cms.hidden.has(row.id) || !isComplete({ headline, summary })) continue
       out.push({
         href: storyHref(headline, row.id, cms.seo),
         publishedAt: new Date(row.reviewed_at || row.scraped_at || row.created_at || 0).toISOString(),
@@ -441,7 +456,7 @@ export const istDay = (iso: string) => (iso ? new Date(iso).toLocaleDateString("
 const searchTerm = (q: string) => q.replace(/[,()*%\\"]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80)
 
 /** A story needs a headline and some text to be shown. */
-const isComplete = (s: StudioStory) => /[\p{L}\p{N}]/u.test(s.headline) && /[\p{L}\p{N}]/u.test(s.summary)
+const isComplete = (s: Pick<StudioStory, "headline" | "summary">) => /[\p{L}\p{N}]/u.test(s.headline) && /[\p{L}\p{N}]/u.test(s.summary)
 
 /** A story's address: the CMS's slug when set, else the old site's slug of its headline, then the id. */
 function storyHref(headline: string, id: string, seo: Record<string, StudioSeoOverride>) {

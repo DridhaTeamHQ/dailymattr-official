@@ -22,6 +22,7 @@ export async function GET() {
     "/news/sitemap-days.xml",
     ...sitemapMonths().map((ym) => `/news/sitemap-${ym}.xml`),
     "/news-studio/sitemap.xml",
+    "/watch/sitemap.xml",
   ]
   const entries = paths.map((path) => `  <sitemap><loc>${xmlEscape(absoluteUrl(path))}</loc></sitemap>\n`).join("")
   return xmlResponse(`<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}</sitemapindex>\n`, "index")

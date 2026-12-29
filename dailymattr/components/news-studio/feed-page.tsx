@@ -12,6 +12,8 @@ import {
   NEWS_STUDIO_PATH,
   sectionSlug,
   studioSections,
+  studioQuery,
+  STUDIO_PAGE_SIZE,
   topicForSection,
   type StudioStory,
   type StudioTopic,
@@ -137,8 +139,8 @@ const first = (v: string | string[] | undefined) => (typeof v === "string" ? v :
 /** The topics, toolbar and stories for the URL's section and search. */
 async function StudioFront({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams
-  const section = topicForSection(first(params.section)) ? first(params.section) : ""
-  const query = first(params.q).trim().slice(0, 80)
+  const { section, query, pageNumber, href } = studioQuery(params)
+  const offset = (pageNumber - 1) * STUDIO_PAGE_SIZE
   const topic = topicForSection(section)
 
   let page: { items: StudioStory[]; hasMore: boolean; nextOffset: number } = { items: [], hasMore: false, nextOffset: 0 }
@@ -146,9 +148,9 @@ async function StudioFront({ searchParams }: { searchParams: SearchParams }) {
   let failed = false
   try {
     const [found, allTopics, unfiltered] = await Promise.all([
-      getStudioPage({ topic, query }),
-      query || section ? Promise.resolve([]) : getStudioTopics().catch(() => []),
-      query || section ? Promise.resolve(null) : getStudioPage({}),
+      getStudioPage({ topic, query, offset }),
+      offset || query || section ? Promise.resolve([]) : getStudioTopics().catch(() => []),
+      offset || query || section ? Promise.resolve(null) : getStudioPage({}),
     ])
     page = found
     topics = freshTopics(allTopics, unfiltered?.items ?? found.items).slice(0, 12)
@@ -165,7 +167,7 @@ async function StudioFront({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <JsonLd data={!section && !query ? await feedJsonLd(page.items, seo) : feedBreadcrumbLd()} />
+      <JsonLd data={!offset && !section && !query ? await feedJsonLd(page.items, seo) : feedBreadcrumbLd()} />
       <div className="flex flex-col gap-8">
         <TopicRail topics={topics} />
         <Toolbar section={section} query={query} />
@@ -180,7 +182,7 @@ async function StudioFront({ searchParams }: { searchParams: SearchParams }) {
         ) : (
           <StudioFeed
             // A new section or search starts a fresh list.
-            key={`${section}|${query}`}
+            key={href(pageNumber)}
             initial={page.items}
             initialHasMore={page.hasMore}
             initialNextOffset={page.nextOffset}
@@ -189,6 +191,13 @@ async function StudioFront({ searchParams }: { searchParams: SearchParams }) {
             today={dayOf(new Date(now).toISOString())}
             now={now}
           />
+        )}
+        {!failed && (pageNumber > 1 || page.hasMore) && (
+          <nav aria-label="News Studio pages" className="mt-8 flex items-center justify-center gap-5 text-sm">
+            {pageNumber > 1 && <Link prefetch={false} rel="prev" href={href(pageNumber - 1)} className="text-brand-blue-deep underline">Previous page</Link>}
+            <span aria-current="page">Page {pageNumber}</span>
+            {page.hasMore && <Link prefetch={false} rel="next" href={href(pageNumber + 1)} className="text-brand-blue-deep underline">Next page</Link>}
+          </nav>
         )}
       </div>
     </>

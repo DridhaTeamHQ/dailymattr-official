@@ -66,6 +66,15 @@ let lastTrax: TraxContent | null = null
 
 const ORDER = [{ sortOrder: "asc" as const }, { createdAt: "asc" as const }]
 
+// The original CMS seed paired three covers with unrelated demo footage.
+// Keep the cards, but don't play or index these clips under the wrong title.
+function isDemoPair(title: string, url: string) {
+  const name = title.toLowerCase()
+  return (name.startsWith("investing decoded") && url === "/stories/asian-paints.mp4") ||
+    (name.startsWith("new age investing") && url === "/stories/havells.mp4") ||
+    (name.startsWith("jet airways") && url === "/stories/videocon.mp4")
+}
+
 export async function getQixContent(): Promise<QixContent> {
   "use cache"
   cacheTag(CMS_FORMATS_TAG)
@@ -82,10 +91,13 @@ export async function getQixContent(): Promise<QixContent> {
     const covers = (list: typeof live): StoryCover[] =>
       list.map((s) => ({
         id: s.id,
+        uploadedAt: s.createdAt.toISOString(),
         src: s.coverUrl,
         alt: s.title,
         ...(s.description?.trim() ? { description: s.description.trim() } : {}),
-        video: s.videoUrl ? videoAsset(s.videoUrl, s.videoWebmUrl, s.posterUrl, s.videoWidth, s.videoHeight) : null,
+        video: s.videoUrl && !isDemoPair(s.title, s.videoUrl)
+          ? videoAsset(s.videoUrl, s.videoWebmUrl, s.posterUrl, s.videoWidth, s.videoHeight)
+          : null,
       }))
     lastQix = {
       heroCovers: stories.length ? covers(live.filter((s) => s.inHero)) : defaultQix.heroCovers,

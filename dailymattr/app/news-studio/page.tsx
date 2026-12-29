@@ -1,15 +1,15 @@
 import { StudioFeedPage } from "@/components/news-studio/feed-page"
-import { NEWS_STUDIO_PATH } from "@/lib/news-studio"
+import { NEWS_STUDIO_PATH, studioQuery } from "@/lib/news-studio"
 import { seoMetadata } from "@/lib/seo"
 
-/**
- * The feed's SEO (lib/seo.ts, CMS overrides on top). Every view's canonical is /news-studio;
- * search results (?q=) are "noindex, follow", as search engines ask for internal search pages.
- */
 export async function generateMetadata({ searchParams }: PageProps<"/news-studio">) {
-  const { q } = await searchParams
-  const searching = typeof q === "string" && q.trim() !== ""
-  return seoMetadata(NEWS_STUDIO_PATH, undefined, (seo) => (searching ? { ...seo, noindex: true } : seo))
+  const { section, query, pageNumber, href } = studioQuery(await searchParams)
+  return seoMetadata(NEWS_STUDIO_PATH, undefined, (seo) => {
+    if (query) return { ...seo, noindex: true }
+    if (!section && pageNumber === 1) return seo
+    const suffix = [section, pageNumber > 1 ? "Page " + pageNumber : ""].filter(Boolean).join(" · ")
+    return { ...seo, canonical: href(pageNumber), title: seo.title + " · " + suffix }
+  })
 }
 
 /**

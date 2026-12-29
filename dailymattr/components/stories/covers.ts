@@ -12,6 +12,7 @@ import nilkamal from "@/public/cover-images/nilkamal.jpg"
 
 export type StoryCover = {
   id: string
+  uploadedAt?: string
   /** A bundled image, a path in public/, or a full URL (uploads made in the CMS). */
   src: StaticImageData | string
   alt: string

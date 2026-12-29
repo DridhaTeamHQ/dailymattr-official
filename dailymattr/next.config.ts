@@ -26,6 +26,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     agentFeedback: true,
+    // Each static-generation worker opens separate CMS and Pix connection pools.
+    cpus: 3,
   },
   // No page ends in a slash (/about, /news/india). Next's own slash redirects are off:
   // proxy.ts does them (the old site's /about/ -> /about), so client-side fetches aren't

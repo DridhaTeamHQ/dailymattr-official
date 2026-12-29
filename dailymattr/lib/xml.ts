@@ -9,7 +9,8 @@ export const xmlEscape = (text: string) =>
 const CACHE = {
   pages: "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
   index: "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
-  news: "public, max-age=0, s-maxage=300, stale-while-revalidate=600",
+  news: "public, max-age=0, s-maxage=20, stale-if-error=300",
+  studio: "public, max-age=0, s-maxage=300, stale-if-error=600",
   monthCurrent: "public, max-age=0, s-maxage=1800, stale-while-revalidate=3600",
   monthPast: "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800",
 } as const

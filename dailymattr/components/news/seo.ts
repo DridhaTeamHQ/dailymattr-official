@@ -1,3 +1,4 @@
+import { publicImage } from "@/lib/seo-media"
 import "server-only"
 
 import { newsDayPath, type StoryArticle, type StorySeoOverride } from "@/lib/news"
@@ -156,19 +157,28 @@ export async function newsDayJsonLd(date: string, stories: Story[]) {
 
 type FoundStory = { story: Story; body: StoryBody; article: StoryArticle; seo: StorySeoOverride }
 
-/**
- * The story's meta description: the one set in the CMS, else its key points, cut at a word to
- * about 155 characters.
- */
+/** Keep complete sentences when possible. */
+export function summaryDescription(text: string, fallback: string) {
+  const clean = text.replace(/\s+/g, " ").trim()
+  if (!clean) return fallback
+  if (clean.length <= 155) return clean
+  let result = ""
+  for (const { segment } of new Intl.Segmenter("en", { granularity: "sentence" }).segment(clean)) {
+    if ((result + segment).trim().length > 155) break
+    result += segment
+  }
+  return result.trim() || truncateAtWord(clean, 155)
+}
+
 const storyDescription = ({ story, body, seo }: FoundStory) =>
-  seo.description ?? (truncateAtWord(body.points.join(" "), 155) || story.headline)
+  seo.description ?? summaryDescription(body.points.join(" "), story.headline)
 
 /** Focus keywords, then the alternative ones, without repeats. */
 const storyKeywords = ({ seo }: FoundStory) => [...new Set([...(seo.keywords ?? []), ...(seo.altKeywords ?? [])])]
 
 /**
  * A story page's SEO: "<headline> | dailymattr" as the title, the bare headline on share
- * cards, the key points as the description, the first Pix slide as the share image, and the
+ * cards, the key points as the description, the lead image for sharing, and the
  * article dates and section. The story's SEO from the CMS's Customize dialog (title,
  * description, share image, categories and keywords) replaces those it sets; its URL slug is
  * already in story.slug.
@@ -185,7 +195,7 @@ export async function storySeo(found: FoundStory): Promise<PageSeo> {
     ogTitle: title,
     description: storyDescription(found),
     ...(seo.image
-      ? { image: seo.image, imageAlt: title }
+      ? { image: publicImage(seo.image), imageAlt: title }
       : article.shareImage && {
           image: article.shareImage.url,
           imageWidth: article.shareImage.width,
@@ -211,7 +221,7 @@ export function storyJsonLd(found: FoundStory) {
   const section = story.category ? getNewsCategory(story.category) : undefined
   const description = storyDescription(found)
   const keywords = storyKeywords(found)
-  const images = seo.image ? [seo.image, ...article.images.filter((image) => image !== seo.image)] : article.images
+  const images = seo.image ? [...new Set([publicImage(seo.image), ...article.images])] : article.images
   return {
     "@context": "https://schema.org",
     "@graph": [

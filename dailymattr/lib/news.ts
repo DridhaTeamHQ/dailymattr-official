@@ -1,3 +1,4 @@
+import { publicImage } from "./seo-media"
 import "server-only"
 
 import { cacheLife, cacheTag } from "next/cache"
@@ -350,7 +351,7 @@ export type StoryArticle = {
   modifiedAt: string
   /** The story's pictures for its structured data: the artwork, then the rendered Pix slides. */
   images: string[]
-  /** The share card: the first Pix slide (the headline is on it) at share size, else the artwork. */
+  /** The share card: lead artwork or first slide. */
   shareImage: { url: string; width?: number; height?: number } | null
 }
 
@@ -602,7 +603,7 @@ export function sitemapMonths(now = new Date()): string[] {
 export async function getNewsSitemapStories(): Promise<SitemapStory[]> {
   "use cache"
   cacheTag(CMS_NEWS_TAG)
-  cacheLife("minutes")
+  cacheLife({ stale: 0, revalidate: 10, expire: 20 })
 
   const pool = getPixPool()
   if (!pool) return []
@@ -755,15 +756,6 @@ function allowedImage(url: unknown) {
   }
 }
 
-/**
- * The same picture resized by Supabase's image renderer, as the old site did: a 2.7 MB
- * poster comes back at share size. resize=contain keeps the proportions.
- */
-function sized(url: string, width: number) {
-  const rendered = url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/")
-  return rendered === url ? url : `${rendered}?width=${width}&resize=contain&quality=72`
-}
-
 type PixPage = { url: string; width?: number; height?: number; sort_order?: number }
 
 /** The story's pictures and dates for its search and share tags, as the old site built them. */
@@ -775,22 +767,13 @@ function toArticle(row: PixRow & { updated_at: Date | null; web_pages: unknown }
   const slides = pages.map((page) => allowedImage(page.url))
   const images = [...new Set([artwork || slides[0], ...slides].filter(Boolean))]
 
-  // The share card: the first slide when there is one (a headline baked into the picture is
-  // what a WhatsApp or X preview wants), else the artwork. Only slides have a known size.
-  let shareImage: StoryArticle["shareImage"] = null
-  const first = pages[0]
-  if (first && Number(first.width) > 0 && Number(first.height) > 0) {
-    const width = Math.min(1200, Number(first.width))
-    const height = Math.round((Number(first.height) * width) / Number(first.width))
-    shareImage = { url: sized(slides[0], width), width, height }
-  } else if (slides[0] || artwork) {
-    shareImage = { url: sized(slides[0] || artwork, 1200) }
-  }
+  const cover = artwork || slides[0]
+  const shareImage = cover ? { url: publicImage(cover) } : null
 
   return {
     publishedAt: new Date(row.published_at).toISOString(),
     modifiedAt: modifiedAt(row),
-    images,
+    images: images.map(publicImage),
     shareImage,
   }
 }

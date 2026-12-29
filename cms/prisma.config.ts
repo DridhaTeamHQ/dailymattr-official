@@ -9,7 +9,8 @@ export default defineConfig({
   migrations: { path: "prisma/migrations" },
   // The CLI (migrations, introspection) uses Supabase's session pooler (port 5432).
   // The app itself connects through the transaction pooler, DATABASE_URL (lib/db.ts).
-  // Only set when present: `prisma generate` (run on install and build, e.g. on Vercel)
-  // needs no database, and Prisma's env() helper would fail the build without it.
+  // Only set when present: `prisma generate` (run on install) needs no database, and
+  // Prisma's env() helper would fail it without one. The build also runs
+  // `prisma migrate deploy`, so DIRECT_URL must be set wherever the CMS is built (Vercel).
   ...(process.env.DIRECT_URL && { datasource: { url: process.env.DIRECT_URL } }),
 })

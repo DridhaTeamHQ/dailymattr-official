@@ -1,6 +1,6 @@
 import "server-only"
 
-import { truncateAtWord } from "@/components/news/seo"
+import { summaryDescription, truncateAtWord } from "@/components/news/seo"
 import { NEWS_STUDIO_PATH, type StudioSeoOverride, type StudioStory, type StudioTopic } from "@/lib/news-studio"
 import { breadcrumbLd, type PageSeo } from "@/lib/seo"
 import { getSiteSeo } from "@/lib/site-seo"
@@ -46,9 +46,9 @@ export async function feedJsonLd(stories: StudioStory[], seo: PageSeo) {
   }
 }
 
-/** A story's description: the CMS's, else its summary cut at a word near 155 characters. */
+/** A story's description: the CMS's, else complete sentences when available. */
 const storyDescription = (story: StudioStory, seo: StudioSeoOverride) =>
-  seo.description ?? (truncateAtWord(story.summary, 155) || story.headline)
+  seo.description ?? summaryDescription(story.summary, story.headline)
 
 /** Focus keywords, then the alternative ones, without repeats. */
 const storyKeywords = (seo: StudioSeoOverride) => [...new Set([...(seo.keywords ?? []), ...(seo.altKeywords ?? [])])]

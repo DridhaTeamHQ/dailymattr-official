@@ -13,8 +13,8 @@ export async function GET() {
   // Built per request, cached by the CDN for a few minutes (lib/xml.ts).
   await connection()
   const [stories, topics] = await Promise.all([
-    getStudioSitemapStories().catch(() => []),
-    getStudioTopics().catch(() => []),
+    getStudioSitemapStories(),
+    getStudioTopics(),
   ])
   const newest = stories[0]?.publishedAt
   const entries = [
@@ -28,5 +28,5 @@ export async function GET() {
         `  <url>\n    <loc>${xmlEscape(absoluteUrl(e.href))}</loc>\n` + (e.lastmod ? `    <lastmod>${e.lastmod}</lastmod>\n` : "") + `  </url>\n`
     )
     .join("")
-  return xmlResponse(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}</urlset>\n`, "news")
+  return xmlResponse(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}</urlset>\n`, "studio")
 }
