@@ -10,6 +10,21 @@ import { cn } from "@/lib/utils"
 
 export type PixCardSlide = { url: string; width: number; height: number; alt: string }
 
+function SlideImage({ slide }: { slide: PixCardSlide }) {
+  const [useOriginal, setUseOriginal] = useState(false)
+  return (
+    <Image
+      src={slide.url}
+      alt={slide.alt}
+      fill
+      sizes="(min-width: 1024px) 282px, 50vw"
+      className="object-cover"
+      unoptimized={useOriginal}
+      onError={useOriginal ? undefined : () => setUseOriginal(true)}
+    />
+  )
+}
+
 /**
  * One real Pix in the "Real stories" row: its rendered slides (the cover with the headline,
  * then the key points), swiped sideways like in the app, with arrows and dots. The slides
@@ -29,12 +44,15 @@ export function PixSlideCard({
 }) {
   const track = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(0)
+  // Keep slide widths for scrolling, but only request images as the reader advances.
+  const [lastRequested, setLastRequested] = useState(0)
   const first = slides[0]
 
   function go(next: number) {
     const el = track.current
     if (!el) return
     const target = Math.max(0, Math.min(slides.length - 1, next))
+    setLastRequested((last) => Math.max(last, target))
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     setIndex(target)
     el.scrollTo({ left: target * el.clientWidth, behavior: reduce ? "auto" : "smooth" })
@@ -63,7 +81,7 @@ export function PixSlideCard({
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${slides.length}`}
           >
-            <Image src={slide.url} alt={slide.alt} fill sizes="(min-width: 1024px) 282px, 50vw" className="object-cover" />
+            {i <= Math.max(index, lastRequested) && <SlideImage slide={slide} />}
           </div>
         ))}
       </div>

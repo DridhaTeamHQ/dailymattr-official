@@ -46,10 +46,15 @@ export type TraxContent = {
   cards: TraxEpisode[]
 }
 
+function hasVideo({ video }: StoryCover) {
+  return video && !video.placeholder && video.sources.some(({ src }) => src.trim())
+}
+
+const playableDefaults = storyCovers.filter(hasVideo)
 const defaultQix: QixContent = {
-  heroCovers: storyCovers,
-  showcaseCovers: storyCovers,
-  homeCovers: storyCovers,
+  heroCovers: playableDefaults,
+  showcaseCovers: playableDefaults,
+  homeCovers: playableDefaults,
   frames: experience.frames,
 }
 
@@ -67,7 +72,7 @@ let lastTrax: TraxContent | null = null
 const ORDER = [{ sortOrder: "asc" as const }, { createdAt: "asc" as const }]
 
 // The original CMS seed paired three covers with unrelated demo footage.
-// Keep the cards, but don't play or index these clips under the wrong title.
+// Hide those cards until the CMS supplies the correct footage.
 function isDemoPair(title: string, url: string) {
   const name = title.toLowerCase()
   return (name.startsWith("investing decoded") && url === "/stories/asian-paints.mp4") ||
@@ -95,10 +100,10 @@ export async function getQixContent(): Promise<QixContent> {
         src: s.coverUrl,
         alt: s.title,
         ...(s.description?.trim() ? { description: s.description.trim() } : {}),
-        video: s.videoUrl && !isDemoPair(s.title, s.videoUrl)
+        video: s.videoUrl?.trim() && !isDemoPair(s.title, s.videoUrl.trim())
           ? videoAsset(s.videoUrl, s.videoWebmUrl, s.posterUrl, s.videoWidth, s.videoHeight)
           : null,
-      }))
+      })).filter(hasVideo)
     lastQix = {
       heroCovers: stories.length ? covers(live.filter((s) => s.inHero)) : defaultQix.heroCovers,
       showcaseCovers: stories.length ? covers(live.filter((s) => s.inGallery)) : defaultQix.showcaseCovers,

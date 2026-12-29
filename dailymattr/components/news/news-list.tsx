@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
 import { JsonLd } from "@/components/shared/seo-json-ld"
 import { newsCategories, newsPath, newsSectionHref } from "./content"
 import { newsListHref, newsListJsonLd } from "./seo"
-import { NewsCard } from "./story-card"
+import { NewsFeed } from "./news-feed"
 
 // The news list on /news and /news/<section>: section pills and a date filter, then a page of
 // story cards with numbered pages under them. The page and day live in the URL's query
@@ -124,14 +124,21 @@ export async function NewsResults({
     <>
       {/* CollectionPage of this page's stories, as on the old site */}
       <JsonLd data={await newsListJsonLd(basePath, query, stories, NEWS_PAGE_SIZE)} />
-      <ul className={NEWS_GRID}>
-        {stories.map((story, i) => (
-          <li key={story.id}>
-            <NewsCard story={story} priority={query.page === 1 && i < 5} />
-          </li>
-        ))}
-      </ul>
-      {pages > 1 && <NewsPagination basePath={basePath} query={query} pages={pages} />}
+      <NewsFeed
+        key={newsHref(basePath, query) + ":" + stories[0].id}
+        initial={stories}
+        category={category}
+        date={query.date}
+        start={query.page}
+        pages={pages}
+        grid={NEWS_GRID}
+      />
+      {pages > 1 && (
+        <details className="mt-6 text-center">
+          <summary className="cursor-pointer text-sm font-semibold">Jump to a page</summary>
+          <NewsPagination basePath={basePath} query={query} pages={pages} />
+        </details>
+      )}
     </>
   )
 }

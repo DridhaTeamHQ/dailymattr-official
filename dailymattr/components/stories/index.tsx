@@ -6,6 +6,7 @@ import { getQixContent } from "@/lib/formats"
 export async function StoriesSection() {
   // The stories switched on for the home page in the CMS (cached; refreshed when it saves)
   const { homeCovers } = await getQixContent()
+  if (!homeCovers.length) return null
   return (
     <section className="w-full overflow-hidden pt-12 pb-16 sm:py-20 lg:pt-20 lg:pb-10">
       <SectionHeading
@@ -18,7 +19,7 @@ export async function StoriesSection() {
       />
 
       <FadeIn className="mt-8 sm:mt-12 lg:mt-24">
-        {homeCovers.length > 0 && <StoryCarousel covers={homeCovers} />}
+        <StoryCarousel covers={homeCovers} />
       </FadeIn>
     </section>
   )

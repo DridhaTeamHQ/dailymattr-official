@@ -15,7 +15,7 @@ export default async function QixPage() {
   return (
     <main className="flex-1 bg-white">
       <SeoJsonLd path="/formats/qix" />
-      <QixShowcase covers={qix.showcaseCovers} />
+      {qix.showcaseCovers.length > 0 && <QixShowcase covers={qix.showcaseCovers} />}
       <QixHero covers={qix.heroCovers} />
       {videos.length > 0 && (
         <section id="watch" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-12">
