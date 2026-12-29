@@ -64,8 +64,10 @@ const ACTIVE_RATIO = 1920 / 1080
 const INACTIVE_SCALE = 0.09
 // Tallest the panels may get, as a fraction of the window height.
 const MAX_HEIGHT_VH = 0.7
-// How much of the gallery must be on screen before it starts playing.
+// How much of the panels must have scrolled into view before the first one starts playing, and
+// how much must still show below the nav, on the way past, for it to keep playing.
 const START_VISIBLE = 0.4
+const STOP_VISIBLE = 0.6
 
 /**
  * Accordion gallery adapted from React Bits (reactbits.dev/components/accordion-gallery):
@@ -149,23 +151,29 @@ export function AccordionGallery({
   // Widths go through flex-grow (active INACTIVE_SCALE⁻¹, others 1) so open/close animates.
   const listRef = React.useRef<HTMLDivElement>(null)
 
-  // Play once a good part of the gallery is on screen, until it has scrolled right off. The
-  // first time, that opens the first panel.
+  // Play once a good part of the panels is on screen, and stop when the page has moved on to
+  // what follows (they are sliding away under the nav). The first time, the first panel opens.
   const [inView, setInView] = React.useState(false)
   React.useEffect(() => {
-    const list = listRef.current
-    if (!list) return
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return setInView(false)
-        if (entry.intersectionRatio < START_VISIBLE) return
+    const check = () => {
+      const panel = listRef.current?.firstElementChild?.firstElementChild
+      if (!panel) return
+      const { top, bottom, height } = panel.getBoundingClientRect()
+      const nav = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0
+      const shown = height ? (Math.min(bottom, window.innerHeight) - Math.max(top, nav)) / height : 0
+      const leaving = top < nav
+      if (shown >= (leaving ? STOP_VISIBLE : START_VISIBLE)) {
         setInView(true)
         if (!reduceMotion) setActive((current) => current ?? 0)
-      },
-      { threshold: [0, START_VISIBLE] }
-    )
-    observer.observe(list)
-    return () => observer.disconnect()
+      } else if (leaving || shown <= 0) setInView(false)
+    }
+    check()
+    window.addEventListener("scroll", check, { passive: true })
+    window.addEventListener("resize", check)
+    return () => {
+      window.removeEventListener("scroll", check)
+      window.removeEventListener("resize", check)
+    }
   }, [reduceMotion])
 
   /** Panel `i`'s clip has finished: open the next one (after the last, the first), from its start. */
