@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { layout } from "@/components/shared/page-glide"
+import { cn } from "@/lib/utils"
 import { linkedinPosts } from "./linkedin-posts-content"
 import { dragScroll } from "./drag-scroll"
 import { deal } from "./page-deal"
@@ -21,7 +22,7 @@ export function LinkedinPosts() {
   const headingTo = useRef<number | null>(null)
   const dragRef = useRef<ReturnType<typeof dragScroll> | null>(null)
   const [page, setPage] = useState(0)
-  const [pages, setPages] = useState(1)
+  const [pages, setPages] = useState(Math.ceil(linkedinPosts.length / 4))
   const [range, setRange] = useState<[number, number]>([1, 4])
 
   // Pages follow the scroll position, so swiping and the arrows keep the counter in step.
@@ -103,17 +104,43 @@ export function LinkedinPosts() {
         ))}
       </ul>
 
-      <div className="flex items-center justify-center gap-3">
+      {/* Same look as the videos' progress bar (shared/video-progress.tsx): a dot per page. */}
+      <div className="flex items-center justify-center gap-2 sm:gap-4">
         <ArrowButton label="Previous posts" disabled={page === 0} onClick={() => step(-1)}>
-          <ChevronLeft className="size-5" strokeWidth={2} aria-hidden />
+          <ChevronLeft className="size-5" strokeWidth={2.5} aria-hidden />
         </ArrowButton>
-        {/* Wide enough for "22–25 of 25", so the arrows stay put as the numbers change */}
-        <p className="min-w-24 text-center text-sm leading-5 text-[#696969] tabular-nums" aria-live="polite">
-          {range[0]}–{range[1]} of {linkedinPosts.length}
-        </p>
+        <div className="flex h-12 min-w-0 items-center rounded-full bg-[#e8e8ed] px-3 sm:h-14 sm:px-4">
+          {Array.from({ length: pages }, (_, i) => {
+            const current = i === page
+            return (
+              // Phones have about twice the pages, so the dots sit closer and may shrink to fit.
+              <button
+                key={i}
+                type="button"
+                aria-label={`Go to page ${i + 1} of ${pages}`}
+                aria-current={current || undefined}
+                onClick={() => goTo(i)}
+                className={cn(
+                  "group/dot flex h-full min-w-0 cursor-pointer items-center justify-center rounded-full outline-none transition-[width] duration-500 ease-out focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                  current ? "w-9 shrink-0 sm:w-16" : "w-3 sm:w-6"
+                )}
+              >
+                <span
+                  className={cn(
+                    "block h-1.5 shrink-0 rounded-full transition-[width,background-color] duration-500 ease-out motion-reduce:transition-none sm:h-2",
+                    current ? "w-7 bg-[#1d1d1f] sm:w-12" : "w-1.5 bg-[#86868b] group-hover/dot:bg-[#1d1d1f] sm:w-2"
+                  )}
+                />
+              </button>
+            )
+          })}
+        </div>
         <ArrowButton label="Next posts" disabled={page >= pages - 1} onClick={() => step(1)}>
-          <ChevronRight className="size-5" strokeWidth={2} aria-hidden />
+          <ChevronRight className="size-5" strokeWidth={2.5} aria-hidden />
         </ArrowButton>
+        <p className="sr-only" aria-live="polite">
+          Posts {range[0]}–{range[1]} of {linkedinPosts.length}
+        </p>
       </div>
     </div>
   )
@@ -136,7 +163,7 @@ function ArrowButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid size-10 place-items-center rounded-full border border-[#ececf0] bg-white text-[#1c1c1e] shadow-[0px_1px_1px_0px_rgba(16,24,40,0.04),0px_4px_12px_0px_rgba(16,24,40,0.06)] transition-[background-color,opacity] outline-none hover:bg-[#f7f7f7] focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
+      className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[#e8e8ed] text-[#1d1d1f] transition-[background-color,opacity] outline-none hover:bg-[#dedee3] focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40 min-[360px]:size-12 sm:size-14"
     >
       {children}
     </button>
