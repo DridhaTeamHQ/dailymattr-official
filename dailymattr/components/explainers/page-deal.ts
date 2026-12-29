@@ -39,6 +39,8 @@ export async function deal(el: HTMLElement, left: number) {
     anims.forEach((a) => a.cancel())
     el.style.scrollSnapType = ""
     running.delete(el)
+    // Settle the pager: arriving cards widen the row a little until they are in place.
+    el.dispatchEvent(new Event("scroll"))
   }
   running.set(el, stop)
   // Snapping follows transformed cards, so it would drag the row about mid-change.

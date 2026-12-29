@@ -9,7 +9,7 @@ import { linkedinPosts } from "./linkedin-posts-content"
 import { deal } from "./page-deal"
 
 /**
- * LinkedIn posts under the explainer videos: five to a page from md up (two and a peek on
+ * LinkedIn posts under the explainer videos: four to a page from md up (two and a peek on
  * phones). The arrows step a page at a time (page-deal.ts: the old cards fade back, the new
  * ones come in one after another); a swipe or trackpad scroll slides the row and snaps to a
  * card.
@@ -20,7 +20,7 @@ export function LinkedinPosts() {
   const headingTo = useRef<number | null>(null)
   const [page, setPage] = useState(0)
   const [pages, setPages] = useState(1)
-  const [range, setRange] = useState<[number, number]>([1, 5])
+  const [range, setRange] = useState<[number, number]>([1, 4])
 
   // Pages follow the scroll position, so swiping and the arrows keep the counter in step.
   const measure = useCallback(() => {
@@ -90,14 +90,14 @@ export function LinkedinPosts() {
         {linkedinPosts.map((post) => (
           <li
             key={post.name}
-            className="relative aspect-[1080/1532] w-[44%] shrink-0 snap-start overflow-hidden rounded-xl border border-[#ececf0] bg-white sm:w-[calc((100%-1.5rem)/3)] md:w-[calc((100%-3rem)/5)]"
+            className="relative aspect-[1080/1532] w-[44%] shrink-0 snap-start overflow-hidden rounded-xl bg-white sm:w-[calc((100%-1.5rem)/3)] md:w-[calc((100%-2.25rem)/4)]"
           >
             <Image
               src={post.src}
               alt={`${post.name}'s LinkedIn post about dailymattr`}
               fill
               placeholder="blur"
-              sizes="(min-width: 768px) 20vw, (min-width: 640px) 33vw, 44vw"
+              sizes="(min-width: 768px) 25vw, (min-width: 640px) 33vw, 44vw"
               className="object-contain"
               draggable={false}
             />
