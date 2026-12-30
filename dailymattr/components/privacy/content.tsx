@@ -23,7 +23,7 @@ export const officeAddress =
 export const grievanceOfficer = {
   name: "Srilekha K",
   email: "support@dailymattr.com",
-  address: `Dridha Technologies Private Limited, ${officeAddress}`,
+  address: officeAddress,
 }
 
 export type PolicySection = {
