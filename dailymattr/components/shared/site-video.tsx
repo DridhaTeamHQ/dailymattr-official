@@ -74,8 +74,7 @@ export function SiteVideo({
     }
   }, [priority])
 
-  // Sources are only rendered once near. Inserting a <source> into an empty <video> starts
-  // loading by itself; call load() only if the browser gave up first (no source found), since
+  // Retry failed source selection as the player approaches the viewport, since
   // calling it otherwise aborts the request already in flight and starts a second one.
   useEffect(() => {
     const el = ref.current
@@ -84,7 +83,9 @@ export function SiteVideo({
 
   const shouldPlay = near && visible && playing !== false && !reduceMotion
   const onSoundBlockedRef = useRef(onSoundBlocked)
-  onSoundBlockedRef.current = onSoundBlocked
+  useLayoutEffect(() => {
+    onSoundBlockedRef.current = onSoundBlocked
+  }, [onSoundBlocked])
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -116,11 +117,11 @@ export function SiteVideo({
       muted
       loop
       playsInline
-      // Before it is near there are no sources, so nothing downloads whatever this says.
-      preload={priority ? "auto" : "metadata"}
+      // Expose media URLs in server HTML while deferring offscreen downloads.
+      preload={priority ? "auto" : near ? "metadata" : "none"}
       {...props}
     >
-      {near && asset.sources.map((s) => <source key={s.src} src={s.src} type={s.type} />)}
+      {asset.sources.map((s) => <source key={s.src} src={s.src} type={s.type} />)}
     </video>
   )
 }

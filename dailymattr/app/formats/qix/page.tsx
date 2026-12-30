@@ -1,3 +1,4 @@
+import { WatchListJsonLd } from "@/components/shared/watch-links"
 import Link from "next/link"
 import { watchList } from "@/lib/watch"
 import { getQixContent } from "@/lib/formats"
@@ -15,6 +16,7 @@ export default async function QixPage() {
   return (
     <main className="flex-1 bg-white">
       <SeoJsonLd path="/formats/qix" />
+      <WatchListJsonLd title="Watch Qix videos" videos={videos} />
       {qix.showcaseCovers.length > 0 && <QixShowcase covers={qix.showcaseCovers} />}
       <QixHero covers={qix.heroCovers} />
       {videos.length > 0 && (

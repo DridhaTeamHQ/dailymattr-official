@@ -13,6 +13,7 @@ export async function GET() {
       <video:title>${esc(v.name)}</video:title>
       <video:description>${esc(v.description.slice(0, 2048))}</video:description>
       <video:content_loc>${esc(v.content)}</video:content_loc>
+      ${v.seconds ? `<video:duration>${v.seconds}</video:duration>` : ""}
       <video:publication_date>${esc(v.uploadDate)}</video:publication_date>
     </video:video>
   </url>`).join("\n")

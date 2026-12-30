@@ -113,3 +113,12 @@ export const storyVideos = {
   nilkamal: story("nilkamal"),
   videocon: story("videocon"),
 } satisfies Record<string, VideoAsset>
+
+// Only the measured bundled files have known runtimes. CMS replacements can differ.
+const clipSeconds = new Map(["amaron", "fevicol", "jockey", "mrf", "nilkamal"]
+  .map(name => ["/stories/" + name + ".mp4", 10] as const))
+
+export function bundledSeconds(video: VideoAsset | null) {
+  const mp4 = video?.sources.find(s => s.type === "video/mp4")
+  return mp4 && clipSeconds.get(mp4.src)
+}

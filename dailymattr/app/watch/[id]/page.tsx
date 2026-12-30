@@ -36,11 +36,12 @@ export async function generateMetadata(props: Props) {
 
 export default async function WatchPage(props: Props) {
   const v = await findVideo(props)
-  const others = (await getWatchList()).filter((item) => item.id !== v.id)
+  const others = (await getWatchList()).filter((item) => item.id !== v.id && item.section === v.section)
   return (
     <main className="bg-[#10131b] px-5 py-8 text-white md:py-12">
       <JsonLd data={{
         "@context": "https://schema.org", "@type": "VideoObject",
+        url: absoluteUrl(v.path), duration: v.seconds ? "PT" + v.seconds + "S" : undefined,
         name: v.name, description: v.description, thumbnailUrl: v.thumbnail,
         contentUrl: v.content, uploadDate: v.uploadDate, mainEntityOfPage: absoluteUrl(v.path),
       }} />
@@ -52,7 +53,7 @@ export default async function WatchPage(props: Props) {
           <a href={v.content}>Open video</a>
         </video>
         <div>
-          <Link href="/formats/qix#watch" className="text-sm font-semibold text-blue-300 hover:underline">All Qix videos</Link>
+          <Link href={v.section === "qix" ? "/formats/qix#watch" : "/#interviews"} className="text-sm font-semibold text-blue-300 hover:underline">{v.section === "qix" ? "All Qix videos" : "All reader interviews"}</Link>
           <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{v.name}</h1>
           <p className="mt-4 leading-7 text-slate-300">{v.description}</p>
           {others.length > 0 && <nav aria-label="More videos" className="mt-9 border-t border-white/20 pt-5">

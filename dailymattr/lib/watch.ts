@@ -1,9 +1,18 @@
 import "server-only"
+import { explainers } from "@/components/explainers/content"
+
 import { showcase } from "@/components/qix/content"
 import { getQixContent, type QixContent } from "./formats"
 import { absoluteUrl } from "./site"
 import { publicImage } from "./seo-media"
+import { bundledSeconds } from "./videos"
 
+export const interviews = explainers.map(({ id, video, title, description, seconds, uploadDate }) => ({
+  id, video, name: title, description, seconds, uploadDate, path: "/watch/" + id,
+  thumbnail: absoluteUrl(video.poster!),
+  content: absoluteUrl(video.sources.find(s => s.type === "video/mp4")!.src),
+  section: "interviews",
+}))
 export function watchList(qix: QixContent) {
   const covers = [...qix.showcaseCovers, ...qix.heroCovers, ...qix.homeCovers]
   const seen = new Set<string>()
@@ -22,6 +31,7 @@ export function watchList(qix: QixContent) {
     const uploadDate = cover.uploadedAt ?? "2026-11-16T17:00:33+05:30"
     return [{
       id: cover.id, path, name, description, uploadDate,
+      section: "qix", seconds: bundledSeconds(video),
       thumbnail: absoluteUrl(publicImage(image)),
       content: absoluteUrl(source.src),
       video,
@@ -30,5 +40,5 @@ export function watchList(qix: QixContent) {
 }
 
 export async function getWatchList() {
-  return watchList(await getQixContent())
+  return [...watchList(await getQixContent()), ...interviews]
 }

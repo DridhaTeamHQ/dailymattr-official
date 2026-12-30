@@ -1,3 +1,5 @@
+import { watchList } from "@/lib/watch"
+import { WatchListJsonLd } from "@/components/shared/watch-links"
 import { SectionHeading } from "@/components/shared/section-heading"
 import { StoryCarousel } from "./story-carousel"
 import { FadeIn } from "@/components/shared/fade-in"
@@ -5,7 +7,8 @@ import { getQixContent } from "@/lib/formats"
 
 export async function StoriesSection() {
   // The stories switched on for the home page in the CMS (cached; refreshed when it saves)
-  const { homeCovers } = await getQixContent()
+  const qix = await getQixContent()
+  const { homeCovers } = qix
   if (!homeCovers.length) return null
   return (
     <section className="w-full overflow-hidden pt-12 pb-16 sm:py-20 lg:pt-20 lg:pb-10">
@@ -21,6 +24,7 @@ export async function StoriesSection() {
       <FadeIn className="mt-8 sm:mt-12 lg:mt-24">
         <StoryCarousel covers={homeCovers} />
       </FadeIn>
+      <WatchListJsonLd title="Watch Qix videos" videos={watchList(qix).filter(v => homeCovers.some(cover => cover.id === v.id))} />
     </section>
   )
 }

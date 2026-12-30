@@ -1,3 +1,5 @@
+import { WatchListJsonLd } from "@/components/shared/watch-links"
+import { interviews } from "@/lib/watch"
 import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 
@@ -14,7 +16,8 @@ import { cn } from "@/lib/utils"
 export function ExplainersSection() {
   return (
     <>
-      <section className="flex w-full flex-col items-center overflow-x-clip gap-8 px-4 sm:gap-16 py-16 sm:px-6 lg:px-16 lg:py-[6.25rem]">
+      <WatchListJsonLd title="Reader interviews" videos={interviews} />
+      <section id="interviews" className="flex w-full flex-col items-center overflow-x-clip gap-8 px-4 sm:gap-16 py-16 sm:px-6 lg:px-16 lg:py-[6.25rem]">
         <SectionHeading
           eyebrow="Follow your curiosity"
           lead="Something worth watching."

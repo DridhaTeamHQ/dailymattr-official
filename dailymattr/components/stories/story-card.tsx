@@ -49,19 +49,21 @@ export function StoryCard({
   // and the first such interaction (while still hovering) turns the sound on.
   React.useEffect(() => {
     const el = videoRef.current
-    if (!el || !armed) return
-    if (!active) {
+    if (!el) return
+    if (!armed || !active) {
       el.pause()
-      el.currentTime = 0
+      if (el.currentTime > 0) el.currentTime = 0
       return
     }
     el.muted = userMuted
+    let cancelled = false
     el.play().then(() => setSoundBlocked(false)).catch(() => {
+      if (cancelled) return
       el.muted = true
       setSoundBlocked(true)
       el.play().catch(() => {})
     })
-    if (userMuted) return
+    if (userMuted) return () => { cancelled = true }
     const unmute = (e: Event) => {
       if (fromSoundToggle(e)) return
       el.muted = false
@@ -69,7 +71,10 @@ export function StoryCard({
     }
     const events = ["pointerdown", "keydown"] as const
     events.forEach((e) => window.addEventListener(e, unmute, { capture: true }))
-    return () => events.forEach((e) => window.removeEventListener(e, unmute, { capture: true }))
+    return () => {
+      cancelled = true
+      events.forEach((e) => window.removeEventListener(e, unmute, { capture: true }))
+    }
   }, [active, armed, userMuted])
 
   // Clicking through to a story leaves this page mounted but hidden (Next's cacheComponents),
@@ -106,13 +111,13 @@ export function StoryCard({
     >
       <AspectRatio ratio={9 / 16} className="overflow-hidden rounded-xl bg-placeholder sm:rounded-[1.5rem]">
         {children}
-        {armed && (
+        {video && (
           <video
             ref={videoRef}
             muted
             loop
             playsInline
-            preload="auto"
+            preload={armed ? "auto" : "none"}
             aria-hidden
             onPlaying={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
