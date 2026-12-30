@@ -1,0 +1,15 @@
+▲ Next.js 16.4.5
+- Local:         http://127.0.0.1:38621
+- Network:       http://127.0.0.1:38621
+✓ Ready in 445ms
+✓ Running next.config.ts took 150ms
+Recovered stories [
+  '/news/gambhir-appears-to-lose-cool-over-kohli-chants-fan-mimics-his-iconic-celebration-23893',
+  '/news/shah-rukh-khan-unveils-king-trailer-at-dubais-burj-khalifa-ahead-of-dec-24-23887',
+  '/news/jfk-airport-collision-between-el-al-and-delta-planes-injures-3-310-passengers-23294',
+  '/news/pm-modi-showers-flowers-on-sacred-deepathoon-from-helicopter-in-tamil-nadu-22219',
+  '/news/china-unveils-humanoid-military-robot-to-support-soldiers-in-dangerous-21936'
+]
+New regular stories in XML 78
+Archived topic response 200
+Passed 171 of 171

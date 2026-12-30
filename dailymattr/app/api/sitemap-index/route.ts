@@ -11,10 +11,10 @@ import { xmlEscape, xmlResponse } from "@/lib/xml"
  * (/news/sitemap.xml), the day pages (/news/sitemap-days.xml), each month's news archive (/news/sitemap-YYYY-MM.xml) and News Studio's
  * (/news-studio/sitemap.xml). The months
  * are listed one by one because an index can't point at another index
- * (/news/sitemap-index.xml). robots.txt keeps listing the three sitemaps it always has.
+ * (/news/sitemap-index.xml).
  */
 export async function GET() {
-  // Built per request (the month list depends on today), cached by the CDN for an hour.
+  // Built per request because the month list depends on today.
   await connection()
   const paths = [
     "/sitemap-pages.xml",

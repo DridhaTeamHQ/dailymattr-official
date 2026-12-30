@@ -1,0 +1,3 @@
+const {Pool}=require('../dailymattr/node_modules/pg')
+const pix=new Pool({connectionString:process.env.PIX_DATABASE_URL})
+pix.query("select published_id, left(headline,75) as title, length(summary) as summary,length(detail_body) as body, jsonb_array_length(web_pages) as slides from pix_posts where published_id ~ '^[0-9]+$' and published_at<=now() and headline ~ '[[:alnum:]]' and (detail_body ~ '[[:alnum:]]' or summary ~ '[[:alnum:]]') and not coalesce(main_image_url ~ '^https?://',false) order by published_at desc").then(({rows})=>{console.log(rows.length,rows.slice(0,12))}).finally(()=>pix.end())

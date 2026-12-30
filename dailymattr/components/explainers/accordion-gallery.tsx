@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Image from "next/image"
+import Link from "next/link"
 import { Play } from "lucide-react"
 import { motion, useReducedMotion } from "motion/react"
 
@@ -346,7 +347,12 @@ export function AccordionGallery({
 
               {/* Figma shows the category only; the title stays for screen readers */}
               <div className="min-w-0">
-                <p className="line-clamp-2 text-sm leading-5 font-semibold text-black sm:text-md lg:truncate">{item.category}</p>
+                <p className="line-clamp-2 text-sm leading-5 font-semibold text-black sm:text-md lg:truncate">
+                  <Link href={`/watch/${item.id}`} prefetch={false} aria-label={`${item.category} — ${item.title}`}
+                    onClick={(event) => event.stopPropagation()}>
+                    {item.category}
+                  </Link>
+                </p>
                 <p className="sr-only">{item.title}</p>
               </div>
             </motion.div>

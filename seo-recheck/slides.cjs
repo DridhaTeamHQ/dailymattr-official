@@ -1,0 +1,4 @@
+const {Pool}=require('../dailymattr/node_modules/pg')
+const pix=new Pool({connectionString:process.env.PIX_DATABASE_URL})
+pix.query("select published_id, left(web_pages->0->>'url',85) as title, length(summary) as summary,length(detail_body) as body, jsonb_array_length(web_pages) as slides from pix_posts where published_id ~ '^[0-9]+$' and published_at<=now() and headline ~ '[[:alnum:]]' and (detail_body ~ '[[:alnum:]]' or summary ~ '[[:alnum:]]') and not coalesce(main_image_url ~ '^https?://',false) order by published_at desc").then(({rows})=>{console.log(rows.length,rows[0],rows.filter(x=>x.title?.startsWith('https://coggfnbqqyiqfsxvtaym.supabase.co/storage/v1/object/public/pix-media/')).length,rows.filter(x=>require('./reasons.json')[x.published_id]).map(x=>[x.published_id,x.slides]))}).finally(()=>pix.end())
+

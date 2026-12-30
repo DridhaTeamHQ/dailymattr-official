@@ -3,6 +3,7 @@ import Link from "next/link"
 import { ArrowRight, ArrowUpRight } from "lucide-react"
 
 import { NEWS_GUTTER } from "@/components/news/sections"
+import { getNewsCategory } from "@/components/news/content"
 import { AppBanner } from "@/components/shared/app-banner"
 import {
   getStudioPage,
@@ -48,15 +49,26 @@ function KeyPoints({ story }: { story: StudioStory }) {
   )
 }
 
-/** The next five stories: the topic's timeline when the story was opened from it, else the newest. */
+/** Use the existing five slots for both new coverage and stories around publication time. */
 async function UpNext({ story, searchParams }: { story: StudioStory; searchParams: SearchParams }) {
   const params = await searchParams
   const topicId = typeof params.topic === "string" ? params.topic : ""
   let list: StudioStory[] = []
   try {
     const topic = topicId ? await getStudioTopic(topicId) : null
-    list = topic ? await getStudioStoriesByIds(topic.memberIds) : dedupeStories((await getStudioPage({})).items)
-    // From this story on, in the timeline; the newest stories otherwise.
+    if (topic) {
+      list = await getStudioStoriesByIds(topic.memberIds)
+    } else {
+      const [latest, earlier] = await Promise.all([
+        getStudioPage({}),
+        getStudioPage({ topic: story.topic ?? "", before: story.publishedAt, limit: 10 }).catch(() => null),
+      ])
+      const fresh = dedupeStories(latest.items.filter((s) => s.id !== story.id))
+      const older = dedupeStories((earlier?.items ?? []).filter((s) =>
+        s.id !== story.id && s.publishedAt < story.publishedAt && !fresh.some((item) => item.id === s.id)
+      ))
+      list = [...fresh.slice(0, 3), ...older.slice(0, 2), ...fresh.slice(3), ...older.slice(2)]
+    }
     const at = list.findIndex((s) => s.id === story.id)
     list = (at >= 0 && topic ? [...list.slice(at + 1), ...list.slice(0, at)] : list.filter((s) => s.id !== story.id)).slice(0, 5)
     if (topic) list = list.map((s) => ({ ...s, href: `${s.href}?topic=${topic.id}` }))
@@ -90,6 +102,7 @@ async function UpNext({ story, searchParams }: { story: StudioStory; searchParam
 }
 
 export function StudioStoryPage({ story, searchParams }: { story: StudioStory; searchParams: SearchParams }) {
+  const category = getNewsCategory(story.topic?.toLowerCase() ?? "")
   return (
     <main data-footer-divider className="flex-1 bg-white">
       <article className={cn(NEWS_GUTTER, "pt-8 pb-20 sm:pt-10 lg:pb-28")}>
@@ -115,7 +128,11 @@ export function StudioStoryPage({ story, searchParams }: { story: StudioStory; s
 
         <div className="mt-8 flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-14">
           <div className="min-w-0 flex-1 lg:max-w-[46rem]">
-            {story.section && <p className={cn(label, "text-brand-blue-deep")}>{story.section}</p>}
+            {story.section && (
+              <p className={cn(label, "text-brand-blue-deep")}>
+                <Link href={category ? `/news/${category.slug}` : "/news"}>{story.section}</Link>
+              </p>
+            )}
             <h1 className="mt-3 text-[1.875rem] leading-[1.12] font-bold tracking-[-0.02em] text-[#141417] sm:text-[2.5rem]">{story.headline}</h1>
             <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[0.8125rem] text-[#6b6b73]">
               <span>

@@ -7,6 +7,7 @@ import { newsDayPath, type StoryLinks } from "@/lib/news"
 import { site } from "@/lib/site"
 import { cn } from "@/lib/utils"
 import { getNewsCategory, newsSectionHref } from "./content"
+import { studioSections, sectionSlug } from "@/lib/news-studio"
 import { NEWS_GUTTER } from "./sections"
 import { NewsCard } from "./story-card"
 import { StoryRow } from "./story-row"
@@ -70,6 +71,7 @@ export function StoryPageView({
   stories: Story[]
 }) {
   const category = story.category ? getNewsCategory(story.category) : undefined
+  const studio = studioSections.find((s) => s.topic.toLowerCase() === category?.slug)
 
   // Neighbours within the story's section (or all stories, if it has none). "Previous" is the
   // next older one, as on the old site.
@@ -135,7 +137,9 @@ export function StoryPageView({
                 <time dateTime={story.published}>{story.date}</time>
               </Link>
               {category && (
-                <Link href={newsSectionHref(category.slug)} className="font-semibold text-brand-blue-deep hover:underline">
+                <Link href={studio ? `/news-studio?section=${sectionSlug(studio.label)}` : newsSectionHref(category.slug)}
+                  aria-label={studio ? `${category.label} coverage in News Studio` : undefined}
+                  className="font-semibold text-brand-blue-deep hover:underline">
                   {category.label}
                 </Link>
               )}

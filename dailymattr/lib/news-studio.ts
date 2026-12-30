@@ -254,11 +254,13 @@ export function studioIdFromSlug(slug: string) {
  */
 export async function getStudioPage({
   topic = "",
+  before,
   query = "",
   offset = 0,
   limit = STUDIO_PAGE_SIZE,
 }: {
   topic?: string
+  before?: string
   query?: string
   offset?: number
   limit?: number
@@ -269,6 +271,7 @@ export async function getStudioPage({
 
   const cms = await getStudioCms()
   const filters = [PUBLIC_STATUSES, GENERAL_ONLY]
+  if (before) filters.push(`scraped_at=lt.${encodeURIComponent(before)}`)
   if (topic && SECTION_LABEL[topic]) filters.push(`topic=eq.${encodeURIComponent(topic)}`)
   const q = searchTerm(query)
   if (q) {
@@ -333,13 +336,14 @@ const SITEMAP_DAYS = 30
 export async function getStudioSitemapStories(): Promise<{ href: string; publishedAt: string }[]> {
   "use cache"
   cacheTag(NEWS_STUDIO_TAG)
-  cacheLife("hours")
+  cacheLife("minutes")
 
   const since = encodeURIComponent(new Date(Date.now() - SITEMAP_DAYS * 86_400_000).toISOString())
   // Only stories with text (the pages show none without it).
   const hasText = `and=${encodeURIComponent("(or(summary.not.is.null,edited_summary.not.is.null))")}`
   const cms = await getStudioCms()
   const out: { href: string; publishedAt: string }[] = []
+  const seen = new Set<string>()
   for (let offset = 0; offset < 20_000; offset += 1000) {
     const rows = await rest<Pick<ArticleRow, "id" | "title" | "edited_title" | "summary" | "edited_summary" | "reviewed_at" | "scraped_at" | "created_at">[]>(
       `public_articles_feed?select=id,title,edited_title,summary,edited_summary,reviewed_at,scraped_at,created_at&${PUBLIC_STATUSES}&${GENERAL_ONLY}&${hasText}&scraped_at=gte.${since}&order=scraped_at.desc,id.desc&offset=${offset}&limit=1000`
@@ -347,7 +351,8 @@ export async function getStudioSitemapStories(): Promise<{ href: string; publish
     for (const row of rows) {
       const headline = text(row.edited_title || row.title)
       const summary = stripArtifacts(text(row.edited_summary || row.summary))
-      if (cms.hidden.has(row.id) || !isComplete({ headline, summary })) continue
+      if (seen.has(row.id) || cms.hidden.has(row.id) || !isComplete({ headline, summary })) continue
+      seen.add(row.id)
       out.push({
         href: storyHref(headline, row.id, cms.seo),
         publishedAt: new Date(row.reviewed_at || row.scraped_at || row.created_at || 0).toISOString(),
@@ -380,6 +385,11 @@ const TOPICS_CONSIDERED = 80
  * a single-outlet cluster is marked down), as the old app ranked them.
  */
 export async function getStudioTopics(): Promise<StudioTopic[]> {
+  return readStudioTopics()
+}
+
+// Older published timelines remain reachable after leaving the trending list.
+async function readStudioTopics(id?: string): Promise<StudioTopic[]> {
   "use cache"
   cacheTag(NEWS_STUDIO_TAG)
   cacheLife("minutes")
@@ -387,7 +397,7 @@ export async function getStudioTopics(): Promise<StudioTopic[]> {
   const [cms, fetched] = await Promise.all([
     getStudioCms(),
     rest<TopicRow[]>(
-      `topics?select=id,title,description,approved_at,topic_articles(article_id,position,added_at,articles(source,image_url,reviewed_at,scraped_at))&order=approved_at.desc&limit=${TOPICS_CONSIDERED}`
+      `topics?select=id,title,description,approved_at,topic_articles(article_id,position,added_at,articles(source,image_url,reviewed_at,scraped_at))&approved_at=not.is.null&order=approved_at.desc&${id ? "id=eq." + id + "&limit=1" : "limit=" + TOPICS_CONSIDERED}`
     ),
   ])
   // Stories hidden in the CMS leave their topics too (and a topic left with fewer than 3 goes).
@@ -430,7 +440,7 @@ export async function getStudioTopics(): Promise<StudioTopic[]> {
 /** One topic by id, or null. */
 export async function getStudioTopic(id: string): Promise<StudioTopic | null> {
   if (!UUID.test(id)) return null
-  return (await getStudioTopics()).find((t) => t.id === id) ?? null
+  return (await getStudioTopics()).find((t) => t.id === id) ?? (await readStudioTopics(id))[0] ?? null
 }
 
 /**

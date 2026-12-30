@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import storyRedirects from "./lib/story-redirects.json";
 
 const nextConfig: NextConfig = {
   // Let other devices on the local network (e.g. http://192.168.70.220:3000) load dev assets.
@@ -46,6 +47,18 @@ const nextConfig: NextConfig = {
       },
       { source: "/index.html", destination: "/", permanent: true },
       { source: "/privacy", destination: "/privacypolicy", permanent: true },
+      // Only exact legacy paths with known successors. Never redirect missing
+      // stories by title alone or send unrelated removals to a listing page.
+      ...Object.entries({
+        "/nia/ask": "/nia",
+        "/author/dailymattr-editorial-team": "/benchmark#behind-the-headlines",
+        "/editorialguidelines": "/benchmark#editorial-principles",
+        "/explainers": "/formats/qix",
+        "/opengraph-image": "/assets/og-default.jpg",
+        ...storyRedirects,
+      }).flatMap(([path, destination]) =>
+        [path, path + "/"].map((source) => ({ source, destination, permanent: true }))
+      ),
       // A LinkedIn campaign link (temporary on the old site too).
       {
         source: "/tamada-media",

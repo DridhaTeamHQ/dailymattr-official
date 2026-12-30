@@ -11,7 +11,7 @@ import { xmlEscape, xmlResponse } from "@/lib/xml"
  * The day pages' sitemap (/news/sitemap-days.xml) comes first.
  */
 export async function GET() {
-  // Built per request (the month list depends on today), cached by the CDN for an hour.
+  // Built per request because the month list depends on today.
   await connection()
   const entries = ["days", ...sitemapMonths()]
     .map((name) => `  <sitemap><loc>${xmlEscape(absoluteUrl(`/news/sitemap-${name}.xml`))}</loc></sitemap>\n`)

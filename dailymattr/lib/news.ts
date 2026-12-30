@@ -68,7 +68,13 @@ type PixRow = {
 
 type PixStoryRow = PixRow & { detail_body: string | null; summary: string | null; source_url: string | null }
 
-const LIST_COLUMNS = "id, published_id, headline, main_image_url, category_id, published_at"
+const PIX_MEDIA_HOST = "coggfnbqqyiqfsxvtaym.supabase.co"
+// Some published Pix stories have a rendered cover but no separate lead photo.
+// Use the same image rule for listing, linking, serving and submitting the story.
+const COVER = `case when main_image_url ~ '^https?://' then main_image_url
+  when web_pages->0->>'url' like 'https://${PIX_MEDIA_HOST}/storage/v1/object/public/pix-media/%'
+  then web_pages->0->>'url' end`
+const LIST_COLUMNS = `id, published_id, headline, ${COVER} as main_image_url, category_id, published_at`
 
 /**
  * A story is on the website once it has a numeric Pix ID, its publish time has passed and it
@@ -79,7 +85,7 @@ const LIST_COLUMNS = "id, published_id, headline, main_image_url, category_id, p
  */
 const LIVE = `published_id ~ '^[0-9]+$' and published_at <= now()
   and headline ~ '[[:alnum:]]'
-  and main_image_url ~ '^https?://'
+  and (${COVER}) is not null
   and (detail_body ~ '[[:alnum:]]' or summary ~ '[[:alnum:]]')`
 
 // The last good reads, so a short database outage keeps the news up (best effort, per instance).
@@ -546,12 +552,12 @@ export type NewsDay = { date: string; modifiedAt: string }
 
 /**
  * Every day that has stories, newest first: the day pages link to each other through it and
- * their sitemap lists it. Checked hourly. Throws when the database can't be read.
+ * their sitemap lists it. Throws when the database can't be read.
  */
 export async function getNewsDays(): Promise<NewsDay[]> {
   "use cache"
   cacheTag(CMS_NEWS_TAG)
-  cacheLife("stable")
+  cacheLife("minutes")
 
   const pool = getPixPool()
   if (!pool) return []
@@ -620,16 +626,15 @@ export async function getNewsSitemapStories(): Promise<SitemapStory[]> {
 
 /**
  * Every story published in one month (UTC), for its archive sitemap
- * (/news/sitemap-YYYY-MM.xml), newest change first. Past months don't change, so they are
- * kept for a day; a show / hide in the CMS still refreshes them at once.
+ * (/news/sitemap-YYYY-MM.xml), newest change first. Older months are cached longer.
  */
 export async function getMonthSitemapStories(year: number, month: number): Promise<SitemapStory[]> {
   "use cache"
   cacheTag(CMS_NEWS_TAG)
   const now = new Date()
   const current = year === now.getUTCFullYear() && month === now.getUTCMonth() + 1
-  if (current) cacheLife("minutes")
-  else cacheLife("days")
+  if (current) cacheLife({ stale: 0, revalidate: 30, expire: 120 })
+  else cacheLife("hours")
 
   const pool = getPixPool()
   if (!pool) return []
@@ -745,8 +750,6 @@ function modifiedAt(row: { published_at: Date; updated_at: Date | null }) {
 }
 
 /** Pix photos and slides live in its public media bucket; no other picture is used for SEO. */
-const PIX_MEDIA_HOST = "coggfnbqqyiqfsxvtaym.supabase.co"
-
 function allowedImage(url: unknown) {
   try {
     const parsed = new URL(String(url))

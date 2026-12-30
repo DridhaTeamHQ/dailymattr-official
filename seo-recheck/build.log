@@ -1,0 +1,101 @@
+▲ Next.js 16.4.5 (Turbopack)
+- Environments: .env
+✓ Running next.config.ts took 182ms
+- Cache Components enabled
+- Partial Prefetching enabled
+- Experiments (use with caution):
+  ✓ agentFeedback
+  · cpus: 3
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 14.8s
+  Running TypeScript ...
+  Finished TypeScript in 37.4s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/147) ...
+  Generating static pages using 3 workers (36/147) 
+  Generating static pages using 3 workers (73/147) 
+  Generating static pages using 3 workers (110/147) 
+✓ Generating static pages using 3 workers (147/147) in 16.4s
+  Finalizing page optimization ...
+
+Route (app)                                                                                                                           Revalidate  Expire
+┌ ○ /                                                                                                                                         1m      1h
+├ ○ /_not-found                                                                                                                               1h     90d
+├ ○ /about                                                                                                                                    1h     90d
+├ ○ /advertise                                                                                                                                1h     90d
+├ ○ /ai-info                                                                                                                                  1h     90d
+├ ƒ /api/forms/circle
+├ ƒ /api/forms/contact
+├ ƒ /api/news
+├ ƒ /api/news-sitemap/[month]
+├ ƒ /api/news-studio
+├ ƒ /api/newsletter/subscribe
+├ ƒ /api/newsletter/unsubscribe
+├ ƒ /api/revalidate
+├ ○ /api/seo/defaults
+├ ƒ /api/sitemap-index
+├ ○ /apple-icon.png
+├ ○ /benchmark                                                                                                                                1h     90d
+├ ○ /careers                                                                                                                                  1h     90d
+├ ○ /circle                                                                                                                                   1h     90d
+├ ○ /download                                                                                                                                 1h     90d
+├ ○ /formats/pix                                                                                                                              1m      1h
+├ ○ /formats/qix                                                                                                                              1m      1h
+├ ○ /formats/trax                                                                                                                             1m      1h
+├ ○ /icon.svg
+├ ○ /inside                                                                                                                                   1h     90d
+├ ◐ /news                                                                                                                                     1m      1h
+├ ◐ /news-studio                                                                                                                              1h     90d
+├   /news-studio/[slug]                                                                                                                       1h     90d
+│ ├ ◐ /news-studio/[slug]                                                                                                                     1h     90d
+│ ├ ◐ /news-studio/indias-oil-trade-booms-as-an-old-foe-warms-up-fc1488e9-2532-4bb0-ad16-3e82b9477566                                         1m      1h
+│ ├ ◐ /news-studio/railways-deploys-light-engines-snow-cutters-to-clear-tracks-amid-snowfall-in-fa6522b6-ce1e-407e-97f3-7308c3264767          1m      1h
+│ └ ◐ [+18 more paths]
+├ ƒ /news-studio/sitemap.xml
+├   /news-studio/topic/[slug]                                                                                                                 1h     90d
+│ ├ ƒ /news-studio/topic/[slug]                                                                                                               1h     90d
+│ ├ ƒ /news-studio/topic/rising-cyberattacks-on-banks-91074d72-ceb4-41b4-bc91-f66707ef9fda                                                    1m      1h
+│ ├ ƒ /news-studio/topic/sheikh-hasinas-border-drama-ce7e471c-8010-4380-9330-8990983fdb0f                                                     1m      1h
+│ └ ƒ [+10 more paths]
+├   /news/[slug]                                                                                                                              1h     90d
+│ ├ ◐ /news/[slug]                                                                                                                            1h     90d
+│ ├ ◐ /news/india                                                                                                                             1m      1h
+│ ├ ◐ /news/world                                                                                                                             1m      1h
+│ └ ◐ [+46 more paths]
+├   /news/day/[date]                                                                                                                          1h     90d
+│ ├ ◐ /news/day/[date]                                                                                                                        1h     90d
+│ ├ ○ /news/day/2026-12-30                                                                                                                    1m      1h
+│ ├ ○ /news/day/2026-12-29                                                                                                                    1m      1h
+│ └ ◐ [+5 more paths]
+├ ƒ /news/sitemap-days.xml
+├ ƒ /news/sitemap-index.xml
+├ ƒ /news/sitemap.xml
+├ ○ /newsletter                                                                                                                               1h     90d
+├ ○ /nia                                                                                                                                      1h     90d
+├ ○ /privacypolicy                                                                                                                            1h     90d
+├ ○ /quizz                                                                                                                                    1h     90d
+├   /quizz/[slug]                                                                                                                             1h     90d
+│ ├ ◐ /quizz/[slug]                                                                                                                           1h     90d
+│ ├ ○ /quizz/shubman-gill-wellington-test-draw                                                                                                1h     90d
+│ ├ ○ /quizz/tata-steel-apl-apollo-stake                                                                                                      1h     90d
+│ └ ◐ [+2 more paths]
+├ ○ /robots.txt
+├ ○ /sitemap-pages.xml                                                                                                                        1h     90d
+├ ○ /support                                                                                                                                  1h     90d
+├ ○ /termsandconditions                                                                                                                       1h     90d
+├ ○ /unsubscribe                                                                                                                              1h     90d
+├   /watch/[id]                                                                                                                               1h     90d
+│ ├ ◐ /watch/[id]                                                                                                                             1h     90d
+│ ├ ○ /watch/d9560d27-2c10-433a-838e-d56652de4694                                                                                             1m      1h
+│ ├ ○ /watch/d6e9fc31-9587-450a-9b25-32ab46b43222                                                                                             1m      1h
+│ └ ◐ [+6 more paths]
+└ ƒ /watch/sitemap.xml
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+ƒ  (Dynamic)            server-rendered on demand
+
